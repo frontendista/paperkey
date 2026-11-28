@@ -1,0 +1,73 @@
+export const paper = { width: 595.28, height: 841.89, margin: 36 }
+
+export type Language = 'en' | 'cs'
+
+export const wording = {
+  en: {
+    title: 'Recovery codes', classification: 'CONFIDENTIAL', service: 'SERVICE',
+    account: 'ACCOUNT', continued: 'CONTINUED', page: 'Page',
+    instruction: 'Keep this sheet in a safe place.', filename: 'recovery-codes.pdf',
+  },
+  cs: {
+    title: 'Záložní kódy', classification: 'DŮVĚRNÉ', service: 'SLUŽBA',
+    account: 'ÚČET', continued: 'POKRAČOVÁNÍ', page: 'Strana',
+    instruction: 'Uložte tento list na bezpečné místo.', filename: 'zalozni-kody.pdf',
+  },
+}
+
+const sans = '"Geist Variable", Arial, sans-serif'
+const mono = '"Fira Code Variable", monospace'
+
+export const styles = {
+  title: { size: 23, weight: 650, family: sans, ink: '#202720' },
+  label: { size: 8, weight: 550, family: mono, ink: '#505851' },
+  service: { size: 15, weight: 650, family: sans, ink: '#202720' },
+  account: { size: 11, weight: 450, family: sans, ink: '#303731' },
+  code: { size: 12, weight: 450, family: mono, ink: '#202720' },
+  footer: { size: 9, weight: 400, family: sans, ink: '#505851' },
+}
+export type TextStyle = keyof typeof styles
+
+export interface TextItem {
+  kind: 'text'
+  text: string
+  style: TextStyle
+  x: number
+  y: number
+  width: number
+}
+
+export interface LineItem {
+  kind: 'line'
+  x: number
+  y: number
+  x2: number
+  y2: number
+  stroke: number
+  color: string
+}
+
+export interface Checkbox {
+  kind: 'checkbox'
+  x: number
+  y: number
+}
+
+export const boxSize = 9
+export type PaperItem = TextItem | LineItem | Checkbox
+export interface SheetPage {
+  number: number
+  total: number
+  language: Language
+  items: PaperItem[]
+}
+
+export function fontString(style: TextStyle) {
+  const { size, family, weight } = styles[style]
+  return `${weight} ${size}px ${family}`
+}
+
+export function rightToLeft(text: string) {
+  const firstLetter = text.match(/\p{Letter}/u)?.[0] ?? ''
+  return /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/u.test(firstLetter)
+}
