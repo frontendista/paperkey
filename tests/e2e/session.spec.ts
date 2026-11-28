@@ -6,6 +6,7 @@ const sheetKey = 'backup-code-printer.sheet.v1'
 const service = (page: Page) => page.getByRole('textbox', { name: 'Service name' })
 const identifier = (page: Page) => page.getByRole('textbox', { name: 'Account identifier' })
 const codes = (page: Page) => page.getByRole('textbox', { name: 'Recovery codes' })
+const sessionStatus = (page: Page) => page.getByRole('banner').getByRole('status')
 
 async function settled(page: Page) {
   await page.evaluate(key => navigator.locks.request(key, () => {}), sheetKey)
@@ -109,8 +110,9 @@ test('keeps the latest input while an older draft is still encrypting', async ({
   await expect(page.locator('html')).toHaveAttribute('data-encrypting', 'true')
   await codes(page).fill('SYNTHETIC-SECOND')
   await codes(page).fill('SYNTHETIC-LATEST')
+  await expect(sessionStatus(page)).toHaveText('Saving…')
   await page.evaluate(() => window.dispatchEvent(new Event('release-encryption')))
-  await settled(page)
+  await expect(sessionStatus(page)).toHaveText('Session saved')
   await page.reload()
   await expect(codes(page)).toHaveValue('SYNTHETIC-LATEST')
 })
@@ -126,6 +128,7 @@ test('clear in another tab cancels an encryption already in progress', async ({ 
   await expect(page.locator('html')).toHaveAttribute('data-encrypting', 'true')
   await clear(other)
   await expect(codes(page)).toHaveValue('')
+  await expect(sessionStatus(page)).toHaveText('Local session')
   await expect(page.getByRole('button', { name: /^Edit Clear example/ })).toHaveCount(0)
   await page.evaluate(() => window.dispatchEvent(new Event('release-encryption')))
   await settled(page)
@@ -185,7 +188,7 @@ for (const blocked of ['storage', 'cookies'] as const) {
       } else {
         const setItem = Storage.prototype.setItem
         Storage.prototype.setItem = function (key, value) {
-          if (key.startsWith(sheetKey)) throw new DOMException('Storage unavailable', 'QuotaExceededError')
+          if (key === sheetKey) throw new DOMException('Storage unavailable', 'QuotaExceededError')
           setItem.call(this, key, value)
         }
       }
@@ -193,6 +196,7 @@ for (const blocked of ['storage', 'cookies'] as const) {
     await page.goto('/')
     await addAccount(page, 'Memory example')
     await expect(page.getByRole('button', { name: /^Edit Memory example/ })).toBeVisible()
+    await expect(sessionStatus(page)).toHaveText('Tab only')
     await page.reload()
     await expect(service(page)).toBeEditable()
     await expect(page.getByRole('button', { name: /^Edit Memory example/ })).toHaveCount(0)

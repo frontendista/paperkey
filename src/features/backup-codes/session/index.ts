@@ -28,7 +28,13 @@ function mergeChanges(base: SheetState, local: SheetState, remote: SheetState): 
 }
 
 let generation: string | null = null
-let snapshot = { state: emptySheet(), ready: false, storageAvailable: false, generation: null as string | null }
+let snapshot = {
+  state: emptySheet(),
+  ready: false,
+  storageAvailable: false,
+  saving: false,
+  generation: null as string | null,
+}
 let started = false
 let revision = 0
 let pendingBase: SheetState | undefined
@@ -38,7 +44,7 @@ let channel: BroadcastChannel | undefined
 const listeners = new Set<() => void>()
 
 function publish(state: SheetState, storageAvailable: boolean) {
-  snapshot = { state, storageAvailable, ready: true, generation }
+  snapshot = { state, storageAvailable, saving: pendingBase !== undefined, ready: true, generation }
   for (const listener of listeners) listener()
 }
 
