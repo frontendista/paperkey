@@ -15,6 +15,8 @@ mise exec -- pnpm dev
 
 Edit `src/App.tsx` to change the starter page. Run `mise exec -- pnpm typecheck` to check types in the app and Vite configuration. The production build also runs this check.
 
+Add interface text to `src/locales/en.json` and `src/locales/cs.json`. Vite bundles both translation files with the app. English is the fallback language.
+
 ## Production build
 
 ```sh
