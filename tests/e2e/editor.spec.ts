@@ -2,6 +2,16 @@ import { expect, test } from '@playwright/test'
 
 test.use({ locale: 'en-US' })
 
+test('pastes a provider list from the clipboard and keeps ambiguous lines intact', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/')
+  const codes = page.getByRole('textbox', { name: 'Recovery codes' })
+  await codes.focus()
+  await page.evaluate(() => navigator.clipboard.writeText('GitHub recovery codes\n1. 0012-0034\n2. 0000 4567\n  free  form  '))
+  await page.keyboard.press('ControlOrMeta+v')
+  await expect(codes).toHaveValue('0012-0034\n0000 4567\n  free  form  ')
+})
+
 test('validates, edits and removes accounts without changing other rows', async ({ page }) => {
   await page.goto('/')
   const service = page.getByRole('textbox', { name: 'Service name' })

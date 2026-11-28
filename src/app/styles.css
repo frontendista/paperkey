@@ -36,8 +36,7 @@ svg { flex-shrink: 0; }
 .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; background: #222820; color: #e2f7bd; border-radius: 8px; }
 .nav-divider { height: 20px; width: 1px; background: var(--line); }
 .workspace-name { color: var(--muted); font-size: 14px; }
-.local-indicator { gap: 7px; font-family: var(--font-mono); font-size: 12px; color: #46553e; }
-.local-indicator { min-width: 15ch; }
+.local-indicator { gap: 7px; min-width: 15ch; font-family: var(--font-mono); font-size: 12px; color: #46553e; }
 .local-indicator[data-status="saving"] i, .local-indicator[data-status="tabOnly"] i { background: #8b6b32; box-shadow: 0 0 0 3px #f7f2e7; }
 .local-indicator i { width: 7px; height: 7px; border-radius: 50%; background: #648e3c; box-shadow: 0 0 0 3px #f0f6e8; }
 .language-switch { gap: 2px; border: 1px solid var(--line); background: #f5f6f3; border-radius: 7px; padding: 2px; }
@@ -168,7 +167,11 @@ svg { flex-shrink: 0; }
   .clear-btn { margin-left: 0; }
 }
 @media (max-width: 375px) {
-  .local-indicator { min-width: 25px; min-height: 30px; justify-content: center; font-size: 0; gap: 0; }
+  .nav-inner, .nav-group { gap: 7px; }
+  .brand { font-size: 19px; }
+  .brand-mark { width: 29px; height: 29px; }
+  .local-indicator { min-width: 0; min-height: 30px; gap: 5px; font-size: 9px; }
+  .language-switch button { padding-inline: 6px; }
   .account-count { display: none; }
 }
 @media print {

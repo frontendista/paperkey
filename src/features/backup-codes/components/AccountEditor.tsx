@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import { FileInput, FileInputDropzone, FileInputTrigger } from '@ui-sdk/react/file-input'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../../components/ui/Icon'
+import { extractCodes } from '../import/text'
 import type { Draft } from '../types'
 
 interface Props {
@@ -98,6 +99,21 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
           <Textarea ref={codesInput} name="recovery-codes" data-agent-secret value={draft.text} required aria-labelledby="codes-label"
             aria-describedby={noCodes ? 'codes-error' : 'codes-hint'} aria-invalid={noCodes} spellCheck={false} autoCorrect="off"
             autoCapitalize="none" autoComplete="off" className="codes-input" rows={4} placeholder={t('codesPlaceholder')}
+            onPaste={event => {
+              const input = event.currentTarget
+              if (input.selectionStart !== 0 || input.selectionEnd !== input.value.length) return
+              const clipboard = event.clipboardData.getData('text/plain')
+              if (!/[\r\n\t]/.test(clipboard) || !clipboard.trim()) return
+              try {
+                const text = extractCodes(clipboard)
+                if (text === clipboard) return
+                event.preventDefault()
+                change({text})
+                setImported(true)
+              } catch {
+                // Keep the original clipboard text when the provider format is unclear.
+              }
+            }}
             onValueChange={text => change({text})} />
           {noCodes ? <p role="alert" id="codes-error" className="error-text">{t('codesRequired')}</p>
             : <p id="codes-hint" className="field-hint">{t(imported ? 'reviewHint' : 'codeHint')}</p>}

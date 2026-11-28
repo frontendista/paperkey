@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 const shapes = {
   printer: <><path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z" /><path d="M16 11h1" /></>,
   shield: <><path d="m12 3 8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6z" /><path d="m8.5 11.8 2.3 2.3 4.7-4.7" /></>,
-  lock: <><rect x="5.5" y="10" width="13" height="10" rx="2" /><path d="M8.5 10V7a3.5 3.5 0 0 1 7 0v3M12 14v2" /></>,
   download: <><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4" /></>,
   upload: <><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
