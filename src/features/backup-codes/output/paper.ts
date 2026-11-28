@@ -15,15 +15,15 @@ export const wording = {
   },
 }
 
-const sans = '"Geist Variable", Arial, sans-serif'
-const mono = '"Fira Code Variable", monospace'
+const sans = '"Recovery Sans", Arial, sans-serif'
+const mono = '"Recovery Mono", monospace'
 
 export const styles = {
-  title: { size: 23, weight: 650, family: sans, ink: '#202720' },
-  label: { size: 8, weight: 550, family: mono, ink: '#505851' },
-  service: { size: 15, weight: 650, family: sans, ink: '#202720' },
-  account: { size: 11, weight: 450, family: sans, ink: '#303731' },
-  code: { size: 12, weight: 450, family: mono, ink: '#202720' },
+  title: { size: 23, weight: 700, family: sans, ink: '#202720' },
+  label: { size: 8, weight: 400, family: mono, ink: '#505851' },
+  service: { size: 15, weight: 700, family: sans, ink: '#202720' },
+  account: { size: 11, weight: 400, family: sans, ink: '#303731' },
+  code: { size: 12, weight: 400, family: mono, ink: '#202720' },
   footer: { size: 9, weight: 400, family: sans, ink: '#505851' },
 }
 export type TextStyle = keyof typeof styles

@@ -8,10 +8,11 @@ const middle = (left + right) / 2 + 8
 const columnWidth = right - middle
 const bodyTop = 101
 const bodyBottom = 774
-const headerStep = 18
+const headerStep = 17
 const codeStep = 16
-const rowSpace = 7
+const rowSpace = 4
 const codeInset = 18
+const columnGap = 12
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 
 function line(x: number, y: number, x2: number, y2: number, stroke = 0.6, color = '#b9bfb9'): LineItem {
@@ -78,18 +79,17 @@ export function paginateSheet(accounts: Account[], language: Language): SheetPag
     if (y + firstBlockHeight > bodyBottom && items.length > 0) nextPage()
 
     function header(start: number, count: number, continued: boolean) {
-      items.push(
-        textItem('label', continued ? `${labels.service} / ${labels.continued}` : labels.service, left, y),
-        textItem('label', labels.account, middle, y),
-      )
-      y += 21
-      for (let i = start; i < start + count; i++) {
-        if (services[i]) items.push(textItem('service', services[i], left, y, columnWidth))
-        if (identifiers[i]) items.push(textItem('account', identifiers[i], middle, y, columnWidth))
-        y += headerStep
+      const field = (label: string, values: string[], style: 'service' | 'account', x: number) => {
+        items.push(textItem('label', label, x, y))
+        values.slice(start, start + count).forEach((value, row) => {
+          if (value) items.push(textItem(style, value, x, y + 18 + row * headerStep, columnWidth))
+        })
       }
+      field(continued ? `${labels.service} / ${labels.continued}` : labels.service, services, 'service', left)
+      field(labels.account, identifiers, 'account', middle)
+      y += 18 + count * headerStep
       items.push(line(left, y - 6, right, y - 6))
-      y += 14
+      y += 11
     }
 
     // Very long account labels can fill a page by themselves.
@@ -98,38 +98,40 @@ export function paginateSheet(accounts: Account[], language: Language): SheetPag
       header(start, Math.min(headerLines - start, maxHeaderLines), start > 0)
     }
 
-    const repeatLines = Math.min(headerLines, 2)
+    const repeatLines = headerLines <= maxHeaderLines ? headerLines : 2
     function continueGroup() {
       nextPage()
       header(0, repeatLines, true)
     }
 
+    const widths = group.codes.map(code => /[\r\n]/u.test(code) ? Infinity : measure(code, 'code'))
+    const columnStride = (count: number) => (right - left + columnGap) / count
     for (let index = 0; index < group.codes.length;) {
-      const first = group.codes[index++]
-      const second = group.codes[index]
-      const fitsColumn = (value: string) =>
-        !/[\r\n]/u.test(value) && measure(value, 'code') <= columnWidth - codeInset
-      const pair = second !== undefined && fitsColumn(first) && fitsColumn(second)
-      const width = (pair ? columnWidth : right - left) - codeInset
-      const rows = wrap(first, 'code', width)
+      const columns = [4, 3, 2].find(count => {
+        const room = columnStride(count) - columnGap - codeInset
+        return widths.slice(index, index + count).every(width => width <= room)
+      }) ?? 1
+      const stride = columnStride(columns)
+      const width = stride - columnGap - codeInset
+      const values = group.codes.slice(index, index + columns)
+      const rows = wrap(values[0], 'code', width)
       const height = (rows.length - 1) * codeStep
-      const freshRoom = bodyBottom - bodyTop - 35 - repeatLines * headerStep
-      if (y > bodyBottom || (y + height > bodyBottom && height <= freshRoom)) continueGroup()
-
-      items.push({ kind: 'checkbox', x: left, y: y - 9 })
-      if (pair) {
-        items.push({ kind: 'checkbox', x: middle, y: y - 9 })
-        index++
+      const freshRoom = bodyBottom - bodyTop - 29 - repeatLines * headerStep
+      if (y > bodyBottom || (index > 0 && y + height > bodyBottom && height <= freshRoom)) continueGroup()
+      for (let col = 0; col < values.length; col++) {
+        items.push({ kind: 'checkbox', x: left + col * stride, y: y - 9 })
       }
       for (let row = 0; row < rows.length; row++) {
         if (y > bodyBottom) continueGroup()
-        items.push(textItem('code', rows[row], left + codeInset, y, width))
-        if (pair) items.push(textItem('code', second, middle + codeInset, y, width))
+        for (let col = 0; col < values.length; col++) {
+          items.push(textItem('code', col === 0 ? rows[row] : values[col], left + col * stride + codeInset, y, width))
+        }
         y += codeStep
       }
       y += rowSpace
+      index += values.length
     }
-    y += 20
+    y += 11
   }
 
   function rightLabel(style: TextStyle, value: string, baseline: number) {
