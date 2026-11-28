@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
@@ -32,10 +32,25 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
   const readId = useRef(0)
   const serviceInput = useRef<HTMLInputElement>(null)
   const codesInput = useRef<HTMLTextAreaElement>(null)
+  const focusCodes = useRef(false)
   useEffect(() => () => { readId.current++ }, [])
+  useLayoutEffect(() => {
+    if (tab === 'paste' && focusCodes.current) {
+      focusCodes.current = false
+      codesInput.current?.focus()
+    }
+  }, [tab])
   const codes = draft.text.split(/\r\n|[\n\r]/).filter(line => line.trim())
   const noService = attempted && !draft.service.trim()
   const noCodes = attempted && codes.length === 0
+
+  function reviewCodes() {
+    if (tab === 'paste') codesInput.current?.focus()
+    else {
+      focusCodes.current = true
+      setTab('paste')
+    }
+  }
 
   async function importFile(file?: File) {
     if (!file) return
@@ -46,9 +61,8 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
       const text = await readFile(file)
       if (id !== readId.current) return
       append(text)
-      setTab('paste')
       setImported(true)
-      requestAnimationFrame(() => codesInput.current?.focus())
+      reviewCodes()
     } catch (error) {
       if (id === readId.current) setFileError({error})
     } finally {
@@ -64,8 +78,7 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
       setAttempted(true)
       if (!draft.service.trim()) { serviceInput.current?.focus(); return }
       if (!codes.length) {
-        setTab('paste')
-        requestAnimationFrame(() => codesInput.current?.focus())
+        reviewCodes()
         return
       }
       save(codes)

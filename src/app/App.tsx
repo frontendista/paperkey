@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { useTranslation } from 'react-i18next'
 import { LanguageSelector } from '../components/i18n/LanguageSelector'
@@ -23,6 +23,12 @@ export default function App() {
   const language = i18n.resolvedLanguage === 'cs' ? 'cs' : 'en'
   const { state: { accounts, draft }, setState, clearSession, ready, storageAvailable, saving } = useSheetSession()
   const [editorKey, setEditorKey] = useState(0)
+  const focusEditor = useRef(false)
+  useLayoutEffect(() => {
+    if (!focusEditor.current) return
+    focusEditor.current = false
+    document.querySelector<HTMLInputElement>('input[name=service]')?.focus()
+  }, [editorKey])
   const [notice, setNotice] = useState<'added' | 'updated' | 'cleared' | 'removed' | null>(null)
   const [exportError, setExportError] = useState(false)
   const [requestedPage, setPage] = useState(0)
@@ -44,8 +50,8 @@ export default function App() {
     setNotice(null)
   }
   function resetEditor(focus = false) {
+    focusEditor.current = focus
     setEditorKey(value => value + 1)
-    if (focus) requestAnimationFrame(() => document.querySelector<HTMLInputElement>('input[name=service]')?.focus())
   }
   function save(codes: string[]) {
     const account: Account = {

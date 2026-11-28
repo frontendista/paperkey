@@ -41,7 +41,8 @@ test('recovers the saved account and its unsaved edits on reload and a fresh tab
   await page.getByRole('button', { name: /^Edit Synthetic service/ }).click()
   await identifier(page).fill('synthetic@example.invalid')
   await codes(page).fill('FAKE-DRAFT-ONE\nFAKE-DRAFT-TWO')
-  await settled(page)
+  await expect(codes(page)).toHaveValue('FAKE-DRAFT-ONE\nFAKE-DRAFT-TWO')
+  await expect(sessionStatus(page)).toHaveText('Session saved')
 
   const storage = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, document.cookie]))
   for (const value of ['Synthetic service', 'synthetic@example.invalid', 'SYNTHETIC-', 'FAKE-DRAFT-']) {
