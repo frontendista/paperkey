@@ -17,7 +17,7 @@ const shapes = {
   left: <path d="m14 6-6 6 6 6" />,
   right: <path d="m10 6 6 6-6 6" />,
   check: <path d="m4 12 5 5L20 6" />,
-  globe: <><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18" /></>,
+  expand: <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />,
   key: <><circle cx="8" cy="10" r="4.5" /><path d="m12 12 8 8 2-2-2-2 1-1-2-2-1 1-4-4" /></>,
 } satisfies Record<string, ReactNode>
 

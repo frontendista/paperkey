@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Button } from '@ui-sdk/react/button'
+import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../../components/ui/Icon'
 
@@ -32,7 +33,16 @@ interface Props {
 export function SheetPanel({ children, accountCount, codeCount, pageCount, pageIndex, setPage }: Props) {
   const { t } = useTranslation()
   return <section className="panel sheet-panel" aria-labelledby="sheet-title">
-    <header className="panel-heading"><Icon name="inspect" /><h2 id="sheet-title">{t('preview')}</h2><span className="paper-format"><Icon name="sheet" size={13} />{t('paper')}</span></header>
+    <header className="panel-heading"><Icon name="inspect" /><h2 id="sheet-title">{t('preview')}</h2><span className="paper-format"><Icon name="sheet" size={13} />{t('paper')}</span>
+      {children && <Dialog>
+        <DialogTrigger className="icon-button" aria-label={t('expand')} title={t('expand')}><Icon name="expand" size={16} /></DialogTrigger>
+        <DialogBackdrop className="dialog-backdrop" />
+        <DialogContent className="preview-dialog">
+          <div className="zoom-bar"><DialogTitle>{t('preview')}</DialogTitle><DialogClose className="btn btn-small">{t('close')}</DialogClose></div>
+          <div className="zoom-paper">{children}</div>
+        </DialogContent>
+      </Dialog>}
+    </header>
     <div className={'sheet-canvas' + (children ? ' has-page' : '')}>
       {children ? <div className="live-paper">{children}</div> : <><PaperTemplate /><p className="preview-caption">{t('previewEmpty')}</p></>}
     </div>
