@@ -13,9 +13,24 @@ mise exec -- pnpm install --frozen-lockfile
 mise exec -- pnpm dev
 ```
 
-Edit `src/App.tsx` to change the starter page. Run `mise exec -- pnpm typecheck` to check types in the app and Vite configuration. The production build also runs this check.
+Run `mise exec -- pnpm typecheck` to check types in the app and Vite configuration. The production build also runs this check.
 
-Add interface text to `src/locales/en.json` and `src/locales/cs.json`. Vite bundles both translation files with the app. English is the fallback language.
+## Project structure
+
+The app uses the feature-folder pattern from [Bulletproof React](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md).
+
+| Path | Purpose |
+| --- | --- |
+| `src/main.tsx` | Start React and load the global styles and translations. |
+| `src/app/` | Assemble the app in `App.tsx` and define global styles in `styles.css`. |
+| `src/features/<feature>/` | Keep each feature's components, logic, and types together. Put backup code features in `backup-codes/`. |
+| `src/components/ui/` | Keep reusable controls, such as buttons and dialogs. |
+| `src/components/layout/` | Keep shared page layouts, such as headers and page containers. |
+| `src/components/i18n/` | Keep language controls, such as `LanguageSelector.tsx`. |
+| `src/lib/i18n/` | Configure localization. Add interface text to `locales/en.json` and `locales/cs.json`. English is the fallback. |
+| `tests/e2e/` | Keep end-to-end tests for user workflows. |
+
+Put components used by one feature in that feature's `components/` directory. For example, a backup code editor belongs in `src/features/backup-codes/components/`.
 
 ## Production build
 
