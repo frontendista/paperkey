@@ -42,6 +42,10 @@ The app uses the feature-folder pattern from [Bulletproof React](https://github.
 
 Put components used by one feature in that feature's `components/` directory. For example, a backup code editor belongs in `src/features/backup-codes/components/`.
 
+## Motion
+
+For a gesture that can reverse, import `motion` from `motion/react` and set `transition={{ type: 'spring' }}` on the animated component. Keep keyboard actions instant. The app sets `reducedMotion="user"` in `src/main.tsx` so Motion skips transform and layout animations when the user requests reduced motion.
+
 ## Production build
 
 ```sh
