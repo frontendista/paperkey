@@ -1,6 +1,6 @@
 # Backup Code Printer
 
-A client-side React starter. Vite builds the app as static files.
+A client-side React starter written in TypeScript. Vite builds the app as static files.
 
 ## Local development
 
@@ -13,7 +13,7 @@ mise exec -- pnpm install --frozen-lockfile
 mise exec -- pnpm dev
 ```
 
-Edit `src/App.jsx` to change the starter page.
+Edit `src/App.tsx` to change the starter page. Run `mise exec -- pnpm typecheck` to check types in the app and Vite configuration. The production build also runs this check.
 
 ## Production build
 
