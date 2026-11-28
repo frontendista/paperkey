@@ -37,6 +37,8 @@ svg { flex-shrink: 0; }
 .nav-divider { height: 20px; width: 1px; background: var(--line); }
 .workspace-name { color: var(--muted); font-size: 14px; }
 .local-indicator { gap: 7px; font-family: var(--font-mono); font-size: 12px; color: #46553e; }
+.local-indicator { min-width: 15ch; }
+.local-indicator[data-status="saving"] i, .local-indicator[data-status="tabOnly"] i { background: #8b6b32; box-shadow: 0 0 0 3px #f7f2e7; }
 .local-indicator i { width: 7px; height: 7px; border-radius: 50%; background: #648e3c; box-shadow: 0 0 0 3px #f0f6e8; }
 .language-switch { gap: 2px; border: 1px solid var(--line); background: #f5f6f3; border-radius: 7px; padding: 2px; }
 .language-switch button { padding: 3px 9px; font: 12px/18px var(--font-mono); border-radius: 4px; color: var(--muted); }
@@ -67,9 +69,9 @@ svg { flex-shrink: 0; }
 .editor label, .entry-label { display: block; font-size: 14px; line-height: 20px; font-weight: 550; }
 .label-line { display: flex; align-items: center; gap: 8px; }
 .label-line span { color: var(--muted); font-size: 12px; }
-.editor input:not([type=file]), .codes-input { display: block; width: 100%; border: 1px solid #b4bcad; border-radius: 6px; background: #fff; color: var(--ink); padding: 9px 12px; }
+.editor input:not([type=file]), .codes-input { display: block; width: 100%; border: 1px solid #8e9688; border-radius: 6px; background: #fff; color: var(--ink); padding: 9px 12px; }
 .editor input:not([type=file]) { margin-top: 6px; font-size: 14px; min-height: 39px; }
-.editor ::placeholder { color: #737a71; opacity: 1; }
+.editor ::placeholder { color: #697265; opacity: 1; }
 .codes-input { font: 13px/1.65 var(--font-mono); font-variant-ligatures: none; min-height: 95px; resize: vertical; }
 .editor [aria-invalid=true] { border-color: #b33b2b; }
 .entry-tabs { display: flex; gap: 2px; width: fit-content; padding: 3px; margin-block: 8px 10px; background: #f2f4ef; border: 1px solid #e3e6df; border-radius: 7px; }
@@ -166,7 +168,7 @@ svg { flex-shrink: 0; }
   .clear-btn { margin-left: 0; }
 }
 @media (max-width: 375px) {
-  .local-indicator { font-size: 0; gap: 0; }
+  .local-indicator { min-width: 25px; min-height: 30px; justify-content: center; font-size: 0; gap: 0; }
   .account-count { display: none; }
 }
 @media print {

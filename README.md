@@ -1,6 +1,23 @@
 # Backup Code Printer
 
-A client-side React starter written in TypeScript. Vite builds the app as static files.
+Paperkey makes a printable recovery sheet for multiple accounts. It runs in the browser. Vite builds static files that include the fonts, PDF reader, and PDF writer.
+
+## Make a sheet
+
+1. Enter a service name. Add an account identifier, such as an email address, to distinguish accounts at the same service.
+2. Paste one code per line, or select **Upload file** to import a TXT file or a PDF with selectable text. Review the codes and select **Add account**. Repeat for each account.
+3. Check the preview. Select **Download PDF**, **Print**, or use the browser print shortcut. The A4 sheet has a box for each code. Mark it with a pen after use.
+4. Select **Clear session** to remove the saved draft and accounts from this browser. Keep the printed sheet and any downloaded PDF in a safe place.
+
+Select **EN** or **CS** to change the language of the editor and the sheet. TXT and PDF files can be up to 5 MiB. PDF import supports up to 100 pages and 500,000 extracted characters. Enter codes from scans manually. Unlock password-protected PDFs before import.
+
+## Session recovery
+
+After the header shows **Session saved**, you can reload the page or close the tab and return to the same address in the same browser profile. The saved data includes unfinished edits. Open tabs at the same address share the session.
+
+The browser encrypts the sheet with AES-256-GCM. It derives the key from a session cookie and a separate random value in local storage. The static host can receive the cookie on requests. The account data and the other value stay in the browser. If storage is unavailable, the header shows **Tab only**. In that mode, keep the tab open until you print or download.
+
+A browser can restore session cookies after a restart. Closing the last window cannot guarantee removal. **Clear session** removes the stored sheet and key material and clears other open copies of the app. Files that you imported, downloaded PDFs, and print jobs remain under your control.
 
 ## Local development
 
@@ -24,6 +41,8 @@ mise exec -- pnpm exec playwright install --only-shell chromium
 ```
 
 Run the browser tests with `mise exec -- pnpm test:e2e`. Playwright starts and stops Vite on port 4174. Add tests in `tests/e2e/`.
+
+Set `E2E_BASE_URL` to test a running development server. The UI-SDK agent test uses a development-only test module. All application workflow tests can also run against a static production build.
 
 ## Project structure
 
