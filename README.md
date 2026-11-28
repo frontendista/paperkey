@@ -13,7 +13,17 @@ mise exec -- pnpm install --frozen-lockfile
 mise exec -- pnpm dev
 ```
 
-Run `mise exec -- pnpm typecheck` to check types in the app and Vite configuration. The production build also runs this check.
+Run `mise exec -- pnpm typecheck` to check types in the app, browser tests, and configuration files. The production build also runs this check.
+
+## End-to-end tests
+
+After you install the project dependencies, install the Chromium headless shell once.
+
+```sh
+mise exec -- pnpm exec playwright install --only-shell chromium
+```
+
+Run the browser tests with `mise exec -- pnpm test:e2e`. Playwright starts and stops Vite on port 4174. Add tests in `tests/e2e/`.
 
 ## Project structure
 
