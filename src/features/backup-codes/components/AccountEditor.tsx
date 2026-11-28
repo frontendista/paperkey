@@ -73,13 +73,13 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
       <div className="editor-fields">
         <Field invalid={noService} name="service" data-agent-secret>
           <FieldLabel>{t('service')}</FieldLabel>
-          <Input ref={serviceInput} required maxLength={150} value={draft.service} spellCheck={false}
+          <Input ref={serviceInput} required value={draft.service} spellCheck={false}
             placeholder={t('serviceExample')} onValueChange={service => change({service})} aria-describedby={noService ? 'service-error' : undefined} />
           {noService && <p id="service-error" className="error-text" role="alert">{t('serviceRequired')}</p>}
         </Field>
         <Field name="identifier" data-agent-secret>
           <div className="label-line"><FieldLabel>{t('identifier')}</FieldLabel><span>{t('optional')}</span></div>
-          <Input maxLength={250} value={draft.identifier} placeholder={t('identifierExample')} spellCheck={false}
+          <Input value={draft.identifier} placeholder={t('identifierExample')} spellCheck={false}
             autoCapitalize="none" onValueChange={identifier => change({identifier})} />
         </Field>
       </div>
