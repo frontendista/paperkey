@@ -1,0 +1,190 @@
+import { expect, test, type Page } from '@playwright/test'
+import { getDocument, type PDFDocumentProxy, type PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import type { TextItem } from 'pdfjs-dist/types/src/display/api'
+
+test.use({ locale: 'en-US' })
+
+async function addAccount(page: Page, service: string, identifier: string, codes: string[]) {
+  await page.getByRole('textbox', { name: 'Service name' }).fill(service)
+  await page.getByRole('textbox', { name: 'Account identifier' }).fill(identifier)
+  await page.getByRole('textbox', { name: 'Recovery codes' }).fill(codes.join('\n'))
+  await page.getByRole('button', { name: 'Add account', exact: true }).click()
+}
+
+async function download(page: Page, button: string, filename: string) {
+  const pending = page.waitForEvent('download')
+  await page.getByRole('button', { name: button, exact: true }).click()
+  const file = await pending
+  expect(file.suggestedFilename()).toBe(filename)
+  const stream = await file.createReadStream()
+  const chunks: Buffer[] = []
+  for await (const chunk of stream) chunks.push(chunk)
+  return Buffer.concat(chunks)
+}
+
+// A broken font subset can extract as correct text while printing blank glyphs.
+async function checkPrintedGlyphs(doc: PDFDocumentProxy, page: PDFPageProxy, code: TextItem) {
+  const zoom = 2
+  const viewport = page.getViewport({ scale: zoom })
+  const factory = doc.canvasFactory as {
+    create(width: number, height: number): { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D }
+  }
+  const { canvas, context } = factory.create(Math.ceil(viewport.width), Math.ceil(viewport.height))
+  await page.render({ canvas, viewport }).promise
+  const [left, baseline] = viewport.convertToViewportPoint(code.transform[4], code.transform[5])
+  const cell = zoom * code.width / code.str.length
+  for (let i = 0; i < code.str.length; i++) {
+    const pixels = context.getImageData(Math.ceil(left + i * cell) + 1, Math.floor(baseline - zoom * code.height),
+      Math.floor(cell) - 2, Math.ceil(zoom * code.height * 1.2)).data
+    expect(pixels.some((value, index) => index % 4 === 0 && value < 120), `Printed glyph ${code.str[i]}`).toBe(true)
+  }
+}
+
+async function readPdf(bytes: Buffer, printedCode?: string) {
+  const task = getDocument({ data: new Uint8Array(bytes), verbosity: 0 })
+  try {
+    const doc = await task.promise
+    const pages: string[][] = []
+    for (let number = 1; number <= doc.numPages; number++) {
+      const page = await doc.getPage(number)
+      expect(Math.abs(page.view[2] - 595.28)).toBeLessThan(1)
+      expect(Math.abs(page.view[3] - 841.89)).toBeLessThan(1)
+      const text = await page.getTextContent({ disableNormalization: true })
+      pages.push(text.items.flatMap(item => 'str' in item ? [item.str] : []))
+      if (printedCode && number === 1) {
+        const item = text.items.find((item): item is TextItem => 'str' in item && item.str === printedCode)
+        expect(item).toBeDefined()
+        await checkPrintedGlyphs(doc, page, item!)
+      }
+    }
+    return pages
+  } finally {
+    await task.destroy()
+  }
+}
+
+test('fits six ten-code accounts on a single A4 sheet with four 12 pt columns', async ({ page }) => {
+  await page.goto('/')
+  const codes: string[] = []
+  for (let account = 1; account <= 6; account++) {
+    const values = Array.from({ length: 10 }, (_, i) => `Ex${account}-${String(i).padStart(4, '0')}`)
+    await addAccount(page, `Test service ${account}`, `user${account}@example.test`, values)
+    codes.push(...values)
+  }
+  const preview = page.getByRole('group', { name: 'Recovery codes, Page 1 / 1', exact: true })
+  await expect(preview).toBeVisible()
+  await expect(preview.locator('rect')).toHaveCount(60)
+  const firstRow = await preview.locator('text').evaluateAll(nodes =>
+    nodes.filter(node => /^Ex1-000[0-3]$/.test(node.textContent ?? '')).map(node =>
+      [node.getAttribute('x'), node.getAttribute('y'), node.getAttribute('font-size')]))
+  expect(new Set(firstRow.map(([x]) => x)).size).toBe(4)
+  expect(new Set(firstRow.map(([, y]) => y)).size).toBe(1)
+  expect(firstRow.every(([, , size]) => size === '12')).toBe(true)
+
+  const pdf = await readPdf(await download(page, 'Download PDF', 'recovery-codes.pdf'))
+  expect(pdf).toHaveLength(1)
+  expect(pdf[0].filter(text => codes.includes(text))).toEqual(codes)
+})
+
+test('prints every page, repeats account headers and keeps long codes complete', async ({ page }) => {
+  await page.goto('/')
+  const service = 'Synthetic archive'
+  const account = 'archive-test@example.test'
+  const usual = Array.from({ length: 180 }, (_, i) => `QA-${String(i).padStart(5, '0')}`)
+  const longCode = 'L8+=Z'.repeat(1200) + 'STOP'
+  await addAccount(page, service, account, [...usual, longCode])
+
+  const next = page.getByRole('button', { name: 'Next page' })
+  await next.click()
+  await expect(page.getByRole('group', { name: /Recovery codes, Page 2/ })).toContainText(service)
+  await page.evaluate(() => { window.print = () => { document.documentElement.dataset.printCalled = 'yes' } })
+  await page.getByRole('button', { name: 'Print', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-print-called', 'yes')
+
+  const downloaded = await readPdf(await download(page, 'Download PDF', 'recovery-codes.pdf'))
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByRole('button', { name: 'Download PDF', includeHidden: true })).toBeHidden()
+  const print = page.getByRole('group', { name: /Recovery codes, Page/ })
+  await expect(print).toHaveCount(downloaded.length)
+  const native = await readPdf(await page.pdf({ preferCSSPageSize: true }))
+  expect(native.length).toBe(downloaded.length)
+  expect(native.length).toBeGreaterThan(2)
+
+  for (const pdf of [native, downloaded]) {
+    expect(pdf.flat().filter(value => usual.includes(value))).toEqual(usual)
+    expect(pdf.flat().filter(value => /^[L8+=ZSTOP]+$/.test(value)).join('')).toBe(longCode)
+    for (const [index, values] of pdf.entries()) {
+      expect(values).toContain(service)
+      expect(values).toContain(account)
+      expect(values.join('')).toContain(`Page ${index + 1} / ${pdf.length}`)
+      expect(values).not.toContain('Add account')
+    }
+  }
+})
+
+test('gives wider codes three columns, two columns or a full row', async ({ page }) => {
+  await page.goto('/')
+  const groups = [
+    ['A'.repeat(18), 'B'.repeat(18), 'C'.repeat(18)],
+    ['D'.repeat(27), 'E'.repeat(27)],
+    ['F'.repeat(55)],
+  ]
+  await addAccount(page, 'Mixed widths', 'test@example.test', groups.flat())
+  const sheet = page.getByRole('group', { name: 'Recovery codes, Page 1 / 1', exact: true })
+  const baselines = []
+  for (const group of groups) {
+    const rows = await Promise.all(group.map(value => sheet.getByText(value, { exact: true }).getAttribute('y')))
+    expect(new Set(rows).size).toBe(1)
+    baselines.push(rows[0])
+  }
+  expect(new Set(baselines).size).toBe(3)
+})
+
+test('downloads Czech and mixed-script text using only local assets', async ({ page, context, baseURL }) => {
+  const unexpected: string[] = []
+  const marker = 'private-output-fixture'
+  await context.route('**/*', async route => {
+    const request = route.request()
+    if (new URL(request.url()).origin !== new URL(baseURL!).origin ||
+        request.method() !== 'GET' || request.url().includes(marker) || request.postData()?.includes(marker)) {
+      unexpected.push(request.method())
+      await route.abort()
+    } else await route.continue()
+  })
+  await page.goto('/')
+  const codes = ['QA-ŘÍŠE', 'qwerty-DEMO-23', '日本語-試験', 'Δοκιμή-512', 'Код-204', 'A  0-lI']
+  await addAccount(page, 'Příliš žluťoučký', marker, codes)
+  await page.getByRole('radio', { name: 'Čeština' }).click()
+  const preview = page.getByRole('group', { name: 'Záložní kódy, Strana 1 / 1' })
+  await expect(preview).toContainText('DŮVĚRNÉ')
+  expect(await preview.locator('text').allTextContents()).toEqual(expect.arrayContaining(codes))
+  const [pdf] = await readPdf(await download(page, 'Stáhnout PDF', 'zalozni-kody.pdf'), 'qwerty-DEMO-23')
+  expect(pdf).toEqual(expect.arrayContaining([
+    'Záložní kódy', 'DŮVĚRNÉ', 'Příliš žluťoučký', 'ÚČET', marker, ...codes.slice(0, 5),
+  ]))
+  expect(pdf.join('')).toContain('Strana 1 / 1')
+  expect(unexpected).toEqual([])
+})
+
+test('wraps long labels and codes within the A4 preview on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('/')
+  const service = 'Ukázka'.repeat(20)
+  const account = 'account-segment-'.repeat(13) + '@example.test'
+  const code = 'XY42-Z9'.repeat(35)
+  await addAccount(page, service, account, [code, 'Last-1234'])
+  const sheet = page.getByRole('group', { name: 'Recovery codes, Page 1 / 1', exact: true })
+  const text = (await sheet.locator('text').allTextContents()).join('')
+  expect(text).toContain(service)
+  expect(text).toContain(account)
+  expect(text).toContain(code)
+  const size = await sheet.boundingBox()
+  expect(size!.width / size!.height).toBeCloseTo(210 / 297, 2)
+  expect(size!.width).toBeLessThanOrEqual(360)
+  const outside = await sheet.locator('text').evaluateAll(nodes => nodes.some(node => {
+    const box = (node as SVGTextElement).getBBox()
+    return box.x < 34 || box.x + box.width > 561 || box.y < 15 || box.y + box.height > 823
+  }))
+  expect(outside).toBe(false)
+  await expect(sheet.locator('rect')).toHaveCount(2)
+})
