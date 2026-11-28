@@ -4,11 +4,13 @@ A client-side React starter. Vite builds the app as static files.
 
 ## Local development
 
-Use Node.js 24 and npm 11.13 or later. The repository requires a minimum package release age of seven days for direct and transitive dependencies.
+Mise pins the Node.js and pnpm versions in `mise.toml`. All direct and transitive dependencies must be at least seven days old.
 
 ```sh
-npm ci
-npm run dev
+mise trust
+mise install
+mise exec -- pnpm install --frozen-lockfile
+mise exec -- pnpm dev
 ```
 
 Edit `src/App.jsx` to change the starter page.
@@ -16,10 +18,10 @@ Edit `src/App.jsx` to change the starter page.
 ## Production build
 
 ```sh
-npm run build
-npm run preview
+mise exec -- pnpm build
+mise exec -- pnpm preview
 ```
 
 ## Vercel
 
-Import the Git repository into Vercel. The project uses the Vite preset, installs with `npm ci`, builds with `npm run build`, and serves the files in `dist/`.
+Import the Git repository into Vercel. The install and build commands use Corepack to run the pnpm version in `package.json`. Vercel serves the static files in `dist/`.

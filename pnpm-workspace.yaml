@@ -1,0 +1,4 @@
+# Seven days, in minutes.
+minimumReleaseAge: 10080
+minimumReleaseAgeIgnoreMissingTime: false
+engineStrict: true
