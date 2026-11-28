@@ -12,16 +12,17 @@ export function LanguageSelector() {
       onValueChange={(language) => {
         if (language) void i18n.changeLanguage(language)
       }}
-      className="mt-6 flex gap-2 print:hidden"
+      className="language-switch"
     >
       {Object.entries(resources).map(([language, { translation }]) => (
         <Radio
           key={language}
           value={language}
           lang={language}
-          className="cursor-pointer rounded border px-3 py-1 data-checked:bg-slate-800 data-checked:text-white"
+          aria-label={translation.languageName}
+          title={translation.languageName}
         >
-          {translation.languageName}
+          {language.toUpperCase()}
         </Radio>
       ))}
     </RadioGroup>
