@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('UI-SDK exposes editor and print actions and redacts recovery codes', async ({ page }) => {
+test('UI-SDK exposes editor and print actions and redacts recovery codes', { tag: '@dev-agent' }, async ({ page }) => {
   const fixture = '/tests/e2e/agent.ts'
   await page.goto('/')
   await expect(page.getByRole('textbox', { name: 'Recovery codes' })).toBeEditable()

@@ -70,7 +70,7 @@ test('shows the clear tooltip on hover and keyboard focus and asks before cleari
   await expect(clear).toBeFocused()
 })
 
-test('the UI SDK can open privacy and requests approval before it clears the session', async ({ page }) => {
+test('UI-SDK can open privacy and requests approval before it clears the session', { tag: '@dev-agent' }, async ({ page }) => {
   await page.goto('/')
   const service = page.getByRole('textbox', { name: 'Service name' })
   await service.fill('Draft to keep')
