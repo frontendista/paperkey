@@ -1,6 +1,15 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
 test.use({ locale: 'cs-CZ' })
+
+async function expectFlagSize(control: Locator, aspectRatio: number) {
+  const flag = control.locator('img')
+  await expect(flag).toBeVisible()
+  await expect.poll(() => flag.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  const fontSize = await control.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
+  await expect(flag).toHaveCSS('height', `${fontSize}px`)
+  await expect(flag).toHaveCSS('width', `${fontSize * aspectRatio}px`)
+}
 
 test('shows the browser language and remembers a selection on a 280 px screen', async ({ page }) => {
   await page.setViewportSize({ width: 280, height: 640 })
@@ -8,9 +17,11 @@ test('shows the browser language and remembers a selection on a 280 px screen', 
   await expect(page.getByRole('navigation', { name: 'Akce s listem' }).getByRole('button', { name: 'Další možnosti tisku' })).toBeVisible()
   const banner = page.getByRole('banner')
   const trigger = banner.getByRole('combobox', { name: 'Jazyk', exact: true })
-  await expect(trigger).toHaveText('CS')
+  await expect(trigger).toHaveText('Čeština')
   await expect(trigger).toHaveAccessibleDescription('Čeština')
   await expect(trigger).toBeInViewport({ ratio: 1 })
+  const bounds = (await trigger.boundingBox())!
+  expect(bounds.x + bounds.width + 5, 'The focus outline fits inside the viewport').toBeLessThanOrEqual(280)
   await trigger.click()
   const list = page.getByRole('listbox', { name: 'Jazyk', exact: true })
   await expect(list).toBeInViewport({ ratio: 1 })
@@ -18,12 +29,9 @@ test('shows the browser language and remembers a selection on a 280 px screen', 
   const english = list.getByRole('option', { name: 'English', selected: false })
   await expect(czech).toHaveAttribute('lang', 'cs')
   await expect(english).toHaveAttribute('lang', 'en')
-  for (const flag of [trigger.locator('img'), czech.locator('img'), english.locator('img')]) {
-    await expect(flag).toBeVisible()
-    await expect.poll(() => flag.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
-    const em = await flag.evaluate(img => getComputedStyle(img).fontSize)
-    await expect(flag).toHaveCSS('height', em)
-  }
+  await expectFlagSize(trigger, 3 / 2)
+  await expectFlagSize(czech, 3 / 2)
+  await expectFlagSize(english, 2)
   const czechFlag = await czech.locator('img').getAttribute('src')
   const englishFlag = await english.locator('img').getAttribute('src')
   expect(englishFlag).not.toBe(czechFlag)
@@ -35,9 +43,10 @@ test('shows the browser language and remembers a selection on a 280 px screen', 
 
   await page.reload()
   const saved = banner.getByRole('combobox', { name: 'Language', exact: true })
-  await expect(saved).toHaveText('EN')
+  await expect(saved).toHaveText('English')
   await expect(saved).toHaveAccessibleDescription('English')
   await expect(saved.locator('img')).toHaveAttribute('src', englishFlag!)
+  await expectFlagSize(saved, 2)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page).toHaveTitle('Backup Code Printer')
 })
@@ -48,7 +57,7 @@ test.describe('when the browser language is unsupported', () => {
   test('starts in English and accepts a language change by keyboard', async ({ page }) => {
     await page.goto('/')
     const trigger = page.getByRole('combobox', { name: 'Language', exact: true })
-    await expect(trigger).toHaveText('EN')
+    await expect(trigger).toHaveText('English')
     for (const name of ['Dark theme', 'Session privacy']) {
       await page.keyboard.press('Tab')
       await expect(page.getByRole('button', { name, exact: true })).toBeFocused()
@@ -64,7 +73,7 @@ test.describe('when the browser language is unsupported', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('listbox')).toBeHidden()
     await expect(trigger).toBeFocused()
-    await expect(trigger).toHaveText('EN')
+    await expect(trigger).toHaveText('English')
 
     await trigger.press('Space')
     await expect(english).toBeFocused()
@@ -72,7 +81,7 @@ test.describe('when the browser language is unsupported', () => {
     await page.keyboard.press('Enter')
     const translated = page.getByRole('combobox', { name: 'Jazyk', exact: true })
     await expect(translated).toBeFocused()
-    await expect(translated).toHaveText('CS')
+    await expect(translated).toHaveText('Čeština')
     await expect(page.getByRole('navigation', { name: 'Akce s listem' }).getByRole('button', { name: 'Další možnosti tisku' })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
     await expect(page).toHaveTitle('Tisk záložních kódů')
@@ -96,6 +105,6 @@ test('UI-SDK lists the native language names and applies a selection', { tag: '@
     items: [{ label: 'English', value: 'en' }, { label: 'Čeština', value: 'cs' }],
   })
   expect(result.action.ok, result.action.error?.message).toBe(true)
-  await expect(page.getByRole('combobox', { name: 'Language' })).toHaveText('EN')
+  await expect(page.getByRole('combobox', { name: 'Language' })).toHaveText('English')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 })

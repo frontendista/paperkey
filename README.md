@@ -9,7 +9,7 @@ Paperkey makes a printable recovery sheet for multiple accounts. It runs in the 
 3. Check the preview. Select **Print** or use the browser print shortcut. To download the PDF, select the arrow beside **Print**, then **Download PDF**. The A4 sheet has a box for each code. Mark it with a pen after use.
 4. Select the trash button, **Clear session**, to remove the draft and accounts from this browser. Keep the printed sheet and any downloaded PDF in a safe place.
 
-Open the language selector in the header. It shows a flag and the current language code (**EN** or **CS**). Select **English** or **Čeština** to change the language of the editor and the sheet. The browser remembers your selection.
+The language selector in the header shows a flag and the current language name (**English** or **Čeština**). Your selection applies to the editor and the sheet. The browser remembers your selection.
 
 TXT and PDF files can be up to 5 MiB. PDF import supports up to 100 pages and 500,000 extracted characters. Enter codes from scans manually. Unlock password-protected PDFs before import.
 

@@ -5,21 +5,27 @@ test.use({ locale: 'en-US' })
 test('aligns the language selector with the header buttons at both toolbar sizes', async ({ page }) => {
   await page.goto('/')
   const banner = page.getByRole('banner')
+  const brand = banner.getByRole('heading', { name: 'Paperkey' })
   const theme = banner.getByRole('button', { name: 'Dark theme' })
   const privacy = banner.getByRole('button', { name: 'Session privacy' })
   const language = banner.getByRole('combobox', { name: 'Language' })
   const print = banner.getByRole('button', { name: 'Print', exact: true })
-  for (const width of [1280, 280]) {
+  for (const width of [1280, 833, 832, 560, 512, 320, 280]) {
     await page.setViewportSize({ width, height: 720 })
-    const height = await print.evaluate(el => el.getBoundingClientRect().height)
-    let previousRight = 0
+    await expect(brand).toBeInViewport({ ratio: 1 })
+    const brandBounds = (await brand.boundingBox())!
+    const height = width < 833 ? '35px' : '39px'
+    await expect(print).toHaveCSS('height', height)
+    let previousRight = brandBounds.x + brandBounds.width
     for (const control of [theme, privacy, language]) {
-      await expect(control).toHaveCSS('height', `${height}px`)
+      await expect(control).toHaveCSS('height', height)
       const bounds = (await control.boundingBox())!
       expect(bounds.x).toBeGreaterThanOrEqual(previousRight)
       previousRight = bounds.x + bounds.width
     }
     expect(previousRight + 5, 'The focus outline fits inside the viewport').toBeLessThanOrEqual(width)
+    const nav = (await banner.getByRole('navigation').boundingBox())!
+    expect(nav.x + nav.width + 5, 'The print controls have room for focus').toBeLessThanOrEqual(width)
   }
 })
 

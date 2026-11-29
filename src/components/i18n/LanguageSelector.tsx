@@ -30,10 +30,10 @@ export function LanguageSelector() {
     >
       <SelectTrigger
         aria-label={t('language')} aria-description={current.label}
-        className="inline-flex h-toolbar-control shrink-0 items-center gap-1.5 rounded-md border border-control-line bg-surface px-2 font-mono text-xs font-medium text-ink data-open:bg-subtle max-compact:gap-1 max-compact:px-1"
+        className="inline-flex h-toolbar-control shrink-0 items-center gap-1.5 rounded-md border border-control-line bg-surface px-2 text-xs font-medium text-ink data-open:bg-subtle max-compact:gap-1 max-compact:px-1"
       >
         <LanguageFlag src={current.flag} />
-        <SelectValue>{current.value.toUpperCase()}</SelectValue>
+        <SelectValue />
         <ChevronDown size={12} className="text-muted" aria-hidden="true" />
       </SelectTrigger>
       <SelectContent align="end" sideOffset={6} className="min-w-36 rounded-lg border border-line bg-raised p-1 text-ink shadow-md print:hidden">
