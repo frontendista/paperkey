@@ -51,7 +51,7 @@ export function LeaveSheetGuard({ guarded, onDownload, onClear }: Props) {
         <Button className={button({ tone: 'accent' })} pendingAnnouncement={t('downloading')} onClick={onDownload}
           render={(props, { pending, error }) => <>
             <button {...props}><Download size={16} />{t(pending ? 'downloading' : 'download')}</button>
-            {Boolean(error) && <p className="text-sm text-[#943420]" role="alert">{t('exportError')}</p>}
+            {Boolean(error) && <p className="text-sm text-error" role="alert">{t('exportError')}</p>}
           </>} />
         <ConfirmButton className={button({ tone: 'ghost' })} title={t('leaveDeleteTitle')} description={t('clearMessage')}
           confirm={t('leaveDelete')} onConfirm={onClear}>

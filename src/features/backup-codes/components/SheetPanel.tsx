@@ -8,7 +8,7 @@ import { button, dialogBackdrop, iconButton, panel, panelHeading, panelTitle, sc
 
 function PaperTemplate() {
   const { t } = useTranslation()
-  return <div className="relative isolate aspect-[210/261] w-[min(270px,77%)]" aria-hidden="true">
+  return <div className="relative isolate scheme-only-light text-ink aspect-[210/261] w-[min(270px,77%)]" aria-hidden="true">
     <div className="absolute top-[5px] -right-0.5 -bottom-px left-[3px] -z-1 rotate-5 border border-zinc-300 bg-zinc-50 shadow-[2px_4px_10px_#0000000a]" />
     <div className="flex min-h-full w-full -rotate-3 flex-col border border-zinc-300 bg-white px-[21px] pt-5 pb-[13px] shadow-[0_6px_13px_#00000015]">
       <div className="flex items-center justify-between">
@@ -54,8 +54,8 @@ export function SheetPanel({ children, accountCount, codeCount, pageCount, pageI
       {children && <Dialog>
         <DialogTrigger className={iconButton} aria-label={t('expand')} title={t('expand')}><Maximize size={16} /></DialogTrigger>
         <DialogBackdrop className={dialogBackdrop} />
-        <DialogContent className="fixed inset-[4vh_auto_auto_50%] z-6 max-h-[92dvh] w-[min(94vw,800px)] -translate-x-1/2 overflow-auto rounded-[10px] border border-line bg-white shadow-[0_12px_50px_#0000002b]">
-          <div className="sticky top-0 left-0 flex min-w-full items-center justify-between border-b border-line bg-white px-4 py-2.5">
+        <DialogContent className="fixed inset-[4vh_auto_auto_50%] z-6 max-h-[92dvh] w-[min(94vw,800px)] -translate-x-1/2 overflow-auto rounded-[10px] border border-line bg-raised text-ink shadow-[0_12px_50px_#0000002b]">
+          <div className="sticky top-0 left-0 flex min-w-full items-center justify-between border-b border-line bg-raised text-ink px-4 py-2.5">
             <DialogTitle className={panelTitle}>{t('preview')}</DialogTitle>
             <DialogClose className={button({ size: 'small' })}>{t('close')}</DialogClose>
           </div>
@@ -66,17 +66,17 @@ export function SheetPanel({ children, accountCount, codeCount, pageCount, pageI
     <div
       className={cn(scrollArea,
         'flex flex-1 flex-col items-center justify-center-safe gap-[23px] px-[18px] py-6 [container-type:size] *:flex-none',
-        'bg-zinc-100 bg-[radial-gradient(#c8c4c8_0.75px,transparent_.85px)] bg-size-[8px_8px]',
+        'bg-preview bg-[radial-gradient(var(--color-grid-dot)_0.75px,transparent_.85px)] bg-size-[8px_8px]',
       )}
       role="group" aria-labelledby="sheet-title" tabIndex={0}
     >
       {children
         ? <div className="w-[min(100%,max(240px,calc((100cqh_-_2px)*210/297)))] border border-zinc-300 bg-white shadow-[0_2px_8px_#00000020]">{children}</div>
-        : <><PaperTemplate /><p className="bg-zinc-100 px-1.5 text-[13px] font-[450] text-muted">{t('previewEmpty')}</p></>}
+        : <><PaperTemplate /><p className="bg-preview px-1.5 text-[13px] font-[450] text-muted">{t('previewEmpty')}</p></>}
     </div>
     <footer className="flex min-h-10 flex-none items-center justify-between gap-2 border-t border-line px-3.5 py-[9px] font-mono text-[11px] leading-[1.5] text-muted">
       <div className="inline-flex items-center gap-1.5">
-        <span>{t('accountCount', { count: accountCount })}</span><span className="text-zinc-500">·</span><span>{t('codeCount', { count: codeCount })}</span>
+        <span>{t('accountCount', { count: accountCount })}</span><span className="text-muted">·</span><span>{t('codeCount', { count: codeCount })}</span>
       </div>
       {pageCount > 0 && <div className="inline-flex items-center gap-1.5">
         {pageCount > 1 && <Button aria-label={t('previous')} disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)} className={iconButton}><ChevronLeft size={15} /></Button>}

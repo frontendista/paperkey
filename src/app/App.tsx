@@ -20,8 +20,8 @@ import { fontString } from '../features/backup-codes/output/paper'
 import type { Account, Draft } from '../features/backup-codes/types'
 
 const blank: Draft = { service: '', identifier: '', text: '', editingId: null }
-const noticeStyle = 'border-b border-line px-panel-x py-2 text-sm text-[#7b431d]'
-const viewOption = 'flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-[5px] text-sm text-muted aria-checked:bg-white aria-checked:text-ink aria-checked:shadow-[0_1px_3px_#00000020] max-compact:gap-1 max-compact:text-[13px]'
+const noticeStyle = 'border-b border-line px-panel-x py-2 text-sm text-warning'
+const viewOption = 'flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-[5px] text-sm text-muted aria-checked:bg-selected aria-checked:text-ink aria-checked:shadow-[0_1px_3px_#00000020] max-compact:gap-1 max-compact:text-[13px]'
 
 export default function App() {
   const { t, i18n } = useTranslation()
@@ -107,7 +107,7 @@ export default function App() {
 
   return <>
     <div className="flex h-dvh flex-col print:hidden">
-      <header className="flex-none border-b border-line bg-white">
+      <header className="flex-none border-b border-line bg-surface">
         <div className="grid min-h-16 grid-cols-[1fr_auto_auto] items-center gap-4 px-panel-x max-[32rem]:grid-cols-[1fr_auto] max-[32rem]:gap-2 max-[32rem]:py-[9px]">
           <Brand />
           <div className="flex items-center gap-[18px] max-toolbar:gap-3 max-compact:gap-2"><LanguageSelector />
@@ -124,7 +124,7 @@ export default function App() {
       <main className="flex min-h-0 flex-1 flex-col" aria-label={t('appTitle')}>
         {ready && !storageAvailable && <p className={noticeStyle} role="status">{t('noStorage')}</p>}
         {exportError && <p className={noticeStyle} role="alert">{t('exportError')}</p>}
-        <SegmentedControl className="flex flex-none gap-[3px] border-b border-line bg-zinc-100 p-[3px] workspace:hidden" aria-label={t('workspace')} value={view} onValueChange={value => { if (value) setView(value) }}>
+        <SegmentedControl className="flex flex-none gap-[3px] border-b border-line bg-subtle p-[3px] workspace:hidden" aria-label={t('workspace')} value={view} onValueChange={value => { if (value) setView(value) }}>
           <SegmentedControlItem className={viewOption} value="editor"><IdCard size={15} />{t('editorView')}</SegmentedControlItem>
           <SegmentedControlItem className={viewOption} value="preview"><PanelLeft size={15} />{t('previewView')}</SegmentedControlItem>
           <SegmentedControlItem className={viewOption} value="accounts"><Layers size={15} />{t('accountsView')}<span className={countPill} aria-hidden="true">{accounts.length}</span></SegmentedControlItem>

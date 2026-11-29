@@ -6,14 +6,14 @@ const tv = createTV({ twMerge: cn })
 export const button = tv({
   base: [
     'inline-flex items-center justify-center gap-2 rounded-md border text-sm leading-[1.3] font-[540] shadow-[0_1px_2px_#0000000b]',
-    'unavailable:border-line unavailable:bg-zinc-100 unavailable:text-zinc-500 unavailable:shadow-none',
+    'unavailable:border-line unavailable:bg-subtle unavailable:text-muted unavailable:shadow-none',
   ],
   variants: {
     tone: {
-      default: 'border-zinc-500/80 bg-white text-ink',
-      dark: 'border-ink bg-ink text-white',
-      accent: 'border-accent-strong/50 bg-accent text-zinc-950 unavailable:border-accent/20 unavailable:bg-accent/15 unavailable:text-zinc-600',
-      ghost: 'border-transparent bg-transparent text-muted shadow-none unavailable:border-transparent unavailable:bg-transparent unavailable:text-zinc-500',
+      default: 'border-control-line bg-surface text-ink',
+      dark: 'border-ink bg-ink text-surface',
+      accent: 'border-accent-strong/50 bg-accent text-zinc-950 unavailable:border-accent/20 unavailable:bg-accent/15 unavailable:text-muted',
+      ghost: 'border-transparent bg-transparent text-muted shadow-none unavailable:border-transparent unavailable:bg-transparent unavailable:text-muted',
     },
     size: {
       default: 'min-h-[39px] px-[15px] py-2',
@@ -29,13 +29,13 @@ export const button = tv({
   defaultVariants: { tone: 'default', size: 'default' },
 })
 
-export const iconButton = 'inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted pointer-fine:enabled:hover:bg-zinc-100 disabled:text-zinc-400'
-export const panel = 'flex min-h-0 min-w-0 flex-col bg-white'
+export const iconButton = 'inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted pointer-fine:enabled:hover:bg-subtle disabled:text-muted/60'
+export const panel = 'flex min-h-0 min-w-0 flex-col bg-surface'
 export const panelHeading = 'flex min-h-[54px] flex-none items-center gap-[9px] border-b border-line px-panel-x py-2.5 max-toolbar:min-h-12 [&>svg]:text-muted'
 export const panelTitle = 'text-[17px] leading-[1.3] font-semibold tracking-[-.035em]'
 export const scrollArea = 'min-h-0 overflow-y-auto overscroll-contain'
-export const countPill = 'rounded-sm border border-line bg-zinc-50 px-1.5 py-px font-mono text-[11px]/4 text-muted'
-export const dialogBackdrop = 'fixed inset-0 z-5 bg-zinc-950/35'
-export const dialogContent = 'fixed start-1/2 top-1/2 z-6 w-[min(420px,calc(100%_-_36px))] -translate-1/2 rounded-xl border border-line bg-white p-[23px] shadow-[0_14px_70px_#0000002b]'
+export const countPill = 'rounded-sm border border-line bg-subtle px-1.5 py-px font-mono text-[11px]/4 text-muted'
+export const dialogBackdrop = 'fixed inset-0 z-5 bg-black/55'
+export const dialogContent = 'fixed start-1/2 top-1/2 z-6 w-[min(420px,calc(100%_-_36px))] -translate-1/2 rounded-xl border border-line bg-raised text-ink p-[23px] shadow-[0_14px_70px_#0000002b]'
 export const dialogTitle = 'text-[21px] font-semibold tracking-[-.035em]'
 export const dialogDescription = 'mt-[9px] mb-5 text-[15px]/[1.6] text-muted'

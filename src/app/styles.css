@@ -6,11 +6,20 @@
 @theme {
   --font-sans: "Geist Variable", Arial, sans-serif;
   --font-mono: "Fira Code Variable", monospace;
-  --color-ink: #201d20;
-  --color-muted: #686268;
-  --color-line: #e1dde1;
+  --color-surface: light-dark(#fff, #111);
+  --color-raised: light-dark(#fff, #242424);
+  --color-subtle: light-dark(#f4f4f5, #1c1c1c);
+  --color-selected: light-dark(#fff, #393939);
+  --color-ink: light-dark(#201d20, #fff);
+  --color-muted: light-dark(#686268, #b1aca9);
+  --color-line: light-dark(#e1dde1, #343434);
+  --color-control-line: light-dark(#898589, #767676);
+  --color-preview: light-dark(#f4f4f5, #151515);
+  --color-grid-dot: light-dark(#c8c4c8, #373737);
+  --color-error: light-dark(#943420, #ffa695);
+  --color-warning: light-dark(#7b431d, #f7bb8a);
   --color-accent: lab(60.3028% 101.006 -38.9859);
-  --color-accent-strong: #a90084;
+  --color-accent-strong: light-dark(#a90084, #ff72df);
   --spacing-panel-x: clamp(12px, 1.3vw, 21px);
   --breakpoint-compact: 23.5rem;
   --breakpoint-toolbar: 52.0625rem;
@@ -21,8 +30,22 @@
 @custom-variant unavailable (&:is(:disabled, [data-disabled]));
 
 @layer base {
+  :root {
+    @apply scheme-dark bg-surface;
+  }
+
+  :root[data-theme="light"] {
+    @apply scheme-light;
+  }
+
+  @media print {
+    :root {
+      @apply scheme-only-light;
+    }
+  }
+
   body {
-    @apply min-w-[280px] bg-[#fcfbfc] font-sans text-ink print:bg-white;
+    @apply min-w-[280px] bg-surface font-sans text-ink print:bg-white print:text-black;
   }
 
   button {

@@ -20,7 +20,7 @@ export function SheetPreview({ page }: { page: SheetPage }) {
   const labels = wording[page.language]
   return (
     <svg
-      className="block aspect-[210/297] h-auto w-full bg-white tracking-[normal] [font-feature-settings:'calt'_0,'liga'_0] [font-variant-ligatures:none] print:h-[297mm] print:w-[210mm] print:break-inside-avoid print:not-first:break-before-page"
+      className="block aspect-[210/297] h-auto w-full scheme-only-light bg-white tracking-[normal] [font-feature-settings:'calt'_0,'liga'_0] [font-variant-ligatures:none] print:h-[297mm] print:w-[210mm] print:break-inside-avoid print:not-first:break-before-page"
       data-agent-secret viewBox={`0 0 ${paper.width} ${paper.height}`}
       lang={page.language} role="group" aria-label={`${labels.title}, ${labels.page} ${page.number} / ${page.total}`}
       xmlns="http://www.w3.org/2000/svg"

@@ -41,7 +41,7 @@ export function AccountName({ service, identifier, name }: Props) {
     {truncated ? <Tooltip type="label" toggleable>
       <TooltipTrigger className="block min-h-8 w-full rounded-sm text-start">{label}</TooltipTrigger>
       <TooltipContent container={document.body} align="start" sideOffset={5} collisionPadding={8}
-        className="z-10 max-h-(--available-height) max-w-[min(24rem,calc(100vw_-_1rem))] overflow-y-auto rounded-md bg-ink px-2.5 py-1.5 text-xs/normal wrap-anywhere text-white shadow-md print:hidden">
+        className="z-10 max-h-(--available-height) max-w-[min(24rem,calc(100vw_-_1rem))] overflow-y-auto rounded-md bg-ink px-2.5 py-1.5 text-xs/normal wrap-anywhere text-surface shadow-md print:hidden">
         {name}
       </TooltipContent>
     </Tooltip> : label}

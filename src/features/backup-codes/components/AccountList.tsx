@@ -41,7 +41,7 @@ export function AccountList({ accounts, editingId, hasDraft, edit, remove }: Pro
           confirm={t('removeAction')} onConfirm={() => remove(account.id)}><Trash2 size={16} /></ConfirmButton>
       </li>
     })}</ul> : <div className={cn(scrollArea, 'flex items-center gap-2.75 px-panel-x py-4')}>
-      <div className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-zinc-50 text-muted">
+      <div className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-subtle text-muted">
         <Layers size={19} />
       </div>
       <div><strong className={accountTitle}>{t('emptyAccounts')}</strong><p className={accountDetail}>{t('emptyAccountsHint')}</p></div>
