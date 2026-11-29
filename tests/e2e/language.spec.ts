@@ -1,15 +1,6 @@
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 test.use({ locale: 'cs-CZ' })
-
-async function expectFlagSize(control: Locator, aspectRatio: number) {
-  const flag = control.locator('img')
-  await expect(flag).toBeVisible()
-  await expect.poll(() => flag.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
-  const fontSize = await control.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
-  await expect(flag).toHaveCSS('height', `${fontSize}px`)
-  await expect(flag).toHaveCSS('width', `${fontSize * aspectRatio}px`)
-}
 
 test('shows the browser language and remembers a selection on a 280 px screen', async ({ page }) => {
   await page.setViewportSize({ width: 280, height: 640 })
@@ -29,13 +20,11 @@ test('shows the browser language and remembers a selection on a 280 px screen', 
   const english = list.getByRole('option', { name: 'English', selected: false })
   await expect(czech).toHaveAttribute('lang', 'cs')
   await expect(english).toHaveAttribute('lang', 'en')
-  await expectFlagSize(trigger, 3 / 2)
-  await expectFlagSize(czech, 3 / 2)
-  await expectFlagSize(english, 2)
-  const czechFlag = await czech.locator('img').getAttribute('src')
-  const englishFlag = await english.locator('img').getAttribute('src')
-  expect(englishFlag).not.toBe(czechFlag)
-  await expect(trigger.locator('img')).toHaveAttribute('src', czechFlag!)
+  await expect(trigger.locator('img, svg')).toHaveCount(0)
+  await expect(list.locator('img')).toHaveCount(0)
+  const checkmark = czech.locator('[data-slot="select-item-indicator"]')
+  await expect(checkmark).toBeVisible()
+  await expect(checkmark).toHaveCSS('margin-inline-start', '0px')
   expect(await banner.evaluate(header => header.scrollWidth)).toBeLessThanOrEqual(280)
   await english.click()
   await expect(page.getByRole('listbox')).toBeHidden()
@@ -45,8 +34,6 @@ test('shows the browser language and remembers a selection on a 280 px screen', 
   const saved = banner.getByRole('combobox', { name: 'Language', exact: true })
   await expect(saved).toHaveText('English')
   await expect(saved).toHaveAccessibleDescription('English')
-  await expect(saved.locator('img')).toHaveAttribute('src', englishFlag!)
-  await expectFlagSize(saved, 2)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page).toHaveTitle('Backup Code Printer')
 })

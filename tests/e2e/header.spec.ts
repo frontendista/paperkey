@@ -9,6 +9,7 @@ test('aligns the language selector with the header buttons at both toolbar sizes
   const theme = banner.getByRole('button', { name: 'Dark theme' })
   const privacy = banner.getByRole('button', { name: 'Privacy' })
   const language = banner.getByRole('combobox', { name: 'Language' })
+  const languageLabel = language.getByText('English', { exact: true })
   const print = banner.getByRole('button', { name: 'Print', exact: true })
   for (const width of [1280, 833, 832, 560, 512, 320, 280]) {
     await page.setViewportSize({ width, height: 720 })
@@ -16,6 +17,7 @@ test('aligns the language selector with the header buttons at both toolbar sizes
     const brandBounds = (await brand.boundingBox())!
     const height = width < 833 ? '35px' : '39px'
     await expect(print).toHaveCSS('height', height)
+    await expect(languageLabel).toHaveCSS('font', await print.evaluate(el => getComputedStyle(el).font))
     let previousRight = brandBounds.x + brandBounds.width
     for (const control of [theme, privacy, language]) {
       await expect(control).toHaveCSS('height', height)
