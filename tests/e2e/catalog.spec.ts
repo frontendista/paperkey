@@ -62,6 +62,7 @@ async function expectDomainAlignment(list: Locator, examples: [string, string][]
     const detail = option.getByText(domain, { exact: true })
     await expect(option).toBeInViewport({ ratio: 1 })
     await expect(option).toHaveAccessibleDescription(domain)
+    await expect(label).toHaveCSS('font-weight', '500')
     const nameBox = (await label.boundingBox())!
     const domainBox = (await detail.boundingBox())!
     expect(nameBox.width).toBeGreaterThan(0)

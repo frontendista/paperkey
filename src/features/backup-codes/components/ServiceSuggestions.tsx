@@ -55,7 +55,7 @@ function SuggestionRows({ items, list, query, highlight, controller }: {
         data-index={row.index} ref={rows.measureElement} style={{ top: row.start }}
         className="absolute inset-x-0 flex min-h-8 items-center gap-2 rounded px-2 py-1 text-sm data-highlighted:bg-accent/10">
         <AutocompleteItemIcon><ServiceIcon src={item.favicon} /></AutocompleteItemIcon>
-        <span className="min-w-0 flex-1 truncate" title={item.label}>{item.label}</span>
+        <span className="min-w-0 flex-1 truncate font-medium" title={item.label}>{item.label}</span>
         <span className="max-w-[65%] shrink-0 truncate text-end font-mono text-xs text-muted" title={item.domain}>{item.domain}</span>
       </AutocompleteItem>
     })}
