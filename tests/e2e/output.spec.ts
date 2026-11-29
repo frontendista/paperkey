@@ -11,9 +11,10 @@ async function addAccount(page: Page, service: string, identifier: string, codes
   await page.getByRole('button', { name: 'Add account', exact: true }).click()
 }
 
-async function download(page: Page, button: string, filename: string) {
+async function downloadPdf(page: Page, triggerName = 'More print options', itemName = 'Download PDF', filename = 'recovery-codes.pdf') {
+  await page.getByRole('button', { name: triggerName, exact: true }).click()
   const pending = page.waitForEvent('download')
-  await page.getByRole('button', { name: button, exact: true }).click()
+  await page.getByRole('menuitem', { name: itemName, exact: true }).click()
   const file = await pending
   expect(file.suggestedFilename()).toBe(filename)
   const stream = await file.createReadStream()
@@ -63,6 +64,38 @@ async function readPdf(bytes: Buffer, printedCode?: string) {
   }
 }
 
+test('opens print options by keyboard, returns focus on Escape and keeps Print primary after a PDF download', async ({ page }) => {
+  await page.goto('/')
+  await addAccount(page, 'Keyboard test', 'user@example.test', ['TEST-0001'])
+  const print = page.getByRole('button', { name: 'Print', exact: true })
+  const options = page.getByRole('button', { name: 'More print options', exact: true })
+  const menu = page.getByRole('menu')
+  const pdf = menu.getByRole('menuitem', { name: 'Download PDF', exact: true })
+  await page.evaluate(() => { window.print = () => { document.documentElement.dataset.printCalled = 'yes' } })
+
+  await expect(page.getByRole('button', { name: 'Download PDF', exact: true })).toHaveCount(0)
+  await print.press('Tab')
+  await expect(options).toBeFocused()
+  await expect(options).toHaveAttribute('aria-haspopup', 'menu')
+  await page.keyboard.press('ArrowDown')
+  await expect(options).toHaveAttribute('aria-expanded', 'true')
+  await expect(menu.getByRole('menuitem')).toHaveCount(1)
+  await expect(pdf).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(options).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(pdf).toBeFocused()
+  const [file] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')])
+  expect(file.suggestedFilename()).toBe('recovery-codes.pdf')
+  await expect(menu).toBeHidden()
+  await expect(options).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('html')).not.toHaveAttribute('data-print-called', 'yes')
+  await print.click()
+  await expect(page.locator('html')).toHaveAttribute('data-print-called', 'yes')
+})
+
 test('fits six ten-code accounts on a single A4 sheet with four 12 pt columns', async ({ page }) => {
   await page.goto('/')
   const codes: string[] = []
@@ -81,7 +114,7 @@ test('fits six ten-code accounts on a single A4 sheet with four 12 pt columns', 
   expect(new Set(firstRow.map(([, y]) => y)).size).toBe(1)
   expect(firstRow.every(([, , size]) => size === '12')).toBe(true)
 
-  const pdf = await readPdf(await download(page, 'Download PDF', 'recovery-codes.pdf'))
+  const pdf = await readPdf(await downloadPdf(page))
   expect(pdf).toHaveLength(1)
   expect(pdf[0].filter(text => codes.includes(text))).toEqual(codes)
 })
@@ -97,16 +130,16 @@ test('prints every page, repeats account headers and keeps long codes complete',
   const next = page.getByRole('button', { name: 'Next page' })
   await next.click()
   await expect(page.getByRole('group', { name: /Recovery codes, Page 2/ })).toContainText(service)
-  await page.evaluate(() => { window.print = () => { document.documentElement.dataset.printCalled = 'yes' } })
-  await page.getByRole('button', { name: 'Print', exact: true }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-print-called', 'yes')
-
-  const downloaded = await readPdf(await download(page, 'Download PDF', 'recovery-codes.pdf'))
+  const downloaded = await readPdf(await downloadPdf(page))
+  await page.getByRole('button', { name: 'More print options', exact: true }).click()
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeVisible()
   await page.emulateMedia({ media: 'print' })
-  await expect(page.getByRole('button', { name: 'Download PDF', includeHidden: true })).toBeHidden()
+  await expect(menu).toBeHidden()
   const print = page.getByRole('group', { name: /Recovery codes, Page/ })
   await expect(print).toHaveCount(downloaded.length)
   await page.emulateMedia({ media: 'screen' })
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Enlarge preview' }).click()
   await expect(page.getByRole('dialog', { name: 'Sheet preview' })).toBeVisible()
   await page.emulateMedia({ media: 'print' })
@@ -163,7 +196,7 @@ test('downloads Czech and mixed-script text using only local assets', async ({ p
   const preview = page.getByRole('group', { name: 'Záložní kódy, Strana 1 / 1' })
   await expect(preview).toContainText('DŮVĚRNÉ')
   expect(await preview.locator('text').allTextContents()).toEqual(expect.arrayContaining(codes))
-  const [pdf] = await readPdf(await download(page, 'Stáhnout PDF', 'zalozni-kody.pdf'), 'qwerty-DEMO-23')
+  const [pdf] = await readPdf(await downloadPdf(page, 'Další možnosti tisku', 'Stáhnout PDF', 'zalozni-kody.pdf'), 'qwerty-DEMO-23')
   expect(pdf).toEqual(expect.arrayContaining([
     'Záložní kódy', 'DŮVĚRNÉ', 'Příliš žluťoučký', 'ÚČET', marker, ...codes.slice(0, 5),
   ]))

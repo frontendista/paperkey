@@ -5,6 +5,9 @@ test('prints the empty sheet heading and hides workspace navigation', async ({ p
   await page.goto('/')
   const controls = ['Language', 'Workspace', 'Sheet actions'].map(label => page.getByLabel(label, { exact: true }))
   for (const control of controls) await expect(control).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'More print options', exact: true })).toBeDisabled()
+  await expect(page.getByRole('menu')).toBeHidden()
 
   await page.emulateMedia({ media: 'print' })
   for (const control of controls) await expect(control).toBeHidden()

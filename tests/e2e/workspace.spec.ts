@@ -21,7 +21,7 @@ test('keeps the three wide-screen panels and header actions in place while each 
   await page.goto('/')
 
   const banner = page.getByRole('banner')
-  const actions = ['Print', 'Download PDF', 'Clear session'].map(name => banner.getByRole('button', { name, exact: true }))
+  const actions = ['Print', 'More print options', 'Clear session'].map(name => banner.getByRole('button', { name, exact: true }))
   for (const action of actions) await expect(action).toBeInViewport({ ratio: 1 })
 
   const editor = page.getByRole('region', { name: 'Add an account' })
