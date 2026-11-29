@@ -116,4 +116,4 @@ mise exec -- pnpm preview
 
 ## Vercel
 
-Import the Git repository into Vercel. The install and build commands use Corepack to run the pnpm version in `package.json`. Vercel serves the static files in `dist/`.
+Import the Git repository into Vercel. Vercel uses Node.js 26 to build the app. The install command uses `npx` to run the pnpm version in `package.json` with the frozen lockfile. Vercel serves the static files in `dist/`.

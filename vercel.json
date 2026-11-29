@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "installCommand": "corepack pnpm install --frozen-lockfile",
-  "buildCommand": "corepack pnpm run build",
+  "installCommand": "npx --yes \"$(node -p \"require('./package.json').packageManager\")\" install --frozen-lockfile",
+  "buildCommand": "node --run build",
   "outputDirectory": "dist"
 }
