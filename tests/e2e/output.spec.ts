@@ -147,14 +147,12 @@ test('counts backup codes and single codes separately in English and Czech', asy
     await page.getByRole('textbox', { name: 'Value', exact: true }).fill('EXAMPLE-KEY')
     await page.getByRole('button', { name: 'Add account', exact: true }).click()
   }
-  const preview = page.getByRole('region', { name: 'Sheet preview' })
-  await expect(preview.getByText('9 backup codes', { exact: true })).toBeVisible()
-  await expect(preview.getByText('2 codes', { exact: true })).toBeVisible()
+  const totals = page.getByRole('region', { name: 'Accounts on sheet' }).locator('footer')
+  await expect(totals).toHaveText('4 accounts · 9 backup codes · 2 codes')
   await page.getByRole('combobox', { name: 'Language' }).click()
   await page.getByRole('option', { name: 'Čeština' }).click()
-  const czechPreview = page.getByRole('region', { name: 'Náhled listu' })
-  await expect(czechPreview.getByText('9 záložních kódů', { exact: true })).toBeVisible()
-  await expect(czechPreview.getByText('2 kódy', { exact: true })).toBeVisible()
+  const czechTotals = page.getByRole('region', { name: 'Účty na listu' }).locator('footer')
+  await expect(czechTotals).toHaveText('4 účty · 9 záložních kódů · 2 kódy')
 })
 
 test('keeps an unlabeled code centered in a complete frame on every printed page', async ({ page }) => {

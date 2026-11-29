@@ -11,7 +11,7 @@ import { spring } from 'motion'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmButton } from '../../../components/ui/ConfirmButton'
-import { countPill, iconButton, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
+import { countPill, iconButton, panel, panelFooter, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
 import type { Account } from '../types'
 import { accountFavicon } from '../services'
 import { AccountName } from './AccountName'
@@ -75,11 +75,16 @@ function AccountRow({ account, index, canReorder, keyboardDrag, editingId, hasDr
 
 interface Props extends AccountActions {
   accounts: Account[]
+  valueCount: number
   reorder: (id: string, to: number) => void
 }
 
-export function AccountList({ accounts, reorder, ...actions }: Props) {
+export function AccountList({ accounts, valueCount, reorder, ...actions }: Props) {
   const { t, i18n } = useTranslation()
+  const codeCount = accounts.reduce((sum, account) => sum + (account.format === 'single' ? 0 : account.codes.length), 0)
+  const counts = [t('accountCount', { count: accounts.length })]
+  if (codeCount || !valueCount) counts.push(t(valueCount ? 'backupCodeCount' : 'codeCount', { count: codeCount }))
+  if (valueCount) counts.push(t('codeCount', { count: valueCount }))
   const [keyboardDrag, setKeyboardDrag] = useState(false)
   const accessibility = useMemo(() => Accessibility.configure({
     screenReaderInstructions: { draggable: t('reorderHelp') },
@@ -115,5 +120,6 @@ export function AccountList({ accounts, reorder, ...actions }: Props) {
       </div>
       <div><strong className={accountTitle}>{t('emptyAccounts')}</strong><p className={accountDetail}>{t('emptyAccountsHint')}</p></div>
     </div>}
+    <footer className={panelFooter}>{counts.join(' · ')}</footer>
   </section>
 }

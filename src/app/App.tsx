@@ -80,7 +80,6 @@ function Workspace({ session }: { session: ReturnType<typeof useSheetSession> })
   const pages = useMemo(() => addSheetFooters(pageBodies, language, generatedAt, valueCount > 0), [pageBodies, language, generatedAt, valueCount])
   const pageIndex = Math.min(requestedPage, Math.max(0, pages.length - 1))
   const hasDraft = Boolean(draft.service || draft.identifier || draft.text || draft.value || draft.label || draft.editingId || draft.website)
-  const codeCount = accounts.reduce((sum, account) => sum + (account.format === 'single' ? 0 : account.codes.length), 0)
   const hasContent = hasAccounts || hasDraft
   const warnBeforeLeaving = hasAccounts && downloadedRevision !== sheetRevision
   useLayoutEffect(() => {
@@ -225,10 +224,10 @@ function Workspace({ session }: { session: ReturnType<typeof useSheetSession> })
               append={text => setState(current => ({...current, draft: {...current.draft, text: [current.draft.text, text].filter(Boolean).join('\n')}}))}
               readFile={readCodeFile} />
           </fieldset>
-          <SheetPanel accountCount={accounts.length} codeCount={codeCount} valueCount={valueCount} pageCount={pages.length} pageIndex={pageIndex} setPage={setPage}>
+          <SheetPanel pageCount={pages.length} pageIndex={pageIndex} setPage={setPage}>
             {pages[pageIndex] && <SheetPreview page={pages[pageIndex]} />}
           </SheetPanel>
-          <AccountList accounts={accounts} editingId={draft.editingId} hasDraft={hasDraft} edit={edit} remove={remove} reorder={reorder} />
+          <AccountList accounts={accounts} valueCount={valueCount} editingId={draft.editingId} hasDraft={hasDraft} edit={edit} remove={remove} reorder={reorder} />
         </div>
         <p className="sr-only" role="status">{notice && t(notice)}</p>
       </main>

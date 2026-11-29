@@ -33,6 +33,7 @@ export const iconButton = 'inline-flex size-8 shrink-0 items-center justify-cent
 export const toolbarIconButton = cn(iconButton, 'size-toolbar-control')
 export const panel = 'flex min-h-0 min-w-0 flex-col bg-surface'
 export const panelHeading = 'flex min-h-[54px] flex-none items-center gap-[9px] border-b border-line px-panel-x py-2.5 max-toolbar:min-h-12 [&>svg]:text-muted'
+export const panelFooter = 'mt-auto flex min-h-10 flex-none items-center justify-center gap-1.5 border-t border-line px-3.5 py-0.5 text-center font-mono text-[11px]/[1.5] text-muted'
 export const panelTitle = 'text-[17px] leading-[1.3] font-semibold tracking-[-.035em]'
 export const scrollArea = 'min-h-0 overflow-y-auto'
 export const countPill = 'rounded-sm border border-line bg-subtle px-1.5 py-px font-mono text-[11px]/4 text-muted'

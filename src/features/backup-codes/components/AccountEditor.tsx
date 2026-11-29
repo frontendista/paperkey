@@ -14,7 +14,7 @@ import { FileInput, FileInputTrigger } from '@ui-sdk/react/file-input'
 import { cn } from 'cn'
 import { Trans, useTranslation } from 'react-i18next'
 import { tv } from 'tailwind-variants/lite'
-import { button, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
+import { button, panel, panelFooter, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
 import { useShowShortcutHints } from '../../../components/ui/use-show-shortcut-hints'
 import { CodeImportError, codeFileAccept, getImportError } from '../import'
 import { extractCodes } from '../import/text'
@@ -291,5 +291,11 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
         {draft.editingId && <Button className={button()} onClick={cancel}>{t('cancel')}</Button>}
       </div>
     </form>
+    <footer className={panelFooter}>
+      <a href="https://frontendista.cz" target="_blank" rel="noreferrer"
+        className="rounded-xs underline underline-offset-2 pointer-fine:hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong">
+        frontendista.cz
+      </a>
+    </footer>
   </section>
 }

@@ -130,7 +130,7 @@ test('fills the editor height with the textarea and keeps controls still during 
   }
 })
 
-test('centers the empty account state below its header and shows only the sample sheet in the preview', async ({ page }) => {
+test('centers the empty account state between its header and footer and shows the sample sheet', async ({ page }) => {
   await openSheet(page)
   const accounts = page.getByRole('region', { name: 'Accounts on sheet' })
   const preview = page.getByRole('region', { name: 'Sheet preview' })
@@ -140,7 +140,7 @@ test('centers the empty account state below its header and shows only the sample
   for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 720 })
     if (width === 320) await page.getByRole('radio', { name: 'Accounts', exact: true }).click()
-    const panel = (await accounts.boundingBox())!
+    const footer = (await accounts.locator('footer').boundingBox())!
     const header = (await accounts.locator('header').boundingBox())!
     const icon = (await accounts.locator('svg').last().locator('..').boundingBox())!
     const text = (await accounts.getByText('Accounts you add will appear here.').boundingBox())!
@@ -148,7 +148,7 @@ test('centers the empty account state below its header and shows only the sample
     expect(icon.x + icon.width / 2).toBeCloseTo(centerX, 0)
     expect(text.x + text.width / 2).toBeCloseTo(centerX, 0)
     const topGap = icon.y - (header.y + header.height)
-    const bottomGap = panel.y + panel.height - (text.y + text.height)
+    const bottomGap = footer.y - (text.y + text.height)
     expect(topGap).toBeCloseTo(bottomGap, 0)
   }
 })
@@ -336,6 +336,12 @@ test('keeps the three wide-screen panels and header actions in place while each 
   await expectNoPageScroll(page)
 
   const panels = [editor, preview, accounts]
+  const footers = panels.map(panel => panel.locator('footer'))
+  const link = footers[0].getByRole('link', { name: 'frontendista.cz' })
+  await expect(link).toHaveAttribute('href', 'https://frontendista.cz')
+  await expect(footers[1]).toHaveText(/^Page 1 of \d+$/)
+  await expect(footers[2]).toHaveText('12 accounts · 24 codes')
+  const footerTop = await top(footers[0])
   const bounds = await Promise.all(panels.map(panel => panel.evaluate(element => {
     const { left, right, top, bottom } = element.getBoundingClientRect()
     return { left, right, top, bottom }
@@ -364,6 +370,10 @@ test('keeps the three wide-screen panels and header actions in place while each 
       if (other !== index) expect(await top(marker), `Unexpected scroll in ${panels[other]}`).toBe(before[other])
     }
     expect(await Promise.all(headings.map(top))).toEqual(headingTops)
+    for (const footer of footers) {
+      expect(await top(footer)).toBe(footerTop)
+      await expect(footer).toBeInViewport({ ratio: 1 })
+    }
     for (const heading of headings) await expect(heading).toBeInViewport({ ratio: 1 })
     await expectNoPageScroll(page)
   }
@@ -379,16 +389,18 @@ test('switches between narrow-screen views and keeps the unsaved draft', async (
   const switcher = page.getByRole('radiogroup', { name: 'Workspace' })
   await expectWorkspaceFrame(page)
   const views = [
-    ['Editor', 'Add an account'],
-    ['Preview', 'Sheet preview'],
-    ['Accounts', 'Accounts on sheet'],
+    ['Editor', 'Add an account', 'frontendista.cz'],
+    ['Preview', 'Sheet preview', '210 × 297 mm'],
+    ['Accounts', 'Accounts on sheet', '0 accounts · 0 codes'],
   ]
   async function expectView(selected: string) {
-    for (const [name, panel] of views) {
+    for (const [name, panel, footer] of views) {
       await expect(switcher.getByRole('radio', { name, exact: true })).toBeChecked({ checked: name === selected })
       const region = page.getByRole('region', { name: panel })
       if (name === selected) {
         await expect(region.getByRole('heading', { name: panel })).toBeInViewport({ ratio: 1 })
+        await expect(region.locator('footer')).toHaveText(footer)
+        await expect(region.locator('footer')).toBeInViewport({ ratio: 1 })
         const bounds = await region.boundingBox()
         const top = await switcher.evaluate(element => element.getBoundingClientRect().bottom)
         expect(bounds).toEqual({ x: contentInset, y: top, width: 375 - 2 * contentInset, height: 667 - top - contentInset })

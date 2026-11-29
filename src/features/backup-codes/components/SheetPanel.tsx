@@ -4,7 +4,7 @@ import { Button } from '@ui-sdk/react/button'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
 import { cn } from 'cn'
 import { useTranslation } from 'react-i18next'
-import { button, dialogBackdrop, iconButton, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
+import { button, dialogBackdrop, iconButton, panel, panelFooter, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
 
 function PaperTemplate() {
   const { t } = useTranslation()
@@ -32,15 +32,12 @@ function PaperTemplate() {
 
 interface Props {
   children?: ReactNode
-  accountCount: number
-  codeCount: number
-  valueCount: number
   pageCount: number
   pageIndex: number
   setPage: (index: number) => void
 }
 
-export function SheetPanel({ children, accountCount, codeCount, valueCount, pageCount, pageIndex, setPage }: Props) {
+export function SheetPanel({ children, pageCount, pageIndex, setPage }: Props) {
   const { t } = useTranslation()
   return <section className={cn(panel, 'hidden workspace:flex group-data-[view=preview]/workspace:flex')} aria-labelledby="sheet-title">
     <header className={panelHeading}>
@@ -69,18 +66,12 @@ export function SheetPanel({ children, accountCount, codeCount, valueCount, page
         ? <div className="w-[min(100%,max(240px,calc((100cqh_-_2px)*210/297)))] border border-zinc-300 bg-white shadow-[0_2px_8px_#00000020]">{children}</div>
         : <PaperTemplate />}
     </div>
-    <footer className="flex min-h-10 flex-none items-center justify-between gap-2 border-t border-line px-3.5 py-[9px] font-mono text-[11px] leading-[1.5] text-muted">
-      <div className="inline-flex flex-wrap items-center gap-x-1.5">
-        <span>{t('accountCount', { count: accountCount })}</span>
-        {(codeCount > 0 || !valueCount) && <><span>·</span><span>{t(valueCount ? 'backupCodeCount' : 'codeCount', { count: codeCount })}</span></>}
-        {valueCount > 0 && <><span>·</span><span>{t('codeCount', { count: valueCount })}</span></>}
-      </div>
-      {pageCount > 0 && <div className="inline-flex items-center gap-1.5">
+    <footer className={panelFooter}>
+      {pageCount > 0 ? <>
         {pageCount > 1 && <Button aria-label={t('previous')} disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)} className={iconButton}><ChevronLeft size={15} /></Button>}
         <span>{t('page', { current: pageIndex + 1, total: pageCount })}</span>
         {pageCount > 1 && <Button aria-label={t('next')} disabled={pageIndex + 1 === pageCount} onClick={() => setPage(pageIndex + 1)} className={iconButton}><ChevronRight size={15} /></Button>}
-      </div>}
-      {!pageCount && <span>210 × 297 mm</span>}
+      </> : <span>210 × 297 mm</span>}
     </footer>
   </section>
 }
