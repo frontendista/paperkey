@@ -16,9 +16,16 @@ async function addAccount(page: Page, name: string, text: string) {
   await page.getByRole('button', { name: 'Add account', exact: true }).click()
 }
 
+const backupMenu = (page: Page) => page.getByRole('button', { name: 'Backups', exact: true })
+
+async function openBackup(page: Page, name: 'Export backup' | 'Import backup') {
+  await backupMenu(page).click()
+  await page.getByRole('menuitem', { name, exact: true }).click()
+  return page.getByRole('dialog', { name, exact: true })
+}
+
 async function exportBackup(page: Page) {
-  await page.getByRole('button', { name: 'Export backup', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: 'Export backup' })
+  const dialog = await openBackup(page, 'Export backup')
   await dialog.getByLabel('Passphrase', { exact: true }).fill(phrase)
   await dialog.getByLabel('Confirm passphrase').fill(phrase)
   const downloading = page.waitForEvent('download')
@@ -27,11 +34,6 @@ async function exportBackup(page: Page) {
   expect(download.suggestedFilename()).toBe('paperkey-backup.paperkey')
   await expect(dialog).toBeHidden()
   return readFile((await download.path())!)
-}
-
-async function openRestore(page: Page) {
-  await page.getByRole('button', { name: 'Restore backup', exact: true }).click()
-  return page.getByRole('dialog', { name: 'Restore backup' })
 }
 
 function file(buffer: Buffer) {
@@ -52,8 +54,10 @@ function encryptFixture(payload: Buffer) {
 
 test('downloads a self-contained gzip backup and restores the exact sheet and edit in a new browser session', async ({ page, browser, baseURL }) => {
   await page.goto('/')
-  await expect(page.getByRole('button', { name: 'Export backup' })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Restore backup' })).toBeEnabled()
+  await backupMenu(page).click()
+  await expect(page.getByRole('menuitem', { name: 'Export backup' })).toBeDisabled()
+  await expect(page.getByRole('menuitem', { name: 'Import backup' })).toBeEnabled()
+  await page.keyboard.press('Escape')
   await addAccount(page, 'Test one', ' 00-01 \n00-02')
   await addAccount(page, 'Účet dvě', '0012\n0012')
   await page.getByRole('button', { name: 'Edit Účet dvě' }).click()
@@ -82,7 +86,7 @@ test('downloads a self-contained gzip backup and restores the exact sheet and ed
     await target.goto('/')
     await addAccount(target, 'Replace me', 'TEST-OLD')
     await service(target).fill('Old draft')
-    const dialog = await openRestore(target)
+    const dialog = await openBackup(target, 'Import backup')
     await expect(dialog).toHaveAccessibleDescription(/replaces all accounts and the current draft/)
     await dialog.locator('input[type=file]').setInputFiles(file(backup))
     await dialog.getByLabel('Passphrase', { exact: true }).fill(phrase)
@@ -110,7 +114,7 @@ test('rejects a wrong passphrase, corruption, invalid payloads and unsupported f
   await service(page).fill('Original draft only')
   const valid = await exportBackup(page)
   await service(page).fill('Keep this draft on failure')
-  const dialog = await openRestore(page)
+  const dialog = await openBackup(page, 'Import backup')
   const picker = dialog.locator('input[type=file]')
   const password = dialog.getByLabel('Passphrase', { exact: true })
   const replace = dialog.getByRole('button', { name: 'Replace session' })
@@ -150,8 +154,15 @@ test('rejects a wrong passphrase, corruption, invalid payloads and unsupported f
 test('checks export confirmation, clears passphrases on cancel, and restores keyboard focus', async ({ page }) => {
   await page.goto('/')
   await service(page).fill('Example')
-  const trigger = page.getByRole('button', { name: 'Export backup' })
-  await trigger.press('Enter')
+  const trigger = backupMenu(page)
+  await expect(trigger).toHaveText('')
+  await trigger.press('ArrowDown')
+  const exportItem = page.getByRole('menuitem', { name: 'Export backup' })
+  await expect(exportItem).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem', { name: 'Import backup' })).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Enter')
   const dialog = page.getByRole('dialog', { name: 'Export backup' })
   const download = dialog.getByRole('button', { name: 'Download encrypted backup' })
   const password = dialog.getByLabel('Passphrase', { exact: true })
@@ -163,9 +174,28 @@ test('checks export confirmation, clears passphrases on cancel, and restores key
   await dialog.getByRole('button', { name: 'Cancel' }).press('Enter')
   await expect(trigger).toBeFocused()
   await trigger.press('Enter')
+  await exportItem.press('Enter')
   await expect(password).toHaveValue('')
   await expect(dialog.getByLabel('Confirm passphrase')).toHaveValue('')
   await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+})
+
+test('opens import from the Czech backup menu on a narrow screen with an empty sheet', async ({ page }) => {
+  await page.setViewportSize({ width: 280, height: 640 })
+  await page.goto('/')
+  await page.getByRole('combobox', { name: 'Language' }).click()
+  await page.getByRole('option', { name: 'Čeština' }).click()
+  const trigger = page.getByRole('button', { name: 'Zálohy', exact: true })
+  await expect(trigger).toHaveText('')
+  await trigger.click()
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeInViewport({ ratio: 1 })
+  await expect(menu.getByRole('menuitem', { name: 'Exportovat zálohu' })).toBeDisabled()
+  await menu.getByRole('menuitem', { name: 'Importovat zálohu' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Importovat zálohu' })
+  await expect(dialog.getByRole('button', { name: 'Vybrat soubor zálohy' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Zrušit' }).click()
   await expect(trigger).toBeFocused()
 })
 
@@ -174,7 +204,7 @@ test('cancel stops an in-progress restore before it can replace the session', as
   await service(page).fill('Keep this draft')
   const payload = { accounts: [], draft: { service: 'Restored draft', identifier: '', text: '', editingId: null } }
   const backup = encryptFixture(gzipSync(JSON.stringify(payload)))
-  const dialog = await openRestore(page)
+  const dialog = await openBackup(page, 'Import backup')
   await dialog.locator('input[type=file]').setInputFiles(file(backup))
   await dialog.getByLabel('Passphrase', { exact: true }).fill(phrase)
 
@@ -207,7 +237,7 @@ test('exposes backup actions and redacts the passphrase from the UI-SDK snapshot
     return createAgent()
   }, '/tests/e2e/agent.ts')
   await service(page).fill('Test draft')
-  expect((await bridge.evaluate(agent => agent.act({ steps: [{ ref: 'Export backup', action: 'press' }] }))).ok).toBe(true)
+  expect((await bridge.evaluate(agent => agent.act({ steps: [{ ref: 'Backups', action: 'press', args: ['Export backup'] }] }))).ok).toBe(true)
   const dialog = page.getByRole('dialog', { name: 'Export backup' })
   await dialog.getByLabel('Passphrase', { exact: true }).fill(phrase)
   const snapshot = await bridge.evaluate(agent => agent.snapshot())

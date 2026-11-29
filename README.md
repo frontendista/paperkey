@@ -29,9 +29,9 @@ A browser can restore session cookies after a restart. Closing the last window c
 
 ## Encrypted backups
 
-Select **Export backup** in the header. Enter and confirm a passphrase, then select **Download encrypted backup**. The `.paperkey` file includes the accounts in sheet order, their recovery codes, and the current draft, including unfinished edits. Keep the passphrase. Paperkey needs it to open the file.
+Open the **Backups** menu in the header and select **Export backup**. Enter and confirm a passphrase, then select **Download encrypted backup**. The `.paperkey` file includes the accounts in sheet order, their recovery codes, and the current draft, including unfinished edits. Keep the passphrase. Paperkey needs it to open the file.
 
-To recover the sheet in another browser session, select **Restore backup**, choose the file, and enter its passphrase. Select **Replace session** to replace all accounts and the draft. Paperkey checks the entire backup before applying it. A failed restore leaves the current session intact.
+To recover the sheet in another browser session, open **Backups** and select **Import backup**. Choose the file and enter its passphrase. Select **Replace session** to replace all accounts and the draft. Paperkey checks the entire backup before applying it. A failed restore leaves the current session intact.
 
 A dedicated web worker reads and writes the file, compresses and decompresses the data, and runs all backup cryptography. Version 1 stores the UTF-8 JSON sheet as gzip data encrypted with AES-256-GCM. The passphrase is encoded as UTF-8, including any spaces. The uncompressed sheet can be up to 16 MiB.
 

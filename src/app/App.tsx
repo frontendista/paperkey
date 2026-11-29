@@ -11,7 +11,7 @@ import { ConfirmButton } from '../components/ui/ConfirmButton'
 import { button, countPill } from '../components/ui/styles'
 import { AccountEditor } from '../features/backup-codes/components/AccountEditor'
 import { AccountList } from '../features/backup-codes/components/AccountList'
-import { BackupDialog } from '../features/backup-codes/components/BackupDialog'
+import { BackupMenu } from '../features/backup-codes/components/BackupMenu'
 import { LeaveSheetGuard } from '../features/backup-codes/components/LeaveSheetGuard'
 import { PrintActions } from '../features/backup-codes/components/PrintActions'
 import { SheetPanel } from '../features/backup-codes/components/SheetPanel'
@@ -130,12 +130,11 @@ export default function App() {
             <ConfirmButton className={button({ size: 'icon' })}
               label={t('clear')} tooltip={t('clear')} disabled={!hasContent} title={t('clearTitle')} description={t('clearMessage')}
               confirm={t('clearConfirm')} onConfirm={clear}><Trash2 size={17} /></ConfirmButton>
-            <BackupDialog key={'export-' + generation} action="export" disabled={!ready || !hasContent} state={state}
+            <BackupMenu key={generation} ready={ready} canExport={hasContent} state={state} onRestore={restore}
               onExport={() => {
                 setDownloadedRevision(previous => Math.max(previous, sheetRevision))
                 setNotice('backupExported')
               }} />
-            <BackupDialog key={'restore-' + generation} action="restore" disabled={!ready} onRestore={restore} />
             <PrintActions disabled={!pages.length} onDownload={downloadCurrentSheet} />
           </nav>
         </div>

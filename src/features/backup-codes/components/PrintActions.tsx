@@ -2,7 +2,7 @@ import { Button } from '@ui-sdk/react/button'
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from '@ui-sdk/react/menu'
 import { ChevronDown, Download, Printer } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { button } from '../../../components/ui/styles'
+import { button, menuContent, menuItem } from '../../../components/ui/styles'
 
 interface Props {
   disabled: boolean
@@ -25,9 +25,9 @@ export function PrintActions({ disabled, onDownload }: Props) {
       >
         <ChevronDown size={16} />
       </MenuTrigger>
-      <MenuContent align="end" sideOffset={6} className="min-w-40 rounded-lg border border-line bg-raised p-1 text-ink shadow-md print:hidden">
+      <MenuContent align="end" sideOffset={6} className={menuContent}>
         <MenuItem value="download-pdf" label={t('download')} disabled={disabled} onSelect={onDownload}
-          className="flex min-h-9 items-center gap-2 rounded px-2.5 text-sm data-highlighted:bg-accent/10">
+          className={menuItem}>
           {({ pending }) => <>
             <MenuItemIcon><Download size={16} /></MenuItemIcon>
             {t(pending ? 'downloading' : 'download')}

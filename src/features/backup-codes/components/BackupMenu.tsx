@@ -1,14 +1,15 @@
 import { Button } from '@ui-sdk/react/button'
-import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
+import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/react/dialog'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { FileInput, FileInputTrigger } from '@ui-sdk/react/file-input'
+import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from '@ui-sdk/react/menu'
 import { PasswordInput, PasswordInputControl } from '@ui-sdk/react/password-input'
 import { cn } from 'cn'
-import { ArchiveRestore, FileLock2 } from 'lucide-react'
+import { Archive, Download, Upload } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ButtonTooltip } from '../../../components/ui/ButtonTooltip'
-import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle } from '../../../components/ui/styles'
+import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle, menuContent, menuItem } from '../../../components/ui/styles'
 import { downloadFile } from '../../../lib/download'
 import type { BackupError, BackupRequest, BackupResult } from '../backup/backup.worker'
 import type { SheetState } from '../types'
@@ -17,26 +18,45 @@ type Operation =
   | { action: 'export'; state: SheetState; onExport: () => void }
   | { action: 'restore'; onRestore: (state: SheetState) => void }
 
-export function BackupDialog(props: Operation & { disabled: boolean }) {
+interface Props {
+  ready: boolean
+  canExport: boolean
+  state: SheetState
+  onExport: () => void
+  onRestore: (state: SheetState) => void
+}
+
+export function BackupMenu({ ready, canExport, state, onExport, onRestore }: Props) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
-  const exporting = props.action === 'export'
-  const title = t(exporting ? 'backupExport' : 'backupRestore')
-  const Icon = exporting ? FileLock2 : ArchiveRestore
-  return <Dialog open={open} onOpenChange={setOpen}>
-    <ButtonTooltip text={title}>
-      <DialogTrigger disabled={props.disabled} focusableWhenDisabled aria-label={title}
-        className={button({ size: 'nav', class: 'max-[60rem]:size-toolbar-control max-[60rem]:p-0' })}>
-        <Icon size={16} /><span className="max-[60rem]:hidden">{title}</span>
-      </DialogTrigger>
-    </ButtonTooltip>
-    <DialogBackdrop className={dialogBackdrop} />
-    <DialogContent className={cn(dialogContent, 'max-h-[calc(100dvh_-_2rem)] overflow-y-auto')}>
-      <DialogTitle className={dialogTitle}>{title}</DialogTitle>
-      <DialogDescription className={dialogDescription}>{t(exporting ? 'backupExportHint' : 'backupRestoreHint')}</DialogDescription>
-      {open && <BackupForm {...props} close={() => setOpen(false)} />}
-    </DialogContent>
-  </Dialog>
+  const [action, setAction] = useState<Operation['action'] | null>(null)
+  const exporting = action === 'export'
+  const close = () => setAction(null)
+  return <>
+    <Menu>
+      <ButtonTooltip text={t('backups')}>
+        <MenuTrigger aria-label={t('backups')} disabled={!ready} focusableWhenDisabled className={button({ size: 'icon' })}>
+          <Archive size={17} aria-hidden="true" />
+        </MenuTrigger>
+      </ButtonTooltip>
+      <MenuContent align="end" sideOffset={6} className={menuContent}>
+        <MenuItem value="export" label={t('backupExport')} disabled={!canExport} className={menuItem} onSelect={() => setAction('export')}>
+          <MenuItemIcon><Download size={16} /></MenuItemIcon>{t('backupExport')}
+        </MenuItem>
+        <MenuItem value="import" label={t('backupImport')} className={menuItem} onSelect={() => setAction('restore')}>
+          <MenuItemIcon><Upload size={16} /></MenuItemIcon>{t('backupImport')}
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+    <Dialog open={action !== null} onOpenChange={open => { if (!open) close() }}>
+      <DialogBackdrop className={dialogBackdrop} />
+      <DialogContent className={cn(dialogContent, 'max-h-[calc(100dvh_-_2rem)] overflow-y-auto')}>
+        <DialogTitle className={dialogTitle}>{t(exporting ? 'backupExport' : 'backupImport')}</DialogTitle>
+        <DialogDescription className={dialogDescription}>{t(exporting ? 'backupExportHint' : 'backupRestoreHint')}</DialogDescription>
+        {action === 'export' && <BackupForm action="export" state={state} onExport={onExport} close={close} />}
+        {action === 'restore' && <BackupForm action="restore" onRestore={onRestore} close={close} />}
+      </DialogContent>
+    </Dialog>
+  </>
 }
 
 function BackupForm(props: Operation & { close: () => void }) {
