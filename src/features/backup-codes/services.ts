@@ -17,6 +17,7 @@ function suggestions(entries: ServiceEntry[]) {
   return entries.map(({ name, domain, aliases = [] }) => ({
     value: name,
     label: name,
+    domain,
     keywords: [domain, ...aliases],
     favicon: favicons[domain],
   }))
