@@ -125,6 +125,29 @@ test('catalog names, ambiguous text, credentials and private hosts never leave t
   expect(requests).toEqual([])
 })
 
+test('saves a custom domain offline and retries the favicon lookup on the next online save', async ({ page, context, baseURL }) => {
+  const requests = await interceptExternal(page, baseURL!)
+  await page.goto('/')
+  await expect(service(page)).toBeEditable()
+  await context.setOffline(true)
+  expect(await page.evaluate(() => navigator.onLine)).toBe(false)
+  const host = 'offline.paperkey-demo.com'
+  await addAccount(page, host, 'OFFLINE-1234')
+  await expect(sheet(page)).toContainText('OFFLINE-1234')
+  const icon = accounts(page).locator('img')
+  await expect(icon).toHaveCount(0)
+  expect(requests).toEqual([])
+
+  await context.setOffline(false)
+  await page.getByRole('button', { name: `Edit ${host}`, exact: true }).click()
+  await expect(codes(page)).toHaveValue('OFFLINE-1234')
+  expect(requests).toEqual([])
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click()
+  await expect(icon).toHaveAttribute('src', /^data:image\/png;base64,/)
+  await expectFixturePixels(page, (await icon.getAttribute('src'))!)
+  expect(requests).toEqual([iconURL(host)])
+})
+
 test('a missing or unreadable PNG keeps the account, recovery codes and fallback icon', async ({ page, baseURL }) => {
   const requests = await interceptExternal(page, baseURL!, route => {
     if (route.request().url().includes('/missing.')) return sendIcon(route, 'google.com', 404)
