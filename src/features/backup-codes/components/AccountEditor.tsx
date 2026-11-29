@@ -1,7 +1,11 @@
 'use client'
 
-import { Check, ClipboardList, IdCard, Plus, Upload } from 'lucide-react'
+import { Check, ChevronDown, ClipboardList, IdCard, Plus, Upload } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  Autocomplete, AutocompleteContent, AutocompleteEmpty, AutocompleteInput,
+  AutocompleteItem, AutocompleteList, AutocompleteTrigger,
+} from '@ui-sdk/react/autocomplete'
 import { Button } from '@ui-sdk/react/button'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
@@ -13,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { tv } from 'tailwind-variants/lite'
 import { button, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
 import { extractCodes } from '../import/text'
+import { serviceSuggestions } from '../services'
 import type { Draft } from '../types'
 
 const label = 'block text-sm/5 font-[550]'
@@ -20,7 +25,7 @@ const control = tv({
   base: 'block w-full rounded-md border border-control-line bg-surface px-3 py-2.25 text-ink placeholder:text-placeholder placeholder:opacity-100 aria-invalid:border-error',
   variants: {
     kind: {
-      input: 'mt-1.5 min-h-9.75 text-sm/normal',
+      input: 'min-h-9.75 text-sm/normal',
       codes: 'min-h-23.75 resize-y font-mono text-[13px]/[1.65] [font-variant-ligatures:none]',
     },
   },
@@ -110,15 +115,33 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
       <div className="mb-5.25 grid gap-4.25">
         <Field invalid={noService} name="service" data-agent-secret>
           <FieldLabel className={label}>{t('service')}</FieldLabel>
-          <Input className={control({ kind: 'input' })} ref={serviceInput} required value={draft.service} spellCheck={false}
-            placeholder={t('serviceExample')} onValueChange={service => change({service})} aria-describedby={noService ? 'service-error' : undefined} />
+          <Autocomplete name="service" required value={draft.service} onValueChange={service => change({ service })}
+            announcement={event => event.type === 'results' ? t('serviceMatches', { count: event.count }) : null}>
+            <div className="relative mt-1.5">
+              <AutocompleteInput className={cn(control({ kind: 'input' }), 'pe-10')} ref={serviceInput}
+                data-agent-secret autoComplete="off" spellCheck={false} placeholder={t('serviceExample')}
+                aria-invalid={noService} aria-describedby={noService ? 'service-error' : undefined} />
+              <AutocompleteTrigger aria-label={t('showServices')}
+                className="absolute inset-y-px end-px grid w-9 place-items-center rounded-e-md text-muted pointer-fine:enabled:hover:bg-ink/5">
+                <ChevronDown size={15} aria-hidden="true" />
+              </AutocompleteTrigger>
+            </div>
+            <AutocompleteContent align="start" sideOffset={4} collisionPadding={8}
+              className="max-h-[min(15rem,var(--available-height))] w-(--anchor-width) overflow-y-auto overscroll-contain rounded-md border border-line bg-raised p-1 text-ink shadow-md print:hidden">
+              <AutocompleteEmpty className="hidden px-2 py-1.5 text-sm text-muted data-empty:block">{t('customServiceHint')}</AutocompleteEmpty>
+              <AutocompleteList>
+                {serviceSuggestions.map(({ value, keywords }) => <AutocompleteItem key={value} value={value} keywords={keywords}
+                  className="flex min-h-8 items-center rounded px-2 py-1 text-sm data-highlighted:bg-accent/10">{value}</AutocompleteItem>)}
+              </AutocompleteList>
+            </AutocompleteContent>
+          </Autocomplete>
           {noService && <p id="service-error" className={errorMessage} role="alert">{t('serviceRequired')}</p>}
         </Field>
         <Field name="identifier" data-agent-secret>
           <div className="flex items-center gap-2">
             <FieldLabel className={label}>{t('identifier')}</FieldLabel><span className="text-xs/normal text-muted">{t('optional')}</span>
           </div>
-          <Input className={control({ kind: 'input' })} value={draft.identifier} placeholder={t('identifierExample')} spellCheck={false}
+          <Input className={cn(control({ kind: 'input' }), 'mt-1.5')} value={draft.identifier} placeholder={t('identifierExample')} spellCheck={false}
             autoCapitalize="none" onValueChange={identifier => change({identifier})} />
         </Field>
       </div>
