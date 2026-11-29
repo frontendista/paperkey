@@ -16,7 +16,7 @@ import { LeaveSheetGuard } from '../features/backup-codes/components/LeaveSheetG
 import { PrintActions } from '../features/backup-codes/components/PrintActions'
 import { SheetPanel } from '../features/backup-codes/components/SheetPanel'
 import { customFaviconHost } from '../features/backup-codes/custom-favicon'
-import { readCodeFile, getImportError } from '../features/backup-codes/import'
+import { readCodeFile } from '../features/backup-codes/import'
 import { useSheetSession } from '../features/backup-codes/session'
 import { downloadSheet, paginateSheet, PrintDocument, SheetPreview } from '../features/backup-codes/output'
 import { fontString } from '../features/backup-codes/output/paper'
@@ -165,7 +165,7 @@ export default function App() {
             <AccountEditor key={editorKey + ':' + (draft.editingId || '')} draft={draft} icon={icon} change={change} save={save}
               cancel={() => { change(blank); resetEditor() }}
               append={text => setState(current => ({...current, draft: {...current.draft, text: [current.draft.text, text].filter(Boolean).join('\n')}}))}
-              readFile={readCodeFile} describeError={error => getImportError(error, language)} />
+              readFile={readCodeFile} />
           </fieldset>
           <SheetPanel accountCount={accounts.length} codeCount={codeCount} pageCount={pages.length} pageIndex={pageIndex} setPage={setPage}>
             {pages[pageIndex] && <SheetPreview page={pages[pageIndex]} />}

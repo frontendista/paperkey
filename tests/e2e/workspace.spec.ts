@@ -16,6 +16,48 @@ function top(locator: Locator) {
   return locator.evaluate(element => element.getBoundingClientRect().top)
 }
 
+test('fills the editor height with the textarea and keeps controls still during validation', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('combobox', { name: 'Language' }).click()
+  await page.getByRole('option', { name: 'Čeština' }).click()
+  const editor = page.getByRole('region', { name: 'Přidat účet' })
+  const service = editor.getByRole('combobox', { name: 'Název služby', exact: true })
+  const identifier = editor.getByRole('textbox', { name: 'Označení účtu' })
+  const codes = editor.getByRole('textbox', { name: 'Záložní kódy' })
+  const add = editor.getByRole('button', { name: 'Přidat účet' })
+  const bounds = () => Promise.all([service, identifier, codes, add].map(control => control.boundingBox()))
+
+  for (const width of [1440, 896, 320]) {
+    await page.setViewportSize({ width, height: 740 })
+    await page.reload()
+    await expect(codes).toBeEditable()
+    await page.evaluate(() => document.fonts.ready)
+    const initialHeight = (await codes.boundingBox())!.height
+    await page.setViewportSize({ width, height: 920 })
+    expect((await codes.boundingBox())!.height - initialHeight).toBeCloseTo(180, 0)
+    await expect(add).toBeInViewport({ ratio: 1 })
+
+    const before = await bounds()
+    await add.click()
+    await expect(service).toBeFocused()
+    await expect(codes).toHaveAccessibleDescription('Zadejte alespoň jeden záložní kód.')
+    for (const [label, error] of [
+      ['Název služby', 'Zadejte název služby.'],
+      ['Záložní kódy', 'Zadejte alespoň jeden záložní kód.'],
+    ]) {
+      const heading = (await editor.getByText(label, { exact: true }).boundingBox())!
+      const alert = (await editor.getByRole('alert').filter({ hasText: error }).boundingBox())!
+      expect(alert.x).toBeGreaterThan(heading.x + heading.width)
+      expect(alert.y).toBeLessThan(heading.y + heading.height)
+    }
+    expect(await bounds()).toEqual(before)
+    await codes.fill('TEST-1234')
+    await expect(editor.getByRole('alert')).toHaveCount(1)
+    expect(await bounds()).toEqual(before)
+    await codes.fill('')
+  }
+})
+
 test('centers the empty account state below its header and shows only the sample sheet in the preview', async ({ page }) => {
   await page.goto('/')
   const accounts = page.getByRole('region', { name: 'Accounts on sheet' })

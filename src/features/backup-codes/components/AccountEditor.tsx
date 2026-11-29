@@ -1,7 +1,7 @@
 'use client'
 
 import { Check, ChevronDown, ClipboardList, IdCard, Plus, Upload } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Autocomplete, AutocompleteContent, AutocompleteEmpty, AutocompleteInput,
   AutocompleteItem, AutocompleteItemIcon, AutocompleteTrigger,
@@ -16,6 +16,7 @@ import { cn } from 'cn'
 import { useTranslation } from 'react-i18next'
 import { tv } from 'tailwind-variants/lite'
 import { button, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
+import { getImportError, importErrorMessages } from '../import/errors'
 import { extractCodes } from '../import/text'
 import { serviceSuggestions, type draftFavicon } from '../services'
 import type { Draft } from '../types'
@@ -37,7 +38,24 @@ const entryTab = cn(
   'min-[20rem]:whitespace-nowrap workspace:max-[64.0625rem]:gap-1 workspace:max-[64.0625rem]:px-1.25',
 )
 const fieldMessage = 'mt-1.75 text-xs/normal'
-const errorMessage = cn(fieldMessage, 'text-error')
+
+function FieldHeading({ children, id, message, invalid, alternatives }: {
+  children: ReactNode
+  id: string
+  message: string
+  invalid: boolean
+  alternatives?: string[]
+}) {
+  return <div className="flex items-baseline justify-between gap-2">
+    <div className="flex shrink-0 items-baseline gap-2">{children}</div>
+    <div className="grid text-end text-xs/normal text-error [&>*]:[grid-area:1/1]">
+      {/* Reserve the height of the longest wrapped upload error in this language. */}
+      {alternatives?.map(text => <span key={text} aria-hidden="true" data-message={text}
+        className="invisible before:content-[attr(data-message)]" />)}
+      <span id={id} role={invalid ? 'alert' : undefined} className={invalid ? undefined : 'invisible'}>{message}</span>
+    </div>
+  </div>
+}
 
 interface Props {
   draft: Draft
@@ -47,10 +65,9 @@ interface Props {
   save: (codes: string[]) => void
   cancel: () => void
   readFile: (file: File) => Promise<string>
-  describeError: (error: unknown) => string
 }
 
-export function AccountEditor({ draft, icon, change, append, save, cancel, readFile, describeError }: Props) {
+export function AccountEditor({ draft, icon, change, append, save, cancel, readFile }: Props) {
   const { t, i18n } = useTranslation()
   const services = serviceSuggestions(i18n.resolvedLanguage)
   const [tab, setTab] = useState('paste')
@@ -78,6 +95,8 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
     ? <p id="service-icon-hint" className={cn(fieldMessage, 'text-muted')}>{t('faviconLookup')}</p>
     : null
   const noCodes = attempted && codes.length === 0
+  const language = i18n.resolvedLanguage === 'cs' ? 'cs' : 'en'
+  const uploadMessage = fileError && fileError !== 'unsupported' ? getImportError(fileError.error, language) : t('unsupported')
 
   function reviewCodes() {
     if (tab === 'paste') codesInput.current?.focus()
@@ -110,7 +129,7 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
       <IdCard size={18} />
       <h2 id="editor-title" className={panelTitle}>{t(draft.editingId ? 'editTitle' : 'addTitle')}</h2>
     </header>
-    <form className={cn(scrollArea, 'p-[clamp(14px,1.4vw,22px)]')} autoComplete="off" noValidate onSubmit={event => {
+    <form className={cn(scrollArea, 'flex flex-1 flex-col p-[clamp(14px,1.4vw,22px)]')} autoComplete="off" noValidate onSubmit={event => {
       event.preventDefault()
       if (busy) return
       setAttempted(true)
@@ -124,7 +143,9 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
     }}>
       <div className="mb-5.25 grid gap-4.25">
         <Field invalid={noService} name="service" data-agent-secret>
-          <FieldLabel className={label}>{t('service')}</FieldLabel>
+          <FieldHeading id="service-error" message={t('serviceRequired')} invalid={noService}>
+            <FieldLabel className={label}>{t('service')}</FieldLabel>
+          </FieldHeading>
           <Autocomplete name="service" required value={draft.service}
             onValueChange={service => change(service.trim() ? { service } : { service, website: undefined })}
             announcement={event => event.type === 'results' ? t('serviceMatches', { count: event.count }) : null}>
@@ -150,7 +171,6 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
               </AutocompleteItem>)}
             </AutocompleteContent>
           </Autocomplete>
-          {noService && <p id="service-error" className={errorMessage} role="alert">{t('serviceRequired')}</p>}
           {!icon.showWebsite && lookupHint}
         </Field>
         <Field name="identifier" data-agent-secret>
@@ -161,30 +181,33 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
             autoCapitalize="none" onValueChange={identifier => change({identifier})} />
         </Field>
         {icon.showWebsite && <Field name="website" invalid={websiteError} data-agent-secret>
-          <div className="flex items-center gap-2">
+          <FieldHeading id="website-error" message={t('websiteInvalid')} invalid={websiteError}>
             <FieldLabel className={label}>{t('website')}</FieldLabel><span className="text-xs/normal text-muted">{t('optional')}</span>
-          </div>
+          </FieldHeading>
           <Input ref={websiteInput} className={cn(control({ kind: 'input' }), 'mt-1.5')} value={draft.website ?? ''}
             placeholder="example.com" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false}
             aria-invalid={websiteError} aria-describedby={websiteError ? 'website-error' : lookupHint ? 'service-icon-hint' : undefined}
             onValueChange={website => change({ website })} />
-          {websiteError && <p id="website-error" className={errorMessage} role="alert">{t('websiteInvalid')}</p>}
           {lookupHint}
         </Field>}
       </div>
-      <Tabs value={tab} onValueChange={value => {
+      <Tabs className={cn('flex flex-col', tab === 'paste' && 'grow')} value={tab} onValueChange={value => {
         if (!value) return
         readId.current++
         setBusy(false)
         setFileError(null)
         setTab(value)
       }}>
-        <div className={label} id="codes-label">{t('codes')}</div>
+        <FieldHeading id="codes-error" invalid={tab === 'paste' ? noCodes : Boolean(fileError)}
+          message={tab === 'paste' ? t('codesRequired') : uploadMessage}
+          alternatives={tab === 'upload' ? [t('unsupported'), ...importErrorMessages(language)] : undefined}>
+          <div className={label} id="codes-label">{t('codes')}</div>
+        </FieldHeading>
         <TabsList className="mt-2 mb-2.5 flex w-fit gap-0.5 rounded-[7px] border border-line bg-subtle p-0.75" aria-label={t('entryMethod')}>
           <TabsTab value="paste" className={entryTab}><ClipboardList size={15} />{t('paste')}</TabsTab>
           <TabsTab value="upload" className={entryTab}><Upload size={15} />{t('upload')}</TabsTab>
         </TabsList>
-        <TabsPanel value="paste">
+        <TabsPanel value="paste" className="grid grow grid-rows-[1fr_auto]">
           <Textarea ref={codesInput} name="recovery-codes" data-agent-secret value={draft.text} required aria-labelledby="codes-label"
             aria-describedby={noCodes ? 'codes-error' : 'codes-hint'} aria-invalid={noCodes} spellCheck={false} autoCorrect="off"
             autoCapitalize="none" autoComplete="off" className={control({ kind: 'codes' })} rows={4} placeholder={t('codesPlaceholder')}
@@ -204,8 +227,7 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
               }
             }}
             onValueChange={text => change({text})} />
-          {noCodes ? <p role="alert" id="codes-error" className={errorMessage}>{t('codesRequired')}</p>
-            : <p id="codes-hint" className={cn(fieldMessage, 'text-muted')}>{t(imported ? 'reviewHint' : 'codeHint')}</p>}
+          <p id="codes-hint" className={cn(fieldMessage, 'text-muted')}>{t(imported ? 'reviewHint' : 'codeHint')}</p>
         </TabsPanel>
         <TabsPanel value="upload">
           <FileInput aria-label={t('browse')} data-agent-secret accept={['.pdf', '.txt']} announcement={() => null}
@@ -218,10 +240,10 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
               <Upload size={22} />
               <strong className="text-sm/normal font-[550]">{t(busy ? 'reading' : 'dropTitle')}</strong>
               <span className="text-xs/normal text-muted">{t('fileTypes')}</span>
-              <FileInputTrigger className={cn(button({ size: 'small' }), 'mt-1.25')}>{t('browse')}</FileInputTrigger>
+              <FileInputTrigger aria-describedby={fileError ? 'codes-error' : undefined}
+                className={cn(button({ size: 'small' }), 'mt-1.25')}>{t('browse')}</FileInputTrigger>
             </FileInputDropzone>
           </FileInput>
-          {fileError && <p role="alert" className={errorMessage}>{fileError === 'unsupported' ? t('unsupported') : describeError(fileError.error)}</p>}
         </TabsPanel>
       </Tabs>
       <div className="mt-4.5 flex items-center gap-2.25">

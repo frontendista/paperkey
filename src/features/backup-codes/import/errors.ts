@@ -35,6 +35,10 @@ const messages = {
 
 export type ImportErrorReason = keyof typeof messages
 
+export function importErrorMessages(language: 'en' | 'cs') {
+  return Object.values(messages).map(message => message[language])
+}
+
 export class CodeImportError extends Error {
   constructor(readonly reason: ImportErrorReason) {
     super(messages[reason].en)
