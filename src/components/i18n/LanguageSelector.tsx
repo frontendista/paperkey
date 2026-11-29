@@ -12,7 +12,7 @@ export function LanguageSelector() {
       onValueChange={(language) => {
         if (language) void i18n.changeLanguage(language)
       }}
-      className="flex items-center gap-0.5 rounded-[7px] border border-line bg-[#f5f6f3] p-0.5"
+      className="flex items-center gap-0.5 rounded-[7px] border border-line bg-zinc-100 p-0.5"
     >
       {Object.entries(resources).map(([language, { translation }]) => (
         <Radio

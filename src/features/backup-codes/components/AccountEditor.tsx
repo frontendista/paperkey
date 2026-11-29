@@ -17,7 +17,7 @@ import type { Draft } from '../types'
 
 const label = 'block text-sm/5 font-[550]'
 const control = tv({
-  base: 'block w-full rounded-md border border-[#8e9688] bg-white px-3 py-2.25 text-ink placeholder:text-[#697265] placeholder:opacity-100 aria-invalid:border-[#b33b2b]',
+  base: 'block w-full rounded-md border border-zinc-500/85 bg-white px-3 py-2.25 text-ink placeholder:text-muted placeholder:opacity-100 aria-invalid:border-[#b33b2b]',
   variants: {
     kind: {
       input: 'mt-1.5 min-h-9.75 text-sm/normal',
@@ -26,8 +26,8 @@ const control = tv({
   },
 })
 const entryTab = cn(
-  'flex items-center gap-1.25 rounded-sm px-2 py-1.25 text-[13px] font-medium text-[#5b6257]',
-  'aria-selected:bg-white aria-selected:text-ink aria-selected:shadow-[0_1px_3px_#131c0c22]',
+  'flex items-center gap-1.25 rounded-sm px-2 py-1.25 text-[13px] font-medium text-muted',
+  'aria-selected:bg-white aria-selected:text-ink aria-selected:shadow-[0_1px_3px_#00000020]',
   'min-[20rem]:whitespace-nowrap workspace:max-[64.0625rem]:gap-1 workspace:max-[64.0625rem]:px-1.25',
 )
 const fieldMessage = 'mt-1.75 text-xs/normal'
@@ -130,7 +130,7 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
         setTab(value)
       }}>
         <div className={label} id="codes-label">{t('codes')}</div>
-        <TabsList className="mt-2 mb-2.5 flex w-fit gap-0.5 rounded-[7px] border border-[#e3e6df] bg-[#f2f4ef] p-0.75" aria-label={t('entryMethod')}>
+        <TabsList className="mt-2 mb-2.5 flex w-fit gap-0.5 rounded-[7px] border border-line bg-zinc-100 p-0.75" aria-label={t('entryMethod')}>
           <TabsTab value="paste" className={entryTab}><ClipboardList size={15} />{t('paste')}</TabsTab>
           <TabsTab value="upload" className={entryTab}><Upload size={15} />{t('upload')}</TabsTab>
         </TabsList>
@@ -162,7 +162,7 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
             onValueChange={value => { void importFile(value[0]) }}
             onReject={() => { readId.current++; setBusy(false); setFileError('unsupported') }}>
             <FileInputDropzone className={cn(
-              'grid justify-items-center gap-1.25 rounded-[7px] border border-dashed border-[#a9b4a1] bg-[#f8faf6] p-4.25 text-center',
+              'grid justify-items-center gap-1.25 rounded-[7px] border border-dashed border-zinc-500/85 bg-zinc-50 p-4.25 text-center',
               'data-dragging:border-accent-strong data-dragging:bg-accent/10',
             )}>
               <Upload size={22} />
