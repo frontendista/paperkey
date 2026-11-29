@@ -16,6 +16,7 @@ const favicons: Record<string, string> = icons
 function suggestions(entries: ServiceEntry[]) {
   return entries.map(({ name, domain, aliases = [] }) => ({
     value: name,
+    label: name,
     keywords: [domain, ...aliases],
     favicon: favicons[domain],
   }))
