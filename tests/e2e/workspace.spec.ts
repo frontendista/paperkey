@@ -1,0 +1,112 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+test.use({ locale: 'en-US' })
+
+async function expectNoPageScroll(page: Page) {
+  const root = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    height: document.documentElement.scrollHeight,
+    x: window.scrollX,
+    y: window.scrollY,
+  }))
+  expect(root).toEqual({ ...page.viewportSize(), x: 0, y: 0 })
+}
+
+function top(locator: Locator) {
+  return locator.evaluate(element => element.getBoundingClientRect().top)
+}
+
+test('keeps the three wide-screen panels and header actions in place while each panel scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+
+  const banner = page.getByRole('banner')
+  const actions = ['Print', 'Download PDF', 'Clear session'].map(name => banner.getByRole('button', { name, exact: true }))
+  for (const action of actions) await expect(action).toBeInViewport({ ratio: 1 })
+
+  const editor = page.getByRole('region', { name: 'Add an account' })
+  const preview = page.getByRole('region', { name: 'Sheet preview' })
+  const accounts = page.getByRole('region', { name: 'Accounts on sheet' })
+  const service = editor.getByRole('textbox', { name: 'Service name' })
+  const rows = accounts.getByRole('listitem')
+  for (let index = 1; index <= 12; index++) {
+    await service.fill(`Test service ${index}`)
+    await editor.getByRole('textbox', { name: 'Account identifier' }).fill(`user-${index}@example.test`)
+    await editor.getByRole('textbox', { name: 'Recovery codes' }).fill(`TEST-${index}-ONE\nTEST-${index}-TWO`)
+    await editor.getByRole('button', { name: 'Add account', exact: true }).click()
+  }
+  await expect(rows).toHaveCount(12)
+  await page.setViewportSize({ width: 1440, height: 420 })
+  await expect(page.getByRole('radio', { name: 'Editor', exact: true })).toBeHidden()
+  await expectNoPageScroll(page)
+
+  const panels = [editor, preview, accounts]
+  const bounds = await Promise.all(panels.map(panel => panel.evaluate(element => {
+    const { left, right, top, bottom } = element.getBoundingClientRect()
+    return { left, right, top, bottom }
+  })))
+  const [editorBox, previewBox, accountsBox] = bounds
+  expect(editorBox.right).toBeLessThanOrEqual(previewBox.left)
+  expect(previewBox.right).toBeLessThanOrEqual(accountsBox.left)
+  expect(Math.max(...bounds.map(box => box.top))).toBeLessThan(Math.min(...bounds.map(box => box.bottom)))
+
+  const headings = panels.map(panel => panel.getByRole('heading', { level: 2 }))
+  const headingTops = await Promise.all(headings.map(top))
+  const content = [service, preview.getByRole('group', { name: /^Recovery codes, Page 1/ }), rows.first()]
+  for (const [index, panel] of panels.entries()) {
+    await panel.hover()
+    const before = await Promise.all(content.map(top))
+    await page.mouse.wheel(0, 600)
+    await expect.poll(() => top(content[index]), { message: `Wheel scroll moves content in ${panel}` })
+      .toBeLessThan(before[index] - 10)
+    for (const [other, marker] of content.entries()) {
+      if (other !== index) expect(await top(marker), `Unexpected scroll in ${panels[other]}`).toBe(before[other])
+    }
+    expect(await Promise.all(headings.map(top))).toEqual(headingTops)
+    for (const heading of headings) await expect(heading).toBeInViewport({ ratio: 1 })
+    await expectNoPageScroll(page)
+  }
+  for (const action of actions) {
+    await expect(action).toBeInViewport({ ratio: 1 })
+    await expect(action).toBeEnabled()
+  }
+})
+
+test('switches between narrow-screen views and keeps the unsaved draft', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto('/')
+  const switcher = page.getByRole('radiogroup', { name: 'Workspace' })
+  const views = [
+    ['Editor', 'Add an account'],
+    ['Preview', 'Sheet preview'],
+    ['Accounts', 'Accounts on sheet'],
+  ]
+  async function expectView(selected: string) {
+    for (const [name, panel] of views) {
+      await expect(switcher.getByRole('radio', { name, exact: true })).toBeChecked({ checked: name === selected })
+      const region = page.getByRole('region', { name: panel })
+      if (name === selected) await expect(region.getByRole('heading', { name: panel })).toBeInViewport({ ratio: 1 })
+      else await expect(region).toBeHidden()
+    }
+    await expectNoPageScroll(page)
+  }
+
+  await expectView('Editor')
+  const service = page.getByRole('textbox', { name: 'Service name' })
+  const identifier = page.getByRole('textbox', { name: 'Account identifier' })
+  const codes = page.getByRole('textbox', { name: 'Recovery codes' })
+  await service.fill('Unsaved test service')
+  await identifier.fill('draft@example.test')
+  await codes.fill('TEST-DRAFT-ONE\nTEST-DRAFT-TWO')
+
+  const preview = switcher.getByRole('radio', { name: 'Preview', exact: true })
+  await preview.click()
+  await expectView('Preview')
+  await preview.press('ArrowRight')
+  await expectView('Accounts')
+  await switcher.getByRole('radio', { name: 'Editor', exact: true }).click()
+  await expectView('Editor')
+  await expect(service).toHaveValue('Unsaved test service')
+  await expect(identifier).toHaveValue('draft@example.test')
+  await expect(codes).toHaveValue('TEST-DRAFT-ONE\nTEST-DRAFT-TWO')
+})
