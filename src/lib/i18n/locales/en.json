@@ -28,6 +28,7 @@
   "backupConfirmPassphrase": "Confirm passphrase",
   "backupShowPassphrase": "Show passphrase",
   "backupShowConfirmation": "Show passphrase confirmation",
+  "backupFileLabel": ".paperkey file",
   "backupFile": "Choose backup file",
   "backupDownload": "Download",
   "backupReplace": "Replace sheet",

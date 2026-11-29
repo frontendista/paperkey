@@ -5,7 +5,7 @@ import { FileInput, FileInputTrigger } from '@ui-sdk/react/file-input'
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from '@ui-sdk/react/menu'
 import { PasswordInput, PasswordInputControl, PasswordInputToggle, type PasswordInputOptions } from '@ui-sdk/react/password-input'
 import { cn } from 'cn'
-import { Archive, Download, Eye, EyeOff, TriangleAlert, Upload } from 'lucide-react'
+import { Archive, Check, Download, Eye, EyeOff, TriangleAlert, Upload } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ButtonTooltip } from '../../../components/ui/ButtonTooltip'
@@ -139,12 +139,19 @@ function BackupForm(props: Operation & { close: () => void }) {
   }
 
   return <form className="grid gap-4" onSubmit={submit}>
-    {!exporting && <FileInput aria-label={t('backupFile')} data-agent-secret accept=".paperkey" value={files}
-      disabled={busy} onValueChange={next => { setFiles(next); setError(null) }}
-      onReject={() => { setFiles([]); setError('backupInvalid') }} announcement={() => null}>
-      <FileInputTrigger className={button({ size: 'small' })}>{t('backupFile')}</FileInputTrigger>
-      {files[0] && <p role="status" data-agent-hidden className="mt-1.5 break-all text-sm text-muted">{files[0].name}</p>}
-    </FileInput>}
+    {!exporting && <Field className="min-w-0">
+      <FieldLabel className="text-sm font-medium">{t('backupFileLabel')}</FieldLabel>
+      <FileInput className="mt-1.5" aria-label={t('backupFileLabel')} data-agent-secret accept=".paperkey" value={files}
+        disabled={busy} onValueChange={next => { setFiles(next); setError(null) }}
+        onReject={() => { setFiles([]); setError('backupInvalid') }} announcement={() => null}>
+        <FileInputTrigger className={button({ class: 'w-full' })}>
+          {files[0] && <Check size={16} className="shrink-0" aria-hidden="true" />}
+          <span className="truncate" title={files[0]?.name} aria-live="polite" data-agent-hidden={files[0] ? true : undefined}>
+            {files[0]?.name ?? t('backupFile')}
+          </span>
+        </FileInputTrigger>
+      </FileInput>
+    </Field>}
     <Field name="backup-passphrase" data-agent-secret>
       <FieldLabel className="text-sm font-medium">{t('backupPassphrase')}</FieldLabel>
       <BackupPasswordInput toggleLabel={t('backupShowPassphrase')} disabled={busy} autoComplete={exporting ? 'new-password' : 'current-password'}

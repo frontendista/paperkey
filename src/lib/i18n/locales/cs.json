@@ -28,6 +28,7 @@
   "backupConfirmPassphrase": "Potvrzení hesla",
   "backupShowPassphrase": "Zobrazit heslo",
   "backupShowConfirmation": "Zobrazit potvrzení hesla",
+  "backupFileLabel": "Soubor .paperkey",
   "backupFile": "Vybrat soubor zálohy",
   "backupDownload": "Stahnout",
   "backupReplace": "Nahradit list",
