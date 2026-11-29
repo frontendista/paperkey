@@ -19,33 +19,14 @@
   font-display: swap;
 }
 
-.recovery-paper {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 210 / 297;
-  background: white;
-  letter-spacing: normal;
-  font-variant-ligatures: none;
-  font-feature-settings: 'calt' 0, 'liga' 0;
-}
-
-.recovery-paper text {
-  white-space: pre;
-}
-
-.recovery-print-document {
-  display: none;
-}
-
 @page {
   size: A4 portrait;
   margin: 0;
 }
 
 @media print {
-  html:has(.recovery-print-document),
-  body:has(> .recovery-print-document) {
+  html:has([data-print-document]),
+  body:has(> [data-print-document]) {
     display: block !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -53,23 +34,7 @@
     background: white;
   }
 
-  body:has(> .recovery-print-document) > :not(.recovery-print-document) {
+  body:has(> [data-print-document]) > :not([data-print-document]) {
     display: none !important;
-  }
-
-  .recovery-print-document {
-    display: block;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-
-  .recovery-print-document > .recovery-paper {
-    width: 210mm;
-    height: 297mm;
-    break-inside: avoid;
-  }
-
-  .recovery-print-document > .recovery-paper + .recovery-paper {
-    break-before: page;
   }
 }

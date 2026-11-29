@@ -1,22 +1,37 @@
 import type { ReactNode } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
+import { cn } from 'cn'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../../components/ui/Icon'
+import { button, dialogBackdrop, iconButton, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
 
 function PaperTemplate() {
   const { t } = useTranslation()
-  return <div className="template-stack" aria-hidden="true">
-    <div className="template-paper">
-      <div className="template-top"><span className="template-mark"><Icon name="key" size={20} /></span><span className="template-tag">{t('template')}</span></div>
-      <div className="template-title">{t('paperTitle')}</div>
-      <div className="template-rule" />
-      {['first', 'second'].map(group => <div className="template-group" key={group}>
-        <div className="template-group-name" /><div className="template-identifier" />
-        <div className="template-codes">{Array.from({length: 6}, (_, i) =>
-          <div className="template-code" key={i}><i /><span>•••• – ••••</span></div>)}</div>
+  return <div className="relative isolate aspect-[210/261] w-[min(270px,77%)]" aria-hidden="true">
+    <div className="absolute top-[5px] -right-0.5 -bottom-px left-[3px] -z-1 rotate-5 border border-[#c9cfc2] bg-[#fafbf8] shadow-[2px_4px_10px_#313e1f0a]" />
+    <div className="flex min-h-full w-full -rotate-3 flex-col border border-[#c5ccbd] bg-white px-[21px] pt-5 pb-[13px] shadow-[0_6px_13px_#2d381a15]">
+      <div className="flex items-center justify-between">
+        <span className="grid size-[29px] place-items-center rounded-[5px] border border-[#cbdab3] bg-[#e2f0c9] text-[#2a3820]">
+          <Icon name="key" size={20} />
+        </span>
+        <span className="font-mono text-[8px] leading-[normal] tracking-[.06em] text-[#65705c] uppercase">{t('template')}</span>
+      </div>
+      <div className="mt-3 mb-2 text-2xl leading-[1.05] font-semibold tracking-[-.055em]">{t('paperTitle')}</div>
+      <div className="h-0.5 bg-[#323b2b]" />
+      {['first', 'second'].map(group => <div className="border-b border-[#d7ddcf] py-3" key={group}>
+        <div className={cn('h-[5px] rounded-[1px] bg-[#b7bfad]', group === 'first' ? 'w-[31%]' : 'w-2/5')} />
+        <div className="mt-1 mb-[9px] h-[3px] w-[49%] rounded-[1px] bg-[#dde2d8]" />
+        <div className="grid grid-cols-2 gap-x-3 gap-y-[3px]">
+          {Array.from({ length: 6 }, (_, i) => <div key={i} className="flex items-center gap-1.5 font-mono text-[8px] leading-[normal] text-[#7c8673]">
+            <i className="size-1.5 border border-[#8c9783]" /><span>•••• – ••••</span>
+          </div>)}
+        </div>
       </div>)}
-      <div className="template-bottom"><span className="barcode" /><span>01 / 01</span></div>
+      <div className="mt-auto flex items-center justify-between pt-3 font-mono text-[8px] leading-[normal] text-[#626d59]">
+        <span className="h-[9px] w-[34px] bg-[repeating-linear-gradient(90deg,#526046_0_1px,transparent_1px_3px,#526046_3px_5px,transparent_5px_7px,#526046_7px_8px,transparent_8px_10px)]" />
+        <span>01 / 01</span>
+      </div>
     </div>
   </div>
 }
@@ -32,28 +47,43 @@ interface Props {
 
 export function SheetPanel({ children, accountCount, codeCount, pageCount, pageIndex, setPage }: Props) {
   const { t } = useTranslation()
-  return <section className="panel sheet-panel" aria-labelledby="sheet-title">
-    <header className="panel-heading"><Icon name="inspect" /><h2 id="sheet-title">{t('preview')}</h2><span className="paper-format"><Icon name="sheet" size={13} />{t('paper')}</span>
+  return <section className={cn(panel, 'hidden workspace:flex group-data-[view=preview]/workspace:flex')} aria-labelledby="sheet-title">
+    <header className={panelHeading}>
+      <Icon name="inspect" /><h2 id="sheet-title" className={panelTitle}>{t('preview')}</h2>
+      <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs leading-[normal] text-muted"><Icon name="sheet" size={13} />{t('paper')}</span>
       {children && <Dialog>
-        <DialogTrigger className="icon-button" aria-label={t('expand')} title={t('expand')}><Icon name="expand" size={16} /></DialogTrigger>
-        <DialogBackdrop className="dialog-backdrop" />
-        <DialogContent className="preview-dialog">
-          <div className="zoom-bar"><DialogTitle>{t('preview')}</DialogTitle><DialogClose className="btn btn-small">{t('close')}</DialogClose></div>
-          <div className="zoom-paper">{children}</div>
+        <DialogTrigger className={iconButton} aria-label={t('expand')} title={t('expand')}><Icon name="expand" size={16} /></DialogTrigger>
+        <DialogBackdrop className={dialogBackdrop} />
+        <DialogContent className="fixed inset-[4vh_auto_auto_50%] z-6 max-h-[92dvh] w-[min(94vw,800px)] -translate-x-1/2 overflow-auto rounded-[10px] border border-line bg-white shadow-[0_12px_50px_#17240c2b]">
+          <div className="sticky top-0 left-0 flex min-w-full items-center justify-between border-b border-line bg-white px-4 py-2.5">
+            <DialogTitle className={panelTitle}>{t('preview')}</DialogTitle>
+            <DialogClose className={button({ size: 'small' })}>{t('close')}</DialogClose>
+          </div>
+          <div className="min-w-[595px]">{children}</div>
         </DialogContent>
       </Dialog>}
     </header>
-    <div className="sheet-canvas" role="group" aria-labelledby="sheet-title" tabIndex={0}>
-      {children ? <div className="live-paper">{children}</div> : <><PaperTemplate /><p className="preview-caption">{t('previewEmpty')}</p></>}
+    <div
+      className={cn(scrollArea,
+        'flex flex-1 flex-col items-center justify-center-safe gap-[23px] px-[18px] py-6 [container-type:size] *:flex-none',
+        'bg-[#f0f3ec] bg-[radial-gradient(#bec7b4_0.75px,transparent_.85px)] bg-size-[8px_8px]',
+      )}
+      role="group" aria-labelledby="sheet-title" tabIndex={0}
+    >
+      {children
+        ? <div className="w-[min(100%,max(240px,calc((100cqh_-_2px)*210/297)))] border border-[#c9d0c0] bg-white shadow-[0_2px_8px_#19230f20]">{children}</div>
+        : <><PaperTemplate /><p className="bg-[#f0f3ec] px-1.5 text-[13px] font-[450] text-[#515f46]">{t('previewEmpty')}</p></>}
     </div>
-    <footer className="preview-footer">
-      <div className="sheet-stats"><span>{t('accountCount', {count: accountCount})}</span><span className="count-dot">·</span><span>{t('codeCount', {count: codeCount})}</span></div>
-      {pageCount > 0 && <div className="page-controls">
-        {pageCount > 1 && <Button aria-label={t('previous')} disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)} className="icon-button"><Icon name="left" size={15} /></Button>}
-        <span>{t('page', {current: pageIndex + 1, total: pageCount})}</span>
-        {pageCount > 1 && <Button aria-label={t('next')} disabled={pageIndex + 1 === pageCount} onClick={() => setPage(pageIndex + 1)} className="icon-button"><Icon name="right" size={15} /></Button>}
+    <footer className="flex min-h-10 flex-none items-center justify-between gap-2 border-t border-line px-3.5 py-[9px] font-mono text-[11px] leading-[1.5] text-[#57614f]">
+      <div className="inline-flex items-center gap-1.5">
+        <span>{t('accountCount', { count: accountCount })}</span><span className="text-[#7e8878]">·</span><span>{t('codeCount', { count: codeCount })}</span>
+      </div>
+      {pageCount > 0 && <div className="inline-flex items-center gap-1.5">
+        {pageCount > 1 && <Button aria-label={t('previous')} disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)} className={iconButton}><Icon name="left" size={15} /></Button>}
+        <span>{t('page', { current: pageIndex + 1, total: pageCount })}</span>
+        {pageCount > 1 && <Button aria-label={t('next')} disabled={pageIndex + 1 === pageCount} onClick={() => setPage(pageIndex + 1)} className={iconButton}><Icon name="right" size={15} /></Button>}
       </div>}
-      {!pageCount && <span className="sheet-dimensions">210 × 297 mm</span>}
+      {!pageCount && <span>210 × 297 mm</span>}
     </footer>
   </section>
 }
