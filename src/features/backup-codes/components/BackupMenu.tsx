@@ -2,10 +2,10 @@ import { useHotkey } from '@tanstack/react-hotkeys'
 import { Button } from '@ui-sdk/react/button'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/react/dialog'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
-import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from '@ui-sdk/react/menu'
+import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuSeparator, MenuTrigger } from '@ui-sdk/react/menu'
 import { useShortcutHint } from '@ui-sdk/react/shortcuts'
 import { cn } from 'cn'
-import { Archive, Download, TriangleAlert, Upload } from 'lucide-react'
+import { Archive, Download, LockKeyhole, TriangleAlert, Upload } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ButtonTooltip } from '../../../components/ui/ButtonTooltip'
@@ -22,11 +22,13 @@ const exportShortcut = 'Mod+S'
 interface Props {
   hasContent: boolean
   exporting: boolean
+  saving: boolean
+  onLock?: () => void
   onExport?: () => void
   onRestore: (state: SheetState) => void
 }
 
-export function BackupMenu({ hasContent, exporting, onExport, onRestore }: Props) {
+export function BackupMenu({ hasContent, exporting, saving, onLock, onExport, onRestore }: Props) {
   const { t } = useTranslation()
   const exportHint = useShortcutHint(exportShortcut)
   const showShortcutHints = useShowShortcutHints()
@@ -54,6 +56,12 @@ export function BackupMenu({ hasContent, exporting, onExport, onRestore }: Props
         <MenuItem value="import" label={t('backupImport')} disabled={!crypto.subtle} className={menuItem} onSelect={() => setImportOpen(true)}>
           <MenuItemIcon><Upload size={16} /></MenuItemIcon>{t('backupImport')}
         </MenuItem>
+        {onLock && <>
+          <MenuSeparator className="my-1 h-px bg-line" />
+          <MenuItem value="lock" label={t('lockSheet')} disabled={saving} className={menuItem} onSelect={onLock}>
+            <MenuItemIcon><LockKeyhole size={16} /></MenuItemIcon>{t('lockSheet')}
+          </MenuItem>
+        </>}
       </MenuContent>
     </Menu>
     <Dialog open={importOpen} onOpenChange={setImportOpen}>

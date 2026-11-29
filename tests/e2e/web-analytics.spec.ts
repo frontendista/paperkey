@@ -128,9 +128,6 @@ test('sends only standard page traffic and recognizes a returning browser', asyn
   expect(cookie?.domain).toBe(new URL(origin).hostname)
   expect(decodeURIComponent(cookie!.value)).toContain(first.distinct_id)
   expect(decodeURIComponent(cookie!.value)).not.toContain(marker)
-  await page.getByRole('button', { name: 'Privacy', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Privacy' })).not.toContainText('PostHog')
-  await page.getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('combobox', { name: 'Service name', exact: true }).fill(marker)
   await page.getByRole('textbox', { name: 'Account identifier' }).fill(marker)
   await page.getByRole('textbox', { name: 'Recovery codes' }).fill(marker)
@@ -142,8 +139,6 @@ test('sends only standard page traffic and recognizes a returning browser', asyn
   await page.getByRole('combobox', { name: 'Language', exact: true }).click()
   await page.getByRole('option', { name: 'Čeština' }).click()
   await expect.poll(() => pageEvents().map(e => e.properties.$pathname)).toEqual(['/en', '/cs'])
-  await page.getByRole('button', { name: 'Soukromí', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Soukromí' })).not.toContainText('PostHog')
   page.on('dialog', dialog => dialog.accept())
   await page.reload()
   await expect.poll(() => events().filter(e => e.event === '$pageview')).toHaveLength(3)
@@ -169,7 +164,7 @@ test('sends numeric Web Vitals through the proxy without private page data', asy
     const start = performance.now()
     while (performance.now() - start < 150) { /* simulate a slow handler */ }
   }, { once: true }))
-  await page.getByRole('button', { name: 'Privacy', exact: true }).click()
+  await page.getByRole('button', { name: 'Backups', exact: true }).click()
   await page.evaluate(() => new Promise<void>(resolve => {
     const observer = new PerformanceObserver(list => {
       if (list.getEntriesByName('click').length) {

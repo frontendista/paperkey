@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
 import { useTranslation } from 'react-i18next'
 import { LanguageSelector } from '../components/i18n/LanguageSelector'
-import { Brand, SessionInfo } from '../components/layout/SessionInfo'
+import { Brand } from '../components/layout/Brand'
 import { ThemeToggle } from '../components/layout/ThemeToggle'
 import { ConfirmButton } from '../components/ui/ConfirmButton'
 import { button, countPill } from '../components/ui/styles'
@@ -34,14 +34,10 @@ const viewOption = 'flex min-h-[34px] flex-1 items-center justify-center gap-1.5
 
 export default function App() {
   const session = useSheetSession()
-  if (session.status !== 'open') return <>
-    <div className="flex h-full flex-col rounded-xl border border-line bg-surface">
-      <header className="flex min-h-16 items-center border-b border-line px-panel-x"><Brand /></header>
-    </div>
-    {session.status !== 'loading' && <SessionGate key={session.generation} status={session.status}
-      needsSheetPassphrase={session.status !== 'temporary' || (Boolean(crypto.subtle) && !session.canEncrypt)}
-      unlock={session.unlock} clear={session.clearSession} />}
-  </>
+  if (session.status === 'loading') return null
+  if (session.status !== 'open') return <SessionGate key={session.generation} status={session.status}
+    needsSheetPassphrase={session.status !== 'temporary' || (Boolean(crypto.subtle) && !session.canEncrypt)}
+    unlock={session.unlock} clear={session.clearSession} />
   return <Workspace key={session.generation} session={session} />
 }
 
@@ -198,10 +194,9 @@ function Workspace({ session }: { session: ReturnType<typeof useSheetSession> })
     <div className="flex h-full flex-col overflow-clip rounded-xl border border-line bg-surface print:hidden">
       <header className="flex-none border-b border-line bg-surface">
         <div className="grid min-h-16 grid-cols-[1fr_auto_auto] items-center gap-4 px-panel-x max-[40rem]:grid-cols-[1fr_auto] max-[40rem]:gap-2 max-[40rem]:py-[9px] max-[20rem]:gap-x-1 max-[20rem]:px-2">
-          <Brand />
+          <Brand inToolbar />
           <div className="flex items-center gap-1.5 max-compact:gap-0.5">
             <ThemeToggle />
-            <SessionInfo available={storageAvailable} saving={saving} saved={hasContent} lock={lockSession} />
             <LanguageSelector />
           </div>
           <nav className="flex items-center gap-2 border-s border-line ps-4 max-[40rem]:col-span-full max-[40rem]:justify-end max-[40rem]:border-0 max-[40rem]:ps-0" aria-label={t('sheetActions')}>
@@ -209,6 +204,7 @@ function Workspace({ session }: { session: ReturnType<typeof useSheetSession> })
               label={t('deleteSheet')} tooltip={t('deleteSheet')} disabled={!hasContent} title={t('deleteSheetTitle')} description={t('clearMessage')}
               confirm={t('deleteSheet')} onConfirm={clearSession} />
             <BackupMenu hasContent={hasContent} exporting={exportingBackup} onRestore={restore}
+              saving={saving} onLock={storageAvailable ? lockSession : undefined}
               onExport={hasContent && session.canEncrypt ? downloadBackup : undefined} />
             <PrintActions disabled={!pages.length} onDownload={downloadCurrentSheet} />
           </nav>

@@ -3,12 +3,30 @@ import { expect, test } from '@playwright/test'
 
 test.use({ locale: 'en-US' })
 
+test('centers the Paperkey logo and heading inside the login card', async ({ page }) => {
+  await page.goto('/en')
+  const card = page.getByRole('dialog', { name: 'Protect your sheet' })
+  const brand = card.getByRole('heading', { name: 'Paperkey', exact: true })
+  const title = card.getByRole('heading', { name: 'Protect your sheet' })
+  await expect(card).toBeVisible()
+  await expect(page.getByRole('banner', { includeHidden: true })).toHaveCount(0)
+  for (const width of [1280, 320, 280]) {
+    await page.setViewportSize({ width, height: 740 })
+    await expect(brand.locator('svg')).toBeInViewport({ ratio: 1 })
+    const bounds = (await card.boundingBox())!
+    const center = bounds.x + bounds.width / 2
+    for (const heading of [brand, title]) {
+      const box = (await heading.boundingBox())!
+      expect(Math.abs(box.x + box.width / 2 - center)).toBeLessThan(1)
+    }
+  }
+})
+
 test('aligns the language selector with the header buttons at both toolbar sizes', async ({ page }) => {
   await openSheet(page)
   const banner = page.getByRole('banner')
   const brand = banner.getByRole('heading', { name: 'Paperkey' })
   const theme = banner.getByRole('button', { name: 'Dark theme' })
-  const privacy = banner.getByRole('button', { name: 'Privacy' })
   const language = banner.getByRole('combobox', { name: 'Language' })
   const languageLabel = language.getByText('English', { exact: true })
   const print = banner.getByRole('button', { name: 'Print', exact: true })
@@ -20,7 +38,7 @@ test('aligns the language selector with the header buttons at both toolbar sizes
     await expect(print).toHaveCSS('height', height)
     await expect(languageLabel).toHaveCSS('font', await print.evaluate(el => getComputedStyle(el).font))
     let previousRight = brandBounds.x + brandBounds.width
-    for (const control of [theme, privacy, language]) {
+    for (const control of [theme, language]) {
       await expect(control).toHaveCSS('height', height)
       const bounds = (await control.boundingBox())!
       expect(bounds.x).toBeGreaterThanOrEqual(previousRight)
@@ -32,26 +50,19 @@ test('aligns the language selector with the header buttons at both toolbar sizes
   }
 })
 
-test('shows session status only inside the privacy dialog', async ({ page }) => {
+test('locks the tab from the Backups menu by keyboard', async ({ page }) => {
   await openSheet(page)
   const banner = page.getByRole('banner')
-  const privacy = banner.getByRole('button', { name: 'Privacy' })
-  const dialog = page.getByRole('dialog', { name: 'Privacy' })
-  await expect(privacy).toHaveText('')
-  await expect(banner.getByRole('status')).toBeHidden()
-  await privacy.press('Enter')
-  await expect(dialog).toHaveAccessibleDescription(/Files and codes stay in your browser/)
-  await expect(dialog.getByRole('status')).toHaveText('Nothing to save yet')
-  await dialog.getByRole('button', { name: 'Close' }).press('Enter')
-  await expect(dialog).toBeHidden()
-  await expect(privacy).toBeFocused()
-
-  await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('Draft service')
-  await privacy.click()
-  await expect(dialog.getByRole('status')).toHaveText('Sheet saved')
-  await page.keyboard.press('Escape')
-  await expect(privacy).toBeFocused()
-  await expect(banner.getByText('Sheet saved', { exact: true })).toBeHidden()
+  await expect(banner.getByRole('button', { name: 'Privacy' })).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Privacy', includeHidden: true })).toHaveCount(0)
+  await banner.getByRole('button', { name: 'Backups' }).press('ArrowDown')
+  await page.keyboard.press('End')
+  const lock = page.getByRole('menuitem', { name: 'Lock this tab' })
+  await expect(lock).toBeFocused()
+  await lock.press('Enter')
+  const unlock = page.getByRole('dialog', { name: 'Unlock your sheet' })
+  await expect(unlock.getByRole('heading', { name: 'Paperkey', exact: true })).toBeVisible()
+  await expect(page.getByRole('banner', { includeHidden: true })).toHaveCount(0)
 })
 
 test('shows the clear tooltip on hover and keyboard focus and asks before clearing', async ({ page }) => {
@@ -105,7 +116,7 @@ test('shows the clear tooltip on hover and keyboard focus and asks before cleari
   await expect(page.getByRole('dialog', { name: 'Protect your sheet' })).toBeVisible()
 })
 
-test('UI-SDK can open privacy and requests approval before it clears the session', { tag: '@dev-agent' }, async ({ page }) => {
+test('UI-SDK requests approval before it clears the session', { tag: '@dev-agent' }, async ({ page }) => {
   await openSheet(page)
   const service = page.getByRole('combobox', { name: 'Service name', exact: true })
   await service.fill('Draft to keep')
@@ -114,8 +125,6 @@ test('UI-SDK can open privacy and requests approval before it clears the session
     let approved = false
     const agent = createAgent({ allow: step => !step.confirm || approved })
     return {
-      privacy: () => agent.act({ steps: [{ ref: 'Privacy', action: 'press' }] }),
-      close: () => agent.act({ steps: [{ ref: 'Privacy', action: 'press', args: ['Close'] }] }),
       clear(approve: boolean) {
         approved = approve
         return agent.act({ steps: [{ ref: 'Delete sheet', action: 'press', args: ['Delete sheet'] }] })
@@ -123,9 +132,6 @@ test('UI-SDK can open privacy and requests approval before it clears the session
     }
   }, '/tests/e2e/agent.ts')
 
-  expect((await controls.evaluate(api => api.privacy())).ok).toBe(true)
-  await expect(page.getByRole('dialog', { name: 'Privacy' })).toBeVisible()
-  expect((await controls.evaluate(api => api.close())).ok).toBe(true)
   const refusal = await controls.evaluate(api => api.clear(false))
   expect(refusal.ok).toBe(false)
   expect(refusal.error?.message).toContain('This removes all entries from this sheet. It also clears anything you have typed in the form.')

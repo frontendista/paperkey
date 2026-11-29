@@ -7,6 +7,7 @@ import { Separator } from '@ui-sdk/react/separator'
 import { Check, TriangleAlert, Upload } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Brand } from '../../../components/layout/Brand'
 import { ConfirmButton } from '../../../components/ui/ConfirmButton'
 import { PassphraseInput } from '../../../components/ui/PassphraseInput'
 import { button, dialogBackdrop, dialogDescription, dialogTitle, dialogWarningIcon } from '../../../components/ui/styles'
@@ -93,11 +94,14 @@ export function SessionGate({ status, needsSheetPassphrase, unlock, clear }: Pro
     <BackupFileInput files={files} busy={busy || !crypto.subtle} onChange={next => { if (next.length) selectBackup(next) }}
       onReject={() => setError('backupFileTypeError')}>
       <BackupCardDropzone initialFocus={importing ? 'input[autocomplete="current-password"]' : returning.current ? () => importTrigger.current : undefined}>
-        <DialogTitle className={dialogTitle}>
-          {importing && existing && <TriangleAlert className={dialogWarningIcon} aria-hidden="true" />}
-          {t(screen.title)}
-        </DialogTitle>
-        <DialogDescription className={dialogDescription}>{t(temporary && creating ? 'temporaryBackupHint' : screen.hint)}</DialogDescription>
+        <div className="grid justify-items-center text-center">
+          <Brand />
+          <DialogTitle className={dialogTitle + ' mt-5 justify-center text-balance max-compact:mt-3'}>
+            {importing && existing && <TriangleAlert className={dialogWarningIcon} aria-hidden="true" />}
+            {t(screen.title)}
+          </DialogTitle>
+          <DialogDescription className={dialogDescription + ' text-pretty'}>{t(temporary && creating ? 'temporaryBackupHint' : screen.hint)}</DialogDescription>
+        </div>
         <form id="sheet-access" className="grid gap-4" onSubmit={submit}>
           {needsPassphrase && <Field name="sheet-passphrase" data-agent-secret>
             <FieldLabel className="text-sm font-medium">{t('backupPassphrase')}</FieldLabel>

@@ -14,7 +14,7 @@ export function BackupCardDropzone({ children, initialFocus }: Props) {
     {({ dragging, dragReject }) => {
       const Icon = dragReject ? FileX2 : FileUp
       return <DialogContent initialFocus={initialFocus} className={cn(dialogContent, 'p-0')}>
-        <div className="max-h-[calc(100dvh_-_2rem_-_2px)] overflow-y-auto p-[23px]">{children}</div>
+        <div className="max-h-[calc(100dvh_-_2rem_-_2px)] overflow-y-auto p-[23px] max-compact:p-4">{children}</div>
         {dragging && <div role="status" className={cn(
           'pointer-events-none absolute inset-1.5 flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed bg-raised px-4 text-center',
           dragReject ? 'border-error text-error' : 'border-accent-strong text-accent-strong',

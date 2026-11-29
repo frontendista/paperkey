@@ -327,8 +327,8 @@ test('locking the sheet cancels a pending download', async ({ page }) => {
     await page.getByRole('menuitem', { name: 'Export backup' }).click()
     await requested
     await expect(backupMenu(page)).toHaveAttribute('aria-busy', 'true')
-    await page.getByRole('button', { name: 'Privacy' }).click()
-    await page.getByRole('button', { name: 'Lock this tab' }).click()
+    await backupMenu(page).click()
+    await page.getByRole('menuitem', { name: 'Lock this tab' }).click()
     await expect(page.getByRole('dialog', { name: 'Unlock your sheet' })).toBeVisible()
   } finally {
     release()
@@ -531,9 +531,9 @@ test('accepts one .paperkey backup over the entire card and keeps the form on re
   await expect(password).toHaveValue('Unfinished setup')
   const state = { accounts: [], draft: { service: 'From a dropped backup', identifier: '', text: 'DROP-123', editingId: null } }
   const valid = { ...file(encryptFixture(gzipSync(JSON.stringify(state)))), name: 'saved.PAPERKEY' }
-  await gate.getByRole('heading').drop({ files: [valid, { ...valid, name: 'second.paperkey' }] })
+  await gate.getByRole('heading', { name: 'Paperkey' }).drop({ files: [valid, { ...valid, name: 'second.paperkey' }] })
   await expect(gate.getByRole('alert')).toBeVisible()
-  await gate.getByRole('heading').drop({ files: [valid, invalid] })
+  await gate.getByRole('heading', { name: 'Protect your sheet' }).drop({ files: [valid, invalid] })
   await expect(gate.getByRole('alert')).toBeVisible()
   await pickBackup(gate.getByRole('button', { name: 'Import backup' }), invalid)
   await expect(gate.getByRole('alert')).toBeVisible()
