@@ -11,7 +11,9 @@ Paperkey makes a printable recovery sheet for multiple accounts. It runs in the 
 
 The language selector sets the language for the editor and the sheet. It also sets the service suggestions. **English** includes 20 services used in the United Kingdom. **Čeština** includes 20 services used in Czechia, including Seznam.cz. Both lists include the same 180 global services. The browser remembers your choice.
 
-Suggestions and website icons ship with the app. Searching by name, domain, or alias works offline after the app loads. Known services have an icon in the editor, account list, preview, and printed sheet. You can enter a custom name for any other service.
+The built-in services and their icons work offline after the app loads. For a custom service, enter its domain as the service name, or give it a name and fill in the optional **Website** field. You can also leave the website empty and use the default icon.
+
+When you save a custom website, Paperkey sends its hostname to Icon Horse to find the favicon. Typing and searching stay local. A successful lookup stores the icon with the encrypted sheet. The editor, account list, preview, print, PDF, and encrypted backups all use that copy. If the lookup fails, the account still saves. Edit and save it again to retry.
 
 TXT and PDF files can be up to 5 MiB. PDF import supports up to 100 pages and 500,000 extracted characters. Enter codes from scans manually. Unlock password-protected PDFs before import.
 
@@ -23,7 +25,7 @@ You can check the save status under the information button, **Session privacy**.
 
 If the sheet contains codes, closing or reloading the tab requests the browser's leave confirmation. Choose to stay to download the PDF, delete the session, or keep editing. Once the browser starts a download for the current sheet in this tab, the warning stays off until the saved accounts change. The browser decides whether to show the prompt. Some mobile browsers can close the app without showing it.
 
-The browser encrypts the sheet with AES-256-GCM. It derives the key from a session cookie and a separate random value in local storage. The static host can receive the cookie on requests. The account data and the other value stay in the browser. If storage is unavailable, the app shows a warning. In that mode, keep the tab open until you print or download.
+The browser encrypts the sheet with AES-256-GCM. It derives the key from a session cookie and a separate random value in local storage. The static host can receive the cookie on requests. Recovery codes, account identifiers, and the separate key value stay in the browser. If storage is unavailable, the app shows a warning. In that mode, keep the tab open until you print or download.
 
 A browser can restore session cookies after a restart. Closing the last window cannot guarantee removal. **Clear session** removes the stored sheet and key material and clears other open copies of the app. Files that you imported, downloaded PDFs, and print jobs remain under your control.
 

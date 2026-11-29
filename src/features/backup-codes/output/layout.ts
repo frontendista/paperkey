@@ -1,5 +1,5 @@
 import type { Account } from '../types'
-import { serviceFavicon } from '../services'
+import { accountFavicon } from '../services'
 import { faviconSize, fontString, paper, wording } from './paper'
 import type { Language, LineItem, PaperItem, SheetPage, TextItem, TextStyle } from './paper'
 
@@ -72,7 +72,7 @@ export function paginateSheet(accounts: Account[], language: Language): SheetPag
   }
 
   for (const group of groups) {
-    const favicon = serviceFavicon(group.service)
+    const favicon = accountFavicon(group)
     const serviceInset = favicon ? faviconSize + 4 : 0
     const services = wrap(group.service, 'service', columnWidth - serviceInset, true)
     const identifiers = wrap(group.identifier, 'account', columnWidth, true)

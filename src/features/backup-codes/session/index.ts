@@ -9,6 +9,14 @@ function emptySheet(): SheetState {
   return { accounts: [], draft: { service: '', identifier: '', text: '', editingId: null } }
 }
 
+function sameAccountContent(account: Account, other: Account) {
+  return account === other || (
+    account.id === other.id && account.service === other.service && account.identifier === other.identifier &&
+    account.website === other.website && account.codes.length === other.codes.length &&
+    account.codes.every((code, i) => code === other.codes[i])
+  )
+}
+
 // Keep a draft or account together. Mixing fields from concurrent edits could
 // associate one account's codes with another service.
 function mergeChanges(base: SheetState, local: SheetState, remote: SheetState): SheetState {
@@ -18,7 +26,17 @@ function mergeChanges(base: SheetState, local: SheetState, remote: SheetState): 
   const remoteIds = new Set(remote.accounts.map(account => account.id))
   const accounts = remote.accounts.flatMap(account => {
     const next = after.get(account.id)
-    if (next && before.get(account.id) !== next) return [next]
+    const previous = before.get(account.id)
+    if (next && previous !== next) {
+      // An icon can arrive while another tab is editing the same account.
+      if (previous && sameAccountContent(previous, next)) {
+        return [account.website === next.website && next.favicon ? { ...account, favicon: next.favicon } : account]
+      }
+      if (account.website && account.website === next.website && account.favicon && !next.favicon) {
+        return [{ ...next, favicon: account.favicon }]
+      }
+      return [next]
+    }
     return !next && before.has(account.id) ? [] : [account]
   })
   for (const account of local.accounts) {
@@ -45,13 +63,7 @@ let channel: BroadcastChannel | undefined
 const listeners = new Set<() => void>()
 
 function sameAccounts(previous: Account[], next: Account[]) {
-  return previous === next || (previous.length === next.length && previous.every((account, index) => {
-    const other = next[index]
-    return account === other || (
-      account.id === other.id && account.service === other.service && account.identifier === other.identifier &&
-      account.codes.length === other.codes.length && account.codes.every((code, i) => code === other.codes[i])
-    )
-  }))
+  return previous === next || (previous.length === next.length && previous.every((account, index) => sameAccountContent(account, next[index])))
 }
 
 function publish(state: SheetState, storageAvailable: boolean) {

@@ -1,4 +1,5 @@
 import type { Account, Draft, SheetState } from '../types'
+import { customFaviconHost, isCustomFavicon, normalizeStoredFavicon } from '../custom-favicon'
 
 export type BackupRequest =
   | { action: 'export'; passphrase: string; state: SheetState }
@@ -62,6 +63,8 @@ function isAccount(value: unknown): value is Account {
   const account = value as Partial<Account>
   return typeof account.id === 'string' && account.id.length > 0 &&
     typeof account.service === 'string' && Boolean(account.service.trim()) && typeof account.identifier === 'string' &&
+    (account.website === undefined || (typeof account.website === 'string' && customFaviconHost(account.website) === account.website)) &&
+    (account.favicon === undefined || (Boolean(account.website) && isCustomFavicon(account.favicon))) &&
     Array.isArray(account.codes) && account.codes.length > 0 &&
     account.codes.every(code => typeof code === 'string' && Boolean(code.trim()))
 }
@@ -72,6 +75,7 @@ function isSheet(value: unknown): value is SheetState {
   if (!Array.isArray(accounts) || !accounts.every(isAccount) || !draft) return false
   const ids = new Set(accounts.map(account => account.id))
   return ids.size === accounts.length && typeof draft.service === 'string' &&
+    (draft.website === undefined || typeof draft.website === 'string') &&
     typeof draft.identifier === 'string' && typeof draft.text === 'string' &&
     (draft.editingId === null || (typeof draft.editingId === 'string' && ids.has(draft.editingId)))
 }
@@ -91,7 +95,16 @@ async function readPayload(compressed: ArrayBuffer) {
     }
     parts.push(decoder.decode())
     const state: unknown = JSON.parse(parts.join(''))
-    if (isSheet(state)) return state
+    if (!isSheet(state)) throw new BackupFailure('backupInvalid')
+    const normalized = new Map<string, string>()
+    for (const account of state.accounts) {
+      if (!account.favicon) continue
+      const icon = normalized.get(account.favicon) ?? await normalizeStoredFavicon(account.favicon)
+      if (!icon) throw new BackupFailure('backupInvalid')
+      normalized.set(account.favicon, icon)
+      account.favicon = icon
+    }
+    return state
   } catch (error) {
     if (error instanceof BackupFailure) throw error
   }

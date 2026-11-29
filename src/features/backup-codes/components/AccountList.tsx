@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { ConfirmButton } from '../../../components/ui/ConfirmButton'
 import { countPill, iconButton, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
 import type { Account } from '../types'
-import { serviceFavicon } from '../services'
+import { accountFavicon } from '../services'
 import { AccountName } from './AccountName'
 import { ServiceIcon } from './ServiceIcon'
 
@@ -34,7 +34,7 @@ export function AccountList({ accounts, editingId, hasDraft, edit, remove }: Pro
       const name = [account.service, account.identifier].filter(Boolean).join(' · ')
       const editLabel = t('edit', {name})
       return <li key={account.id} className="flex items-center gap-1 rounded-md bg-ink/[0.075] py-1 ps-2.5 pe-1.5">
-        <span className="me-1 shrink-0"><ServiceIcon src={serviceFavicon(account.service)} /></span>
+        <span className="me-1 shrink-0"><ServiceIcon src={accountFavicon(account)} /></span>
         <AccountName service={account.service} identifier={account.identifier} name={name} />
         <span className="mx-1 shrink-0 font-mono text-[11px]/normal whitespace-nowrap text-muted">{t('codeCount', {count: account.codes.length})}</span>
         {hasDraft && editingId !== account.id

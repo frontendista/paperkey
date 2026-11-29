@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { tv } from 'tailwind-variants/lite'
 import { button, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
 import { extractCodes } from '../import/text'
-import { serviceFavicon, serviceSuggestions } from '../services'
+import { serviceSuggestions, type draftFavicon } from '../services'
 import type { Draft } from '../types'
 import { ServiceIcon } from './ServiceIcon'
 
@@ -41,6 +41,7 @@ const errorMessage = cn(fieldMessage, 'text-error')
 
 interface Props {
   draft: Draft
+  icon: ReturnType<typeof draftFavicon>
   change: (patch: Partial<Draft>) => void
   append: (text: string) => void
   save: (codes: string[]) => void
@@ -49,7 +50,7 @@ interface Props {
   describeError: (error: unknown) => string
 }
 
-export function AccountEditor({ draft, change, append, save, cancel, readFile, describeError }: Props) {
+export function AccountEditor({ draft, icon, change, append, save, cancel, readFile, describeError }: Props) {
   const { t, i18n } = useTranslation()
   const services = serviceSuggestions(i18n.resolvedLanguage)
   const [tab, setTab] = useState('paste')
@@ -59,6 +60,7 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
   const [fileError, setFileError] = useState<{error: unknown} | 'unsupported' | null>(null)
   const readId = useRef(0)
   const serviceInput = useRef<HTMLInputElement>(null)
+  const websiteInput = useRef<HTMLInputElement>(null)
   const codesInput = useRef<HTMLTextAreaElement>(null)
   const focusCodes = useRef(false)
   useEffect(() => () => { readId.current++ }, [])
@@ -70,6 +72,11 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
   }, [tab])
   const codes = draft.text.split(/\r\n|[\n\r]/).filter(line => line.trim())
   const noService = attempted && !draft.service.trim()
+  const invalidWebsite = icon.showWebsite && Boolean(draft.website?.trim()) && !icon.website
+  const websiteError = attempted && invalidWebsite
+  const lookupHint = icon.website && !icon.src
+    ? <p id="service-icon-hint" className={cn(fieldMessage, 'text-muted')}>{t('faviconLookup')}</p>
+    : null
   const noCodes = attempted && codes.length === 0
 
   function reviewCodes() {
@@ -108,6 +115,7 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
       if (busy) return
       setAttempted(true)
       if (!draft.service.trim()) { serviceInput.current?.focus(); return }
+      if (invalidWebsite) { websiteInput.current?.focus(); return }
       if (!codes.length) {
         reviewCodes()
         return
@@ -117,15 +125,16 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
       <div className="mb-5.25 grid gap-4.25">
         <Field invalid={noService} name="service" data-agent-secret>
           <FieldLabel className={label}>{t('service')}</FieldLabel>
-          <Autocomplete name="service" required value={draft.service} onValueChange={service => change({ service })}
+          <Autocomplete name="service" required value={draft.service}
+            onValueChange={service => change(service.trim() ? { service } : { service, website: undefined })}
             announcement={event => event.type === 'results' ? t('serviceMatches', { count: event.count }) : null}>
             <div className="relative mt-1.5">
               <span className="pointer-events-none absolute inset-y-0 start-3 flex items-center">
-                <ServiceIcon src={serviceFavicon(draft.service)} />
+                <ServiceIcon src={icon.src} />
               </span>
               <AutocompleteInput className={cn(control({ kind: 'input' }), 'ps-10 pe-10')} ref={serviceInput}
                 data-agent-secret autoComplete="off" spellCheck={false} placeholder={t('serviceExample')}
-                aria-invalid={noService} aria-describedby={noService ? 'service-error' : undefined} />
+                aria-invalid={noService} aria-describedby={noService ? 'service-error' : lookupHint && !icon.showWebsite ? 'service-icon-hint' : undefined} />
               <AutocompleteTrigger aria-label={t('showServices')}
                 className="absolute inset-y-px end-px grid w-9 place-items-center rounded-e-md text-muted pointer-fine:enabled:hover:bg-ink/5">
                 <ChevronDown size={15} aria-hidden="true" />
@@ -142,6 +151,7 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
             </AutocompleteContent>
           </Autocomplete>
           {noService && <p id="service-error" className={errorMessage} role="alert">{t('serviceRequired')}</p>}
+          {!icon.showWebsite && lookupHint}
         </Field>
         <Field name="identifier" data-agent-secret>
           <div className="flex items-center gap-2">
@@ -150,6 +160,17 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
           <Input className={cn(control({ kind: 'input' }), 'mt-1.5')} value={draft.identifier} placeholder={t('identifierExample')} spellCheck={false}
             autoCapitalize="none" onValueChange={identifier => change({identifier})} />
         </Field>
+        {icon.showWebsite && <Field name="website" invalid={websiteError} data-agent-secret>
+          <div className="flex items-center gap-2">
+            <FieldLabel className={label}>{t('website')}</FieldLabel><span className="text-xs/normal text-muted">{t('optional')}</span>
+          </div>
+          <Input ref={websiteInput} className={cn(control({ kind: 'input' }), 'mt-1.5')} value={draft.website ?? ''}
+            placeholder="example.com" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false}
+            aria-invalid={websiteError} aria-describedby={websiteError ? 'website-error' : lookupHint ? 'service-icon-hint' : undefined}
+            onValueChange={website => change({ website })} />
+          {websiteError && <p id="website-error" className={errorMessage} role="alert">{t('websiteInvalid')}</p>}
+          {lookupHint}
+        </Field>}
       </div>
       <Tabs value={tab} onValueChange={value => {
         if (!value) return

@@ -15,13 +15,16 @@ import { BackupMenu } from '../features/backup-codes/components/BackupMenu'
 import { LeaveSheetGuard } from '../features/backup-codes/components/LeaveSheetGuard'
 import { PrintActions } from '../features/backup-codes/components/PrintActions'
 import { SheetPanel } from '../features/backup-codes/components/SheetPanel'
+import { customFaviconHost } from '../features/backup-codes/custom-favicon'
 import { readCodeFile, getImportError } from '../features/backup-codes/import'
 import { useSheetSession } from '../features/backup-codes/session'
 import { downloadSheet, paginateSheet, PrintDocument, SheetPreview } from '../features/backup-codes/output'
 import { fontString } from '../features/backup-codes/output/paper'
+import { draftFavicon } from '../features/backup-codes/services'
 import type { Account, Draft, SheetState } from '../features/backup-codes/types'
+import { useFaviconRequests } from '../features/backup-codes/use-favicon-requests'
 
-const blank: Draft = { service: '', identifier: '', text: '', editingId: null }
+const blank: Draft = { service: '', identifier: '', text: '', editingId: null, website: undefined }
 const noticeStyle = 'border-b border-line px-panel-x py-2 text-sm text-warning'
 const viewOption = 'flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-[5px] text-sm text-muted aria-checked:bg-selected aria-checked:text-ink aria-checked:shadow-[0_1px_3px_#00000020] max-compact:gap-1 max-compact:text-[13px]'
 
@@ -30,6 +33,8 @@ export default function App() {
   const language = i18n.resolvedLanguage === 'cs' ? 'cs' : 'en'
   const { state, sheetRevision, generation, setState, clearSession, ready, storageAvailable, saving } = useSheetSession()
   const { accounts, draft } = state
+  const icon = draftFavicon(draft, accounts)
+  const faviconRequests = useFaviconRequests(accounts, setState)
   const [editorKey, setEditorKey] = useState(0)
   const [view, setView] = useState('editor')
   const focusEditor = useRef(false)
@@ -51,7 +56,7 @@ export default function App() {
   }, [hasAccounts, fontsReady])
   const pages = useMemo(() => paginateSheet(accounts, language), [accounts, language, fontsReady])
   const pageIndex = Math.min(requestedPage, Math.max(0, pages.length - 1))
-  const hasDraft = Boolean(draft.service || draft.identifier || draft.text || draft.editingId)
+  const hasDraft = Boolean(draft.service || draft.identifier || draft.text || draft.editingId || draft.website)
   const codeCount = accounts.reduce((sum, account) => sum + account.codes.length, 0)
   const hasContent = hasAccounts || hasDraft
 
@@ -78,6 +83,8 @@ export default function App() {
     const account: Account = {
       id: draft.editingId ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join(''),
       service: draft.service.trim(), identifier: draft.identifier.trim(), codes,
+      ...(icon.website && { website: icon.website }),
+      ...(icon.cached && { favicon: icon.cached }),
     }
     setState(current => ({
       accounts: current.draft.editingId ? current.accounts.map(item => item.id === account.id ? account : item) : [...current.accounts, account],
@@ -85,10 +92,14 @@ export default function App() {
     }))
     setNotice(draft.editingId ? 'updated' : 'added')
     resetEditor(true)
+    if (icon.website && !icon.src) void faviconRequests.load(icon.website)
   }
   function edit(account: Account) {
     setView('editor')
-    change({ service: account.service, identifier: account.identifier, text: account.codes.join('\n'), editingId: account.id })
+    change({
+      service: account.service, identifier: account.identifier, text: account.codes.join('\n'), editingId: account.id,
+      website: customFaviconHost(account.service) ? undefined : account.website,
+    })
     resetEditor(true)
   }
   function remove(id: string) {
@@ -100,6 +111,7 @@ export default function App() {
     setNotice('removed')
   }
   function clear() {
+    faviconRequests.cancelAll()
     clearSession()
     resetEditor()
     setNotice('cleared')
@@ -108,6 +120,7 @@ export default function App() {
     setView('editor')
   }
   function restore(restored: SheetState) {
+    faviconRequests.cancelAll()
     setState(restored)
     resetEditor()
     setPage(0)
@@ -149,7 +162,7 @@ export default function App() {
         </SegmentedControl>
         <div className="group/workspace grid min-h-0 flex-1 grid-cols-1 grid-rows-1 workspace:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,.9fr)] workspace:[&>*+*]:border-s workspace:[&>*+*]:border-line" data-view={view}>
           <fieldset disabled={!ready} className="hidden min-h-0 min-w-0 grid-rows-1 group-data-[view=editor]/workspace:grid workspace:grid">
-            <AccountEditor key={editorKey + ':' + (draft.editingId || '')} draft={draft} change={change} save={save}
+            <AccountEditor key={editorKey + ':' + (draft.editingId || '')} draft={draft} icon={icon} change={change} save={save}
               cancel={() => { change(blank); resetEditor() }}
               append={text => setState(current => ({...current, draft: {...current.draft, text: [current.draft.text, text].filter(Boolean).join('\n')}}))}
               readFile={readCodeFile} describeError={error => getImportError(error, language)} />

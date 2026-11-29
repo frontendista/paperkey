@@ -3,6 +3,8 @@ export interface Account {
   service: string
   identifier: string
   codes: string[]
+  website?: string
+  favicon?: string
 }
 
 export interface Draft {
@@ -10,6 +12,7 @@ export interface Draft {
   identifier: string
   text: string
   editingId: string | null
+  website?: string
 }
 
 export interface SheetState {

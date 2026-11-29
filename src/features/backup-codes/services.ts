@@ -2,6 +2,8 @@ import globalCatalog from './catalog/global.json'
 import czechCatalog from './catalog/cs.json'
 import britishCatalog from './catalog/en.json'
 import icons from './catalog/favicons.json'
+import { customFaviconHost, isCustomFavicon } from './custom-favicon'
+import type { Account, Draft } from './types'
 
 interface ServiceEntry {
   name: string
@@ -41,6 +43,24 @@ for (const service of services) {
 }
 for (const service of services) iconByName.set(service.value.toLowerCase(), service.favicon)
 
-export function serviceFavicon(name: string) {
-  return iconByName.get(name.trim().toLowerCase())
+function websiteIcon(host?: string) {
+  return host ? iconByName.get(host) ?? iconByName.get(host.replace(/^www\./, '')) : undefined
+}
+
+export function accountFavicon(account: Account) {
+  const local = iconByName.get(account.service.trim().toLowerCase()) ?? websiteIcon(account.website ?? customFaviconHost(account.service))
+  return local ?? (isCustomFavicon(account.favicon) ? account.favicon : undefined)
+}
+
+export function draftFavicon(draft: Draft, accounts: Account[]) {
+  const name = draft.service.trim().toLowerCase()
+  const host = customFaviconHost(name)
+  const catalog = iconByName.get(name) ?? websiteIcon(host)
+  const showWebsite = Boolean(name && !host && !catalog)
+  const website = catalog ? undefined : host ?? (showWebsite ? customFaviconHost(draft.website ?? '') : undefined)
+  const local = catalog ?? websiteIcon(website)
+  const cached = website && !local
+    ? accounts.find(account => account.website === website && isCustomFavicon(account.favicon))?.favicon
+    : undefined
+  return { website, showWebsite, cached, src: local ?? cached }
 }
