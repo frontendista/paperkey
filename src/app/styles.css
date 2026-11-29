@@ -6,10 +6,11 @@
 @theme {
   --font-sans: "Geist Variable", Arial, sans-serif;
   --font-mono: "Fira Code Variable", monospace;
-  --color-ink: #20251f;
-  --color-muted: #61685f;
-  --color-line: #dce0d8;
-  --color-accent: #d5f18e;
+  --color-ink: #201d20;
+  --color-muted: #686268;
+  --color-line: #e1dde1;
+  --color-accent: lab(60.3028% 101.006 -38.9859);
+  --color-accent-strong: #a90084;
   --spacing-panel-x: clamp(12px, 1.3vw, 21px);
   --breakpoint-compact: 23.5rem;
   --breakpoint-toolbar: 52.0625rem;
@@ -21,7 +22,7 @@
 
 @layer base {
   body {
-    @apply min-w-[280px] bg-[#fbfcfa] font-sans text-[#20231f] print:bg-white;
+    @apply min-w-[280px] bg-[#fcfbfc] font-sans text-ink print:bg-white;
   }
 
   button {
@@ -32,7 +33,7 @@
   }
 
   :where(button, input, textarea, [tabindex]):focus-visible {
-    @apply outline-2 outline-offset-[3px] outline-[#58782b];
+    @apply outline-2 outline-offset-[3px] outline-accent-strong;
   }
 
   svg {

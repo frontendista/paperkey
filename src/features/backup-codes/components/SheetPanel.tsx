@@ -12,7 +12,7 @@ function PaperTemplate() {
     <div className="absolute top-[5px] -right-0.5 -bottom-px left-[3px] -z-1 rotate-5 border border-[#c9cfc2] bg-[#fafbf8] shadow-[2px_4px_10px_#313e1f0a]" />
     <div className="flex min-h-full w-full -rotate-3 flex-col border border-[#c5ccbd] bg-white px-[21px] pt-5 pb-[13px] shadow-[0_6px_13px_#2d381a15]">
       <div className="flex items-center justify-between">
-        <span className="grid size-[29px] place-items-center rounded-[5px] border border-[#cbdab3] bg-[#e2f0c9] text-[#2a3820]">
+        <span className="grid size-[29px] place-items-center rounded-[5px] border border-accent/25 bg-accent/10 text-accent-strong">
           <KeyRound size={20} />
         </span>
         <span className="font-mono text-[8px] leading-[normal] tracking-[.06em] text-[#65705c] uppercase">{t('template')}</span>
@@ -66,13 +66,13 @@ export function SheetPanel({ children, accountCount, codeCount, pageCount, pageI
     <div
       className={cn(scrollArea,
         'flex flex-1 flex-col items-center justify-center-safe gap-[23px] px-[18px] py-6 [container-type:size] *:flex-none',
-        'bg-[#f0f3ec] bg-[radial-gradient(#bec7b4_0.75px,transparent_.85px)] bg-size-[8px_8px]',
+        'bg-zinc-100 bg-[radial-gradient(#c8c4c8_0.75px,transparent_.85px)] bg-size-[8px_8px]',
       )}
       role="group" aria-labelledby="sheet-title" tabIndex={0}
     >
       {children
         ? <div className="w-[min(100%,max(240px,calc((100cqh_-_2px)*210/297)))] border border-[#c9d0c0] bg-white shadow-[0_2px_8px_#19230f20]">{children}</div>
-        : <><PaperTemplate /><p className="bg-[#f0f3ec] px-1.5 text-[13px] font-[450] text-[#515f46]">{t('previewEmpty')}</p></>}
+        : <><PaperTemplate /><p className="bg-zinc-100 px-1.5 text-[13px] font-[450] text-muted">{t('previewEmpty')}</p></>}
     </div>
     <footer className="flex min-h-10 flex-none items-center justify-between gap-2 border-t border-line px-3.5 py-[9px] font-mono text-[11px] leading-[1.5] text-[#57614f]">
       <div className="inline-flex items-center gap-1.5">

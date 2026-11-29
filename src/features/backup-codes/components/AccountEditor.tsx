@@ -163,7 +163,7 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
             onReject={() => { readId.current++; setBusy(false); setFileError('unsupported') }}>
             <FileInputDropzone className={cn(
               'grid justify-items-center gap-1.25 rounded-[7px] border border-dashed border-[#a9b4a1] bg-[#f8faf6] p-4.25 text-center',
-              'data-dragging:border-[#58782b] data-dragging:bg-[#edf6df]',
+              'data-dragging:border-accent-strong data-dragging:bg-accent/10',
             )}>
               <Upload size={22} />
               <strong className="text-sm/normal font-[550]">{t(busy ? 'reading' : 'dropTitle')}</strong>
