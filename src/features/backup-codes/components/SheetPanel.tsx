@@ -34,12 +34,13 @@ interface Props {
   children?: ReactNode
   accountCount: number
   codeCount: number
+  valueCount: number
   pageCount: number
   pageIndex: number
   setPage: (index: number) => void
 }
 
-export function SheetPanel({ children, accountCount, codeCount, pageCount, pageIndex, setPage }: Props) {
+export function SheetPanel({ children, accountCount, codeCount, valueCount, pageCount, pageIndex, setPage }: Props) {
   const { t } = useTranslation()
   return <section className={cn(panel, 'hidden workspace:flex group-data-[view=preview]/workspace:flex')} aria-labelledby="sheet-title">
     <header className={panelHeading}>
@@ -69,8 +70,10 @@ export function SheetPanel({ children, accountCount, codeCount, pageCount, pageI
         : <PaperTemplate />}
     </div>
     <footer className="flex min-h-10 flex-none items-center justify-between gap-2 border-t border-line px-3.5 py-[9px] font-mono text-[11px] leading-[1.5] text-muted">
-      <div className="inline-flex items-center gap-1.5">
-        <span>{t('accountCount', { count: accountCount })}</span><span className="text-muted">·</span><span>{t('codeCount', { count: codeCount })}</span>
+      <div className="inline-flex flex-wrap items-center gap-x-1.5">
+        <span>{t('accountCount', { count: accountCount })}</span>
+        {(codeCount > 0 || !valueCount) && <><span>·</span><span>{t('codeCount', { count: codeCount })}</span></>}
+        {valueCount > 0 && <><span>·</span><span>{t('valueCount', { count: valueCount })}</span></>}
       </div>
       {pageCount > 0 && <div className="inline-flex items-center gap-1.5">
         {pageCount > 1 && <Button aria-label={t('previous')} disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)} className={iconButton}><ChevronLeft size={15} /></Button>}

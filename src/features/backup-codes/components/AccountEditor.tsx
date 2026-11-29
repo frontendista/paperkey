@@ -1,12 +1,13 @@
 'use client'
 
 import { Check, ChevronDown, IdCard, Plus } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { matchesShortcut } from '@ui-sdk/core/shortcuts'
 import { AutocompleteInput, AutocompleteTrigger } from '@ui-sdk/react/autocomplete'
 import { Button } from '@ui-sdk/react/button'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
+import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
 import { useShortcutHint } from '@ui-sdk/react/shortcuts'
 import { Textarea } from '@ui-sdk/react/textarea'
 import { FileInput, FileInputTrigger } from '@ui-sdk/react/file-input'
@@ -17,12 +18,13 @@ import { button, panel, panelHeading, panelTitle, scrollArea } from '../../../co
 import { CodeImportError, codeFileAccept, getImportError } from '../import'
 import { extractCodes } from '../import/text'
 import type { draftFavicon } from '../services'
-import type { Draft } from '../types'
+import { isSingleLine, type Draft, type EntryContent } from '../types'
 import { CodeFileDropzone } from './CodeFileDropzone'
 import { ServiceIcon } from './ServiceIcon'
 import { ServiceSuggestions } from './ServiceSuggestions'
 
 const label = 'block text-sm/5 font-[550]'
+const formatOption = 'min-h-8 flex-1 rounded-[5px] px-2 text-sm text-muted data-checked:bg-selected data-checked:font-medium data-checked:text-ink data-checked:shadow-sm'
 const control = tv({
   base: 'block w-full rounded-md border border-control-line bg-surface px-3 py-2.25 text-ink placeholder:text-placeholder placeholder:opacity-100 aria-invalid:border-error',
   variants: {
@@ -34,6 +36,12 @@ const control = tv({
 })
 const fieldMessage = 'mt-1.75 text-xs/normal'
 const submitShortcut = 'mod+enter'
+
+function submitOnShortcut(event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) {
+  if (event.defaultPrevented || event.nativeEvent.isComposing || !matchesShortcut(event.nativeEvent, submitShortcut)) return
+  event.preventDefault()
+  if (!event.repeat) event.currentTarget.form?.requestSubmit()
+}
 
 function FieldHeading({ children, id, message, invalid, hint }: {
   children: ReactNode
@@ -57,7 +65,7 @@ interface Props {
   icon: ReturnType<typeof draftFavicon>
   change: (patch: Partial<Draft>) => void
   append: (text: string) => void
-  save: (codes: string[]) => void
+  save: (content: EntryContent) => void
   cancel: () => void
   readFile: (file: File) => Promise<string>
 }
@@ -66,6 +74,7 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
   const { t, i18n } = useTranslation()
   const shortcutHint = useShortcutHint(submitShortcut)
   const [attempted, setAttempted] = useState(false)
+  const [multilinePaste, setMultilinePaste] = useState(false)
   const [busy, setBusy] = useState(false)
   const [imported, setImported] = useState(false)
   const [fileError, setFileError] = useState<{error: unknown} | null>(null)
@@ -73,8 +82,12 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
   const serviceInput = useRef<HTMLInputElement>(null)
   const websiteInput = useRef<HTMLInputElement>(null)
   const codesInput = useRef<HTMLTextAreaElement>(null)
+  const valueInput = useRef<HTMLInputElement>(null)
   useEffect(() => () => { readId.current++ }, [])
   const codes = draft.text.split(/\r\n|[\n\r]/).filter(line => line.trim())
+  const single = draft.format === 'single'
+  const value = draft.value ?? ''
+  const invalidValue = multilinePaste || (attempted && !value.trim())
   const noService = attempted && !draft.service.trim()
   const invalidWebsite = icon.showWebsite && Boolean(draft.website?.trim()) && !icon.website
   const websiteError = attempted && invalidWebsite
@@ -120,11 +133,14 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
       setAttempted(true)
       if (!draft.service.trim()) { serviceInput.current?.focus(); return }
       if (invalidWebsite) { websiteInput.current?.focus(); return }
-      if (!codes.length) {
-        codesInput.current?.focus()
-        return
+      if (single) {
+        if (!value.trim()) { valueInput.current?.focus(); return }
+        const label = draft.label?.trim()
+        save({ format: 'single', value, ...(label && { label }) })
+      } else {
+        if (!codes.length) { codesInput.current?.focus(); return }
+        save({ codes })
       }
-      save(codes)
     }}>
       <div className="mb-5.25 grid gap-4.25">
         <Field invalid={noService} name="service" data-agent-secret>
@@ -166,7 +182,47 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
           {lookupHint}
         </Field>}
       </div>
-      <FileInput className="flex grow flex-col" aria-label={t('browse')} data-agent-secret
+      <SegmentedControl className="mb-3 flex shrink-0 gap-1 rounded-md border border-control-line bg-subtle p-0.5"
+        aria-label={t('entryFormat')} value={draft.format ?? 'codes'} disabled={busy}
+        onValueChange={format => {
+          if (format === 'codes' || format === 'single') {
+            change({ format })
+            setAttempted(false)
+            setMultilinePaste(false)
+          }
+        }}>
+        <SegmentedControlItem className={formatOption} value="codes">{t('backupCodes')}</SegmentedControlItem>
+        <SegmentedControlItem className={formatOption} value="single">{t('singleValue')}</SegmentedControlItem>
+      </SegmentedControl>
+      {single ? <div className="grid content-start gap-4">
+        <Field name="value-label" data-agent-secret>
+          <FieldHeading id="value-label-hint" hint={t('optional')}>
+            <FieldLabel className={label}>{t('valueLabel')}</FieldLabel>
+          </FieldHeading>
+          <Input className={cn(control({ kind: 'input' }), 'mt-1.5')} value={draft.label ?? ''}
+            aria-describedby="value-label-hint" onValueChange={(label, details) => {
+              if (isSingleLine(label)) change({ label })
+              else details.cancel()
+            }} />
+        </Field>
+        <Field name="single-value" invalid={invalidValue} data-agent-secret>
+          <FieldHeading id="value-error" message={t(multilinePaste ? 'oneLineRequired' : 'valueRequired')} invalid={invalidValue}>
+            <FieldLabel className={label}>{t('value')}</FieldLabel>
+          </FieldHeading>
+          <Input ref={valueInput} className={cn(control({ kind: 'input' }), 'mt-1.5 font-mono [font-variant-ligatures:none]')}
+            required value={value} spellCheck={false} autoCapitalize="none" autoCorrect="off" autoComplete="off"
+            aria-invalid={invalidValue} aria-describedby={invalidValue ? 'value-error' : undefined}
+            onKeyDown={submitOnShortcut} onPaste={event => {
+              if (isSingleLine(event.clipboardData.getData('text/plain'))) return
+              event.preventDefault()
+              setMultilinePaste(true)
+            }} onValueChange={(value, details) => {
+              if (!isSingleLine(value)) { details.cancel(); return }
+              setMultilinePaste(false)
+              change({ value })
+            }} />
+        </Field>
+      </div> : <FileInput className="flex grow flex-col" aria-label={t('browse')} data-agent-secret
         multiple value={[]} accept={codeFileAccept} disabled={busy}
         announcement={() => null} onValueChange={(files, details) => {
           if (!details.rejected.length) void importFiles(files)
@@ -178,11 +234,7 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
           <Textarea id="recovery-codes" ref={codesInput} name="recovery-codes" data-agent-secret value={draft.text} required aria-labelledby="codes-label"
             aria-describedby={noCodes ? 'codes-error' : 'codes-hint'} aria-invalid={noCodes} spellCheck={false} autoCorrect="off"
             autoCapitalize="none" autoComplete="off" className={control({ kind: 'codes' })} rows={4} placeholder={t('codesPlaceholder')}
-            onKeyDown={event => {
-              if (event.defaultPrevented || event.nativeEvent.isComposing || !matchesShortcut(event.nativeEvent, submitShortcut)) return
-              event.preventDefault()
-              if (!event.repeat) event.currentTarget.form?.requestSubmit()
-            }}
+            onKeyDown={submitOnShortcut}
             onPaste={event => {
               const input = event.currentTarget
               if (input.selectionStart !== 0 || input.selectionEnd !== input.value.length) return
@@ -206,7 +258,7 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
             className={fileError ? 'text-error' : undefined}>{feedback}</span>{' '}</>}
           {!busy && <Trans i18nKey={feedback ? 'chooseAnotherFile' : 'codeHint'} components={{ pick: picker }} />}
         </p>
-      </FileInput>
+      </FileInput>}
       <div className="mt-4.5 flex items-center gap-2.25">
         <Button type="submit" disabled={busy} aria-keyshortcuts={shortcutHint.ariaKeyshortcuts}
           className={button({ tone: 'dark', class: 'flex-1 flex-wrap' })}>

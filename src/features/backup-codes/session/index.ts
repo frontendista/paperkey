@@ -10,11 +10,14 @@ function emptySheet(): SheetState {
 }
 
 function sameAccountContent(account: Account, other: Account) {
-  return account === other || (
-    account.id === other.id && account.service === other.service && account.identifier === other.identifier &&
-    account.website === other.website && account.codes.length === other.codes.length &&
-    account.codes.every((code, i) => code === other.codes[i])
-  )
+  if (account === other) return true
+  if (account.id !== other.id || account.service !== other.service || account.identifier !== other.identifier ||
+    account.website !== other.website) return false
+  if (account.format === 'single' || other.format === 'single') {
+    return account.format === 'single' && other.format === 'single' &&
+      account.value === other.value && account.label === other.label
+  }
+  return account.codes.length === other.codes.length && account.codes.every((code, i) => code === other.codes[i])
 }
 
 // Keep a draft or account together. Mixing fields from concurrent edits could

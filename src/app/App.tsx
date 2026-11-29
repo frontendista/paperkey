@@ -20,7 +20,7 @@ import { useSheetSession } from '../features/backup-codes/session'
 import { addSheetFooters, downloadSheet, paginateAccounts, PrintDocument, SheetPreview } from '../features/backup-codes/output'
 import { fontString } from '../features/backup-codes/output/paper'
 import { draftFavicon } from '../features/backup-codes/services'
-import type { Account, Draft, SheetState } from '../features/backup-codes/types'
+import type { Account, Draft, EntryContent, SheetState } from '../features/backup-codes/types'
 import { useFaviconRequests } from '../features/backup-codes/use-favicon-requests'
 
 const blank: Draft = { service: '', identifier: '', text: '', editingId: null, website: undefined }
@@ -59,13 +59,14 @@ export default function App() {
     const timer = window.setTimeout(() => setGeneratedAt(new Date()), untilNextMinute)
     return () => window.clearTimeout(timer)
   }, [generatedAt])
+  const valueCount = accounts.filter(account => account.format === 'single').length
   const pageBodies = useMemo(() => paginateAccounts(accounts, language), [accounts, language, fontsReady])
-  const pages = useMemo(() => addSheetFooters(pageBodies, language, generatedAt), [pageBodies, language, generatedAt])
+  const pages = useMemo(() => addSheetFooters(pageBodies, language, generatedAt, valueCount > 0), [pageBodies, language, generatedAt, valueCount])
   const pageIndex = Math.min(requestedPage, Math.max(0, pages.length - 1))
-  const hasDraft = Boolean(draft.service || draft.identifier || draft.text || draft.editingId || draft.website)
-  const codeCount = accounts.reduce((sum, account) => sum + account.codes.length, 0)
+  const hasDraft = Boolean(draft.service || draft.identifier || draft.text || draft.value || draft.label || draft.editingId || draft.website)
+  const codeCount = accounts.reduce((sum, account) => sum + (account.format === 'single' ? 0 : account.codes.length), 0)
   const hasContent = hasAccounts || hasDraft
-  const warnBeforeLeaving = codeCount > 0 && downloadedRevision !== sheetRevision
+  const warnBeforeLeaving = hasAccounts && downloadedRevision !== sheetRevision
   useLayoutEffect(() => {
     if (!warnBeforeLeaving) return
     function beforeUnload(event: BeforeUnloadEvent) {
@@ -95,10 +96,15 @@ export default function App() {
     focusEditor.current = focus
     setEditorKey(value => value + 1)
   }
-  function save(codes: string[]) {
+  function replaceDraft(draft: Draft, focus = false) {
+    setState(current => ({ ...current, draft }))
+    setNotice(null)
+    resetEditor(focus)
+  }
+  function save(content: EntryContent) {
     const account: Account = {
       id: draft.editingId ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join(''),
-      service: draft.service.trim(), identifier: draft.identifier.trim(), codes,
+      service: draft.service.trim(), identifier: draft.identifier.trim(), ...content,
       ...(icon.website && { website: icon.website }),
       ...(icon.cached && { favicon: icon.cached }),
     }
@@ -112,11 +118,13 @@ export default function App() {
   }
   function edit(account: Account) {
     setView('editor')
-    change({
-      service: account.service, identifier: account.identifier, text: account.codes.join('\n'), editingId: account.id,
+    replaceDraft({
+      service: account.service, identifier: account.identifier, editingId: account.id,
+      ...(account.format === 'single'
+        ? { format: account.format, value: account.value, label: account.label, text: '' }
+        : { text: account.codes.join('\n') }),
       website: customFaviconHost(account.service) ? undefined : account.website,
-    })
-    resetEditor(true)
+    }, true)
   }
   function remove(id: string) {
     setState(current => ({
@@ -189,11 +197,11 @@ export default function App() {
         <div className="group/workspace grid min-h-0 flex-1 grid-cols-1 grid-rows-1 workspace:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,.9fr)] workspace:[&>*+*]:border-s workspace:[&>*+*]:border-line" data-view={view}>
           <fieldset disabled={!ready} className="hidden min-h-0 min-w-0 grid-rows-1 group-data-[view=editor]/workspace:grid workspace:grid">
             <AccountEditor key={editorKey + ':' + (draft.editingId || '')} draft={draft} icon={icon} change={change} save={save}
-              cancel={() => { change(blank); resetEditor() }}
+              cancel={() => replaceDraft(blank)}
               append={text => setState(current => ({...current, draft: {...current.draft, text: [current.draft.text, text].filter(Boolean).join('\n')}}))}
               readFile={readCodeFile} />
           </fieldset>
-          <SheetPanel accountCount={accounts.length} codeCount={codeCount} pageCount={pages.length} pageIndex={pageIndex} setPage={setPage}>
+          <SheetPanel accountCount={accounts.length} codeCount={codeCount} valueCount={valueCount} pageCount={pages.length} pageIndex={pageIndex} setPage={setPage}>
             {pages[pageIndex] && <SheetPreview page={pages[pageIndex]} />}
           </SheetPanel>
           <AccountList accounts={accounts} editingId={draft.editingId} hasDraft={hasDraft} edit={edit} remove={remove} reorder={reorder} />

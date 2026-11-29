@@ -5,8 +5,8 @@ Paperkey makes a printable recovery sheet for multiple accounts. It runs in the 
 ## Make a sheet
 
 1. Type a service name or domain to search the built-in suggestions, or open the list with the arrow beside **Service name**. Choose a suggestion or enter your own name. Add an account identifier, such as an email address, to distinguish accounts at the same service.
-2. Enter one code per line. To import codes, drop TXT files or PDFs with selectable text onto the recovery codes field, or select **choose a file**. Review the codes and select **Add account**. From the recovery codes field, you can also press **Ctrl+Enter** (**⌘+Enter** on macOS) to add the account or save an edit. Repeat for each account.
-3. Check the preview. Select **Print** or use the browser print shortcut. To download the PDF, select the arrow beside **Print**, then **Download PDF**. The A4 sheet has a box for each code. Mark it with a pen after use.
+2. Choose **Backup codes** to enter one code per line. To import a list, drop a TXT file or PDF with selectable text onto the recovery codes field, or select **choose a file**. For a key or phrase, choose **Code**. Enter the value on one line and add a label if needed. Review the entry and select **Add account**. From the codes or value field, you can also press **Ctrl+Enter** (**⌘+Enter** on macOS) to add the account or save an edit.
+3. Check the preview. Select **Print** or use the browser print shortcut. To download the PDF, select the arrow beside **Print**, then **Download PDF**. The A4 sheet has a box for each backup code. Mark it with a pen after use. A single value prints as plain text, with its label above it. Long values wrap.
 4. Select the trash button, **Delete sheet**, to remove the draft and accounts from this browser. Keep the printed sheet and any downloaded PDF in a safe place.
 
 The language selector sets the language for the editor and the sheet. It also sets the service suggestions. **English** includes 20 services used in the United Kingdom. **Čeština** includes 20 services used in Czechia, including Seznam.cz. Both lists include the same 180 global services.
@@ -25,7 +25,7 @@ The workspace starts in dark mode. Use the sun or moon button in the header to s
 
 You can check the save status under the information button, **Privacy**. Once the sheet is saved, you can reload the page or close the tab and return to the same address in the same browser profile. The saved data includes unfinished edits. Open tabs at the same address share the same sheet.
 
-If the sheet contains codes, closing or reloading the tab requests the browser's leave confirmation. Choose to stay to continue editing. Once the browser starts a download for the current sheet in this tab, the warning stays off until the saved accounts change. The browser decides whether to show the prompt. Some mobile browsers can close the app without showing it.
+If the sheet contains saved entries, closing or reloading the tab requests the browser's leave confirmation. Choose to stay to continue editing. Once the browser starts a download for the current sheet in this tab, the warning stays off until the saved accounts change. The browser decides whether to show the prompt. Some mobile browsers can close the app without showing it.
 
 The browser encrypts the sheet with AES-256-GCM. It derives the key from a session cookie and a separate random value in local storage. The static host can receive the cookie on requests. Recovery codes, account identifiers, and the separate key value stay in the browser. If storage is unavailable, the app shows a warning. In that mode, keep the tab open until you print or download.
 
@@ -33,7 +33,7 @@ A browser can restore session cookies after a restart. Closing the last window c
 
 ## Encrypted backups
 
-Open the **Backups** menu in the header and select **Export backup**. Enter and confirm a passphrase, then select **Download encrypted backup**. The `.paperkey` file includes the accounts in sheet order, their recovery codes, and the current draft, including unfinished edits. Keep the passphrase. Paperkey needs it to open the file.
+Open the **Backups** menu in the header and select **Export backup**. Enter and confirm a passphrase, then select **Download encrypted backup**. The `.paperkey` file includes the accounts in sheet order, their recovery codes or single values, and the current draft, including unfinished edits. Keep the passphrase. Paperkey needs it to open the file.
 
 To restore a sheet from a backup, open **Backups** and select **Import backup**. Choose the file and enter its passphrase. Select **Replace sheet** to replace all accounts and the draft. Paperkey checks the entire backup before applying it. A failed restore leaves your current sheet intact.
 

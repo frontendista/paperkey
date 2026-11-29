@@ -73,7 +73,7 @@ function paperText() {
 }
 
 export function paginateAccounts(accounts: Account[], language: Language): PaperItem[][] {
-  const groups = accounts.filter(account => account.codes.length > 0)
+  const groups = accounts.filter(account => account.format === 'single' ? account.value.trim() : account.codes.length > 0)
   if (groups.length === 0) return []
 
   const { textItem, measure, wrap, wrapHeading } = paperText()
@@ -92,8 +92,9 @@ export function paginateAccounts(accounts: Account[], language: Language): Paper
     const favicon = accountFavicon(group)
     const headingX = left + (favicon ? faviconSize + 4 : 0)
     const headerLines = wrapHeading(group.service, group.identifier.trim(), headingX)
+    const valueLabel = group.format === 'single' && group.label ? wrap(group.label, 'account', right - left, true) : []
     const maxHeaderLines = Math.floor((bodyBottom - bodyTop - continuationStep - headerGap) / headerStep)
-    const firstBlockHeight = Math.min(headerLines.length, maxHeaderLines) * headerStep + headerGap
+    const firstBlockHeight = Math.min(headerLines.length, maxHeaderLines) * headerStep + headerGap + valueLabel.length * codeStep
     if (y + firstBlockHeight > bodyBottom && items.length > 0) nextPage()
 
     function header(start: number, count: number, continued: boolean) {
@@ -119,6 +120,21 @@ export function paginateAccounts(accounts: Account[], language: Language): Paper
     function continueGroup() {
       nextPage()
       header(0, repeatLines, true)
+    }
+
+    if (group.format === 'single') {
+      for (const line of valueLabel) {
+        if (y > bodyBottom) continueGroup()
+        items.push(textItem('account', line, left, y))
+        y += codeStep
+      }
+      for (const line of wrap(group.value, 'code', right - left, true)) {
+        if (y > bodyBottom) continueGroup()
+        items.push(textItem('code', line, left, y))
+        y += codeStep
+      }
+      y += rowSpace + 8
+      continue
     }
 
     const widths = group.codes.map(code => /[\r\n]/u.test(code) ? Infinity : measure(code, 'code'))
@@ -154,7 +170,7 @@ export function paginateAccounts(accounts: Account[], language: Language): Paper
   return pages
 }
 
-export function addSheetFooters(pages: PaperItem[][], language: Language, generatedAt: Date): SheetPage[] {
+export function addSheetFooters(pages: PaperItem[][], language: Language, generatedAt: Date, hasSingleValues: boolean): SheetPage[] {
   if (!pages.length) return []
   const { textItem, measure } = paperText()
   const labels = wording[language]
@@ -168,6 +184,8 @@ export function addSheetFooters(pages: PaperItem[][], language: Language, genera
       footer,
       textItem('label', pageNumber, right - measure(pageNumber, 'label'), 808),
     ]
-    return { number: index + 1, total: pages.length, language, items }
+    const title = hasSingleValues ? labels.sheetTitle : labels.title
+    const filename = hasSingleValues ? labels.sheetFilename : labels.filename
+    return { number: index + 1, total: pages.length, language, title, filename, items }
   })
 }

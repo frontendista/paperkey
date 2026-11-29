@@ -4,10 +4,12 @@ export type Language = 'en' | 'cs'
 
 export const wording = {
   en: {
+    sheetTitle: 'Recovery sheet', sheetFilename: 'recovery-sheet.pdf',
     title: 'Recovery codes', continued: 'CONTINUED', page: 'Page',
     generated: 'Generated', locale: 'en-GB', filename: 'recovery-codes.pdf',
   },
   cs: {
+    sheetTitle: 'List pro obnovení přístupu', sheetFilename: 'list-pro-obnoveni-pristupu.pdf',
     title: 'Záložní kódy', continued: 'POKRAČOVÁNÍ', page: 'Strana',
     generated: 'Vygenerováno', locale: 'cs-CZ', filename: 'zalozni-kody.pdf',
   },
@@ -60,6 +62,8 @@ export interface FaviconItem {
 }
 export type PaperItem = TextItem | LineItem | Checkbox | FaviconItem
 export interface SheetPage {
+  title: string
+  filename: string
   number: number
   total: number
   language: Language

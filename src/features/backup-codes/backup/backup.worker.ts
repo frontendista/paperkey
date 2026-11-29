@@ -1,4 +1,4 @@
-import type { Account, Draft, SheetState } from '../types'
+import { isSingleLine, type Account, type Draft, type SheetState } from '../types'
 import { customFaviconHost, isCustomFavicon, normalizeStoredFavicon } from '../custom-favicon'
 
 export type BackupRequest =
@@ -60,13 +60,15 @@ async function exportBackup(state: SheetState, passphrase: string) {
 
 function isAccount(value: unknown): value is Account {
   if (!value || typeof value !== 'object') return false
-  const account = value as Partial<Account>
-  return typeof account.id === 'string' && account.id.length > 0 &&
+  const account = value as Record<string, unknown>
+  const validContent = account.format === 'single'
+    ? isSingleLine(account.value) && Boolean(account.value.trim()) && (account.label === undefined || isSingleLine(account.label))
+    : (account.format === undefined || account.format === 'codes') && Array.isArray(account.codes) && account.codes.length > 0 &&
+      account.codes.every(code => typeof code === 'string' && Boolean(code.trim()))
+  return validContent && typeof account.id === 'string' && account.id.length > 0 &&
     typeof account.service === 'string' && Boolean(account.service.trim()) && typeof account.identifier === 'string' &&
     (account.website === undefined || (typeof account.website === 'string' && customFaviconHost(account.website) === account.website)) &&
-    (account.favicon === undefined || (Boolean(account.website) && isCustomFavicon(account.favicon))) &&
-    Array.isArray(account.codes) && account.codes.length > 0 &&
-    account.codes.every(code => typeof code === 'string' && Boolean(code.trim()))
+    (account.favicon === undefined || (Boolean(account.website) && isCustomFavicon(account.favicon)))
 }
 
 function isSheet(value: unknown): value is SheetState {
@@ -76,6 +78,8 @@ function isSheet(value: unknown): value is SheetState {
   const ids = new Set(accounts.map(account => account.id))
   return ids.size === accounts.length && typeof draft.service === 'string' &&
     (draft.website === undefined || typeof draft.website === 'string') &&
+    (draft.format === undefined || draft.format === 'codes' || draft.format === 'single') &&
+    (draft.value === undefined || isSingleLine(draft.value)) && (draft.label === undefined || isSingleLine(draft.label)) &&
     typeof draft.identifier === 'string' && typeof draft.text === 'string' &&
     (draft.editingId === null || (typeof draft.editingId === 'string' && ids.has(draft.editingId)))
 }

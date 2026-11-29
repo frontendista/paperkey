@@ -70,6 +70,35 @@ async function readPdf(bytes: Buffer, printedCode?: string) {
   }
 }
 
+test('prints a labeled single value at full width alongside backup codes in the preview and PDF', async ({ page }) => {
+  await page.goto('/')
+  await addAccount(page, 'GitHub', '', ['0001-0002', '0003-0004'])
+  await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('1Password')
+  await page.getByRole('radio', { name: 'Code', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Label', exact: true }).fill('Secret Key')
+  const value = '0aB-59='.repeat(45)
+  await page.getByRole('textbox', { name: 'Value', exact: true }).fill(value)
+  await page.getByRole('button', { name: 'Add account', exact: true }).click()
+  const sheet = page.getByRole('group', { name: 'Recovery sheet, Page 1 / 1', exact: true })
+  const rows = sheet.locator('text').filter({ hasText: /^[0aB59=-]+$/ })
+  for (const media of ['screen', 'print'] as const) {
+    await page.emulateMedia({ media })
+    await expect(sheet.locator('rect')).toHaveCount(2)
+    expect(await rows.count()).toBeGreaterThan(1)
+    expect((await rows.allTextContents()).join('')).toBe(value)
+    const label = sheet.getByText('Secret Key')
+    expect(Number(await label.getAttribute('y'))).toBeLessThan(Number(await rows.first().getAttribute('y')))
+    for (const row of await rows.all()) {
+      await expect(row).toHaveAttribute('font-size', '12')
+      await expect(row).toHaveAttribute('x', '36')
+    }
+  }
+  await page.emulateMedia({ media: 'screen' })
+  const [pdf] = await readPdf(await downloadPdf(page, 'More print options', 'Download PDF', 'recovery-sheet.pdf'))
+  expect(pdf).toEqual(expect.arrayContaining(['GitHub', '0001-0002', '0003-0004', '1Password', 'Secret Key']))
+  expect(pdf.filter(text => /^[0aB59=-]+$/.test(text)).join('')).toBe(value)
+})
+
 test('opens print options by keyboard, returns focus on Escape and keeps Print primary after a PDF download', async ({ page }) => {
   await page.goto('/')
   await addAccount(page, 'Keyboard test', 'user@example.test', ['TEST-0001'])

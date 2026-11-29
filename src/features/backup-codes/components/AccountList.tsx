@@ -60,7 +60,9 @@ function AccountRow({ account, index, canReorder, keyboardDrag, editingId, hasDr
     </Button>
     <span className="me-1 shrink-0"><ServiceIcon src={accountFavicon(account)} /></span>
     <AccountName service={account.service} identifier={account.identifier} name={name} />
-    <span className="account-row-count pointer-events-none mx-1 shrink-0 font-mono text-[11px]/normal whitespace-nowrap text-muted">{t('codeCount', {count: account.codes.length})}</span>
+    <span className="account-row-count pointer-events-none mx-1 shrink-0 font-mono text-[11px]/normal whitespace-nowrap text-muted">
+      {account.format === 'single' ? t('singleValue') : t('codeCount', { count: account.codes.length })}
+    </span>
     <div className="account-row-actions flex shrink-0 gap-1">
       {hasDraft && editingId !== account.id
         ? <ConfirmButton label={editLabel} icon={<Pencil size={16} aria-hidden="true" />} className={iconButton} title={t('discardTitle')} description={t('discardMessage')} confirm={t('discard')} onConfirm={() => edit(account)} />

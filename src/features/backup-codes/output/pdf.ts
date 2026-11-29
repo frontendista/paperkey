@@ -8,7 +8,7 @@ import {
 import regular from './fonts/LiberationSans-Regular.ttf?url'
 import bold from './fonts/LiberationSans-Bold.ttf?url'
 import mono from './fonts/LiberationMono-Regular.ttf?url'
-import { boxSize, faviconSize, fontString, paper, rightToLeft, styles, wording } from './paper'
+import { boxSize, faviconSize, fontString, paper, rightToLeft, styles } from './paper'
 import type { SheetPage, TextItem } from './paper'
 
 function color(hex: string) {
@@ -87,7 +87,7 @@ async function drawSystemText(doc: PDFDocument, page: PDFPage, item: TextItem) {
 export async function savePdf(pages: SheetPage[]) {
   const doc = await PDFDocument.create()
   const language = pages[0].language
-  doc.setTitle(wording[language].title)
+  doc.setTitle(pages[0].title)
   doc.setLanguage(language)
   doc.registerFontkit(fontkit)
   const [body, heading, code] = await Promise.all([regular, bold, mono].map(url => embedTypeface(doc, url)))
@@ -131,5 +131,5 @@ export async function savePdf(pages: SheetPage[]) {
   }
 
   const bytes = new Uint8Array(await doc.save())
-  downloadFile(new Blob([bytes], { type: 'application/pdf' }), wording[language].filename)
+  downloadFile(new Blob([bytes], { type: 'application/pdf' }), pages[0].filename)
 }

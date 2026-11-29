@@ -123,7 +123,7 @@ test('keeps the Czech editor available when the user cancels history navigation'
   const remove = page.getByRole('navigation').getByRole('button', { name: 'Smazat list' })
   await remove.click()
   const confirmation = page.getByRole('alertdialog', { name: 'Smazat tento list?' })
-  await expect(confirmation).toHaveAccessibleDescription('Smažete všechny účty a záložní kódy z tohoto listu i rozepsané údaje ve formuláři.')
+  await expect(confirmation).toHaveAccessibleDescription('Smažete všechny položky z tohoto listu i rozepsané údaje ve formuláři.')
   await page.setViewportSize({ width: 280, height: 640 })
   const confirm = confirmation.getByRole('button', { name: 'Smazat list', exact: true })
   await expect(confirmation.getByRole('heading').locator('.lucide-triangle-alert')).toHaveCSS('color', 'rgb(180, 35, 45)')

@@ -101,7 +101,7 @@ test('fills the editor height with the textarea and keeps controls still during 
       ['Název služby', 'Zadejte název služby.'],
       ['Záložní kódy', 'Zadejte alespoň jeden záložní kód.'],
     ]) {
-      const heading = (await editor.getByText(label, { exact: true }).boundingBox())!
+      const heading = (await editor.getByText(label, { exact: true }).and(editor.locator('label')).boundingBox())!
       const alert = (await editor.getByRole('alert').filter({ hasText: error }).boundingBox())!
       expect(alert.x).toBeGreaterThan(heading.x + heading.width)
       expect(alert.y).toBeLessThan(heading.y + heading.height)

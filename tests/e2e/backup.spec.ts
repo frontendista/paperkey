@@ -91,7 +91,7 @@ test('downloads a self-contained gzip backup and restores the exact sheet and ed
     await addAccount(target, 'Replace me', 'TEST-OLD')
     await service(target).fill('Old draft')
     const dialog = await openBackup(target, 'Import backup')
-    await expect(dialog).toHaveAccessibleDescription(/replace the accounts and codes on this sheet/)
+    await expect(dialog).toHaveAccessibleDescription(/replace all entries on this sheet/)
     await dialog.locator('input[type=file]').setInputFiles(file(backup))
     await dialog.getByLabel('Passphrase', { exact: true }).fill(phrase)
     const replace = dialog.getByRole('button', { name: 'Replace sheet', exact: true })
@@ -110,6 +110,42 @@ test('downloads a self-contained gzip backup and restores the exact sheet and ed
     await peer.getByRole('button', { name: 'Save changes' }).click()
     await expect(accountList(target)).toHaveCount(2)
     await expect(accountList(target).nth(1)).toContainText('draft@example.invalid')
+  } finally {
+    await fresh.close()
+  }
+})
+
+test('restores a single value and an unfinished edit from the session and an encrypted backup', async ({ page, browser, baseURL }) => {
+  await page.goto('/')
+  await service(page).fill('1Password')
+  await page.getByRole('radio', { name: 'Code', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Label', exact: true }).fill('Secret Key')
+  const value = '  TEST-99/02-ABcd  '
+  await page.getByRole('textbox', { name: 'Value', exact: true }).fill(value)
+  await page.getByRole('button', { name: 'Add account', exact: true }).click()
+  await page.getByRole('button', { name: 'Edit 1Password', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Label', exact: true }).fill('Edited label')
+  await page.getByRole('textbox', { name: 'Value', exact: true }).fill(' draft  text ')
+  await page.evaluate(() => navigator.locks.request('backup-code-printer.sheet.v1', () => {}))
+  await page.reload()
+  await expect(page.getByRole('textbox', { name: 'Value', exact: true })).toHaveValue(' draft  text ')
+  const backup = await exportBackup(page)
+  expect(backup.includes(value)).toBe(false)
+  const fresh = await browser.newPage({ baseURL })
+  try {
+    await fresh.goto('/en')
+    const dialog = await openBackup(fresh, 'Import backup')
+    await dialog.locator('input[type=file]').setInputFiles(file(backup))
+    await dialog.getByLabel('Passphrase', { exact: true }).fill(phrase)
+    await dialog.getByRole('button', { name: 'Replace sheet' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(fresh.getByRole('radio', { name: 'Code', exact: true })).toBeChecked()
+    await expect(fresh.getByRole('textbox', { name: 'Label', exact: true })).toHaveValue('Edited label')
+    await expect(fresh.getByRole('textbox', { name: 'Value', exact: true })).toHaveValue(' draft  text ')
+    await fresh.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await fresh.getByRole('button', { name: 'Edit 1Password', exact: true }).click()
+    await expect(fresh.getByRole('textbox', { name: 'Label', exact: true })).toHaveValue('Secret Key')
+    await expect(fresh.getByRole('textbox', { name: 'Value', exact: true })).toHaveValue(value)
   } finally {
     await fresh.close()
   }
