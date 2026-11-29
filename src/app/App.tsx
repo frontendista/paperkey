@@ -6,6 +6,7 @@ import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-
 import { useTranslation } from 'react-i18next'
 import { LanguageSelector } from '../components/i18n/LanguageSelector'
 import { Brand, SessionInfo } from '../components/layout/SessionInfo'
+import { ThemeToggle } from '../components/layout/ThemeToggle'
 import { ConfirmButton } from '../components/ui/ConfirmButton'
 import { button, countPill } from '../components/ui/styles'
 import { AccountEditor } from '../features/backup-codes/components/AccountEditor'
@@ -110,7 +111,8 @@ export default function App() {
       <header className="flex-none border-b border-line bg-surface">
         <div className="grid min-h-16 grid-cols-[1fr_auto_auto] items-center gap-4 px-panel-x max-[32rem]:grid-cols-[1fr_auto] max-[32rem]:gap-2 max-[32rem]:py-[9px]">
           <Brand />
-          <div className="flex items-center gap-[18px] max-toolbar:gap-3 max-compact:gap-2"><LanguageSelector />
+          <div className="flex items-center gap-1.5 max-compact:gap-0.5"><LanguageSelector />
+            <ThemeToggle />
             <SessionInfo available={storageAvailable || !ready} saving={saving} saved={hasContent && ready} />
           </div>
           <nav className="flex items-center gap-2 border-s border-line ps-4 max-[32rem]:col-span-full max-[32rem]:justify-end max-[32rem]:border-0 max-[32rem]:ps-0" aria-label={t('sheetActions')}>

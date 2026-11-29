@@ -11,6 +11,8 @@ Paperkey makes a printable recovery sheet for multiple accounts. It runs in the 
 
 Select **EN** or **CS** to change the language of the editor and the sheet. TXT and PDF files can be up to 5 MiB. PDF import supports up to 100 pages and 500,000 extracted characters. Enter codes from scans manually. Unlock password-protected PDFs before import.
 
+The workspace starts in dark mode. Use the sun or moon button beside the language selector to switch themes. The browser remembers the choice. Both themes use white paper for the preview, PDF, and print.
+
 ## Session recovery
 
 You can check the save status under the information button, **Session privacy**. Once the session is saved, you can reload the page or close the tab and return to the same address in the same browser profile. The saved data includes unfinished edits. Open tabs at the same address share the session.
