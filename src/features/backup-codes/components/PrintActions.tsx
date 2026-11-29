@@ -26,11 +26,12 @@ export function PrintActions({ disabled, onDownload }: Props) {
         <ChevronDown size={16} />
       </MenuTrigger>
       <MenuContent align="end" sideOffset={6} className="min-w-40 rounded-lg border border-line bg-white p-1 text-ink shadow-md print:hidden">
-        <MenuItem value="download-pdf" disabled={disabled} onSelect={onDownload}
-          className="group flex min-h-9 cursor-pointer items-center gap-2 rounded px-2.5 text-sm data-highlighted:bg-[#f1f4ed] data-pending:cursor-progress">
-          <MenuItemIcon><Download size={16} /></MenuItemIcon>
-          <span className="group-data-pending:hidden">{t('download')}</span>
-          <span className="hidden group-data-pending:inline">{t('downloading')}</span>
+        <MenuItem value="download-pdf" label={t('download')} disabled={disabled} onSelect={onDownload}
+          className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-2.5 text-sm data-highlighted:bg-accent/10 data-pending:cursor-progress">
+          {({ pending }) => <>
+            <MenuItemIcon><Download size={16} /></MenuItemIcon>
+            {t(pending ? 'downloading' : 'download')}
+          </>}
         </MenuItem>
       </MenuContent>
     </Menu>
