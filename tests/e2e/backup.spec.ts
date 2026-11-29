@@ -25,6 +25,55 @@ async function openBackup(page: Page, name: 'Export backup' | 'Import backup') {
   return page.getByRole('dialog', { name, exact: true })
 }
 
+for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']]) {
+  test(`opens Export backup with ${modifier}+S from the editor and the backup menu`, async ({ page }) => {
+    await page.addInitScript(platform => {
+      Object.defineProperty(navigator, 'platform', { value: platform })
+      Object.defineProperty(navigator, 'userAgent', { value: `Mozilla/5.0 (${platform})` })
+    }, platform)
+    await page.goto('/')
+    const shortcut = `${modifier}+s`
+    const dialog = page.getByRole('dialog', { name: 'Export backup', exact: true })
+    await backupMenu(page).hover()
+    const hint = modifier === 'Meta' ? '⌘S' : 'Ctrl+S'
+    await expect(page.getByRole('tooltip')).toContainText(hint)
+    await expect(page.getByRole('tooltip')).toContainText('to export')
+    await expect(codes(page)).toBeEditable()
+    await codes(page).press(shortcut)
+    await expect(dialog).toBeHidden()
+
+    await codes(page).fill('EXAMPLE-DRAFT')
+    await codes(page).press(shortcut)
+    const password = dialog.getByLabel('Passphrase', { exact: true })
+    await expect(password).toBeFocused()
+    await password.fill('example passphrase')
+    await password.press(shortcut)
+    await expect(password).toHaveValue('example passphrase')
+    await password.press('Escape')
+    await expect(codes(page)).toBeFocused()
+
+    await backupMenu(page).click()
+    const item = page.getByRole('menuitem', { name: 'Export backup', exact: true })
+    await expect(item).toHaveAttribute('aria-keyshortcuts', `${modifier}+S`)
+    await expect(item.locator('[data-slot="menu-shortcut"]')).toContainText(hint)
+    await item.press(shortcut)
+    await expect(password).toBeFocused()
+    await expect(page.getByRole('menu')).toBeHidden()
+    await password.press('Escape')
+
+    const restore = await openBackup(page, 'Import backup')
+    await restore.getByLabel('Passphrase', { exact: true }).press(shortcut)
+    await expect(restore).toBeVisible()
+    await expect(dialog).toBeHidden()
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Delete sheet', exact: true }).click()
+    const confirmation = page.getByRole('alertdialog')
+    await confirmation.getByRole('button', { name: 'Cancel' }).press(shortcut)
+    await expect(confirmation).toBeVisible()
+    await expect(dialog).toBeHidden()
+  })
+}
+
 async function exportBackup(page: Page) {
   const dialog = await openBackup(page, 'Export backup')
   await dialog.getByLabel('Passphrase', { exact: true }).fill(phrase)

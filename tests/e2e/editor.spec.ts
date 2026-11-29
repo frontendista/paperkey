@@ -36,7 +36,7 @@ test('switches entry formats by keyboard and saves only the active format', asyn
   await singleFormat.click()
   await expect(value).toHaveValue(key)
   await value.press('Enter')
-  await expect(preview.getByText('1 value', { exact: true })).toBeVisible()
+  await expect(preview.getByText('1 code', { exact: true })).toBeVisible()
   await expect(preview.getByText('Secret Key')).toBeVisible()
   expect(await preview.locator('svg text').allTextContents()).toContain(key)
   await expect(preview.getByText('BACKUP-ONE')).toHaveCount(0)
@@ -58,6 +58,28 @@ test('switches entry formats by keyboard and saves only the active format', asyn
 })
 
 for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']]) {
+  test(`submits from every account detail field with ${modifier}+Enter`, async ({ page }) => {
+    await page.addInitScript(platform => Object.defineProperty(navigator, 'platform', { value: platform }), platform)
+    await page.goto('/')
+    const shortcut = `${modifier}+Enter`
+    const service = page.getByRole('combobox', { name: 'Service name', exact: true })
+    await page.getByRole('textbox', { name: 'Recovery codes' }).fill('TEST-CODE')
+    await service.fill('Git')
+    await expect(page.getByRole('option', { name: 'GitHub', exact: true })).toBeVisible()
+    await service.press(shortcut)
+    const edit = page.getByRole('button', { name: 'Edit Git', exact: true })
+    for (const field of ['Account identifier', 'Website', 'Label', 'Value']) {
+      await edit.click()
+      if (field === 'Label') {
+        await page.getByRole('radio', { name: 'Code', exact: true }).click()
+        await page.getByRole('textbox', { name: 'Value', exact: true }).fill('TEST-KEY')
+      }
+      await page.getByRole('textbox', { name: field, exact: true }).press(shortcut)
+      await expect(page.getByRole('heading', { name: 'Add an account', exact: true })).toBeVisible()
+    }
+    await expect(page.getByRole('listitem').filter({ has: edit })).toHaveCount(1)
+  })
+
   test(`submits from the recovery codes field with ${modifier}+Enter`, async ({ page }) => {
     await page.addInitScript(platform => Object.defineProperty(navigator, 'platform', { value: platform }), platform)
     await page.goto('/')

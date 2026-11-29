@@ -37,10 +37,11 @@ const control = tv({
 const fieldMessage = 'mt-1.75 text-xs/normal'
 const submitShortcut = 'mod+enter'
 
-function submitOnShortcut(event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) {
+function submitOnShortcut(event: KeyboardEvent<HTMLFormElement>) {
   if (event.defaultPrevented || event.nativeEvent.isComposing || !matchesShortcut(event.nativeEvent, submitShortcut)) return
   event.preventDefault()
-  if (!event.repeat) event.currentTarget.form?.requestSubmit()
+  event.stopPropagation()
+  if (!event.repeat) event.currentTarget.requestSubmit()
 }
 
 function FieldHeading({ children, id, message, invalid, hint }: {
@@ -127,7 +128,7 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
       <IdCard size={18} />
       <h2 id="editor-title" className={panelTitle}>{t(draft.editingId ? 'editTitle' : 'addTitle')}</h2>
     </header>
-    <form className={cn(scrollArea, 'flex flex-1 flex-col p-[clamp(14px,1.4vw,22px)]')} autoComplete="off" noValidate onSubmit={event => {
+    <form className={cn(scrollArea, 'flex flex-1 flex-col p-[clamp(14px,1.4vw,22px)]')} autoComplete="off" noValidate onKeyDownCapture={submitOnShortcut} onSubmit={event => {
       event.preventDefault()
       if (busy) return
       setAttempted(true)
@@ -212,7 +213,7 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
           <Input ref={valueInput} className={cn(control({ kind: 'input' }), 'mt-1.5 font-mono [font-variant-ligatures:none]')}
             required value={value} placeholder="ABCD-1234-EFGH-5678" spellCheck={false} autoCapitalize="none" autoCorrect="off" autoComplete="off"
             aria-invalid={invalidValue} aria-describedby={invalidValue ? 'value-error' : undefined}
-            onKeyDown={submitOnShortcut} onPaste={event => {
+            onPaste={event => {
               if (isSingleLine(event.clipboardData.getData('text/plain'))) return
               event.preventDefault()
               setMultilinePaste(true)
@@ -234,7 +235,6 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
           <Textarea id="recovery-codes" ref={codesInput} name="recovery-codes" data-agent-secret value={draft.text} required aria-labelledby="codes-label"
             aria-describedby={noCodes ? 'codes-error' : 'codes-hint'} aria-invalid={noCodes} spellCheck={false} autoCorrect="off"
             autoCapitalize="none" autoComplete="off" className={control({ kind: 'codes' })} rows={4} placeholder={t('codesPlaceholder')}
-            onKeyDown={submitOnShortcut}
             onPaste={event => {
               const input = event.currentTarget
               if (input.selectionStart !== 0 || input.selectionEnd !== input.value.length) return

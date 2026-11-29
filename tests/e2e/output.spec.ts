@@ -136,6 +136,26 @@ test('prints a labeled single value at full width alongside backup codes in the 
   }
 })
 
+test('counts backup codes and single codes separately in English and Czech', async ({ page }) => {
+  await page.goto('/')
+  await addAccount(page, 'GitHub', '', ['1', '2', '3', '4', '5'])
+  await addAccount(page, 'Google', '', ['6', '7', '8', '9'])
+  for (const name of ['Proton', '1Password']) {
+    await page.getByRole('combobox', { name: 'Service name', exact: true }).fill(name)
+    await page.getByRole('radio', { name: 'Code', exact: true }).click()
+    await page.getByRole('textbox', { name: 'Value', exact: true }).fill('EXAMPLE-KEY')
+    await page.getByRole('button', { name: 'Add account', exact: true }).click()
+  }
+  const preview = page.getByRole('region', { name: 'Sheet preview' })
+  await expect(preview.getByText('9 backup codes', { exact: true })).toBeVisible()
+  await expect(preview.getByText('2 codes', { exact: true })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Language' }).click()
+  await page.getByRole('option', { name: 'Čeština' }).click()
+  const czechPreview = page.getByRole('region', { name: 'Náhled listu' })
+  await expect(czechPreview.getByText('9 záložních kódů', { exact: true })).toBeVisible()
+  await expect(czechPreview.getByText('2 kódy', { exact: true })).toBeVisible()
+})
+
 test('keeps an unlabeled code centered in a complete frame on every printed page', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('Offline archive')

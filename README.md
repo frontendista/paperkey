@@ -5,7 +5,7 @@ Paperkey makes a printable recovery sheet for multiple accounts. It runs in the 
 ## Make a sheet
 
 1. Type a service name or domain to search the built-in suggestions, or open the list with the arrow beside **Service name**. Choose a suggestion or enter your own name. Add an account identifier, such as an email address, to distinguish accounts at the same service.
-2. Choose **Backup codes** to enter one code per line. To import a list, drop a TXT file or PDF with selectable text onto the recovery codes field, or select **choose a file**. For a key or phrase, choose **Code**. Enter the value on one line and add a label if needed. Review the entry and select **Add account**. From the codes or value field, you can also press **Ctrl+Enter** (**⌘+Enter** on macOS) to add the account or save an edit.
+2. Choose **Backup codes** to enter one code per line. To import a list, drop a TXT file or PDF with selectable text onto the recovery codes field, or select **choose a file**. For a key or phrase, choose **Code**. Enter the value on one line and add a label if needed. Review the entry and select **Add account**. From any field in the account form, you can also press **Ctrl+Enter** (**⌘+Enter** on macOS) to add the account or save an edit.
 3. Check the preview. Select **Print** or use the browser print shortcut. To download the PDF, select the arrow beside **Print**, then **Download PDF**. The A4 sheet has a box for each backup code. Mark it with a pen after use. A single value prints as plain text, with its label above it. Long values wrap.
 4. Select the trash button, **Delete sheet**, to remove the draft and accounts from this browser. Keep the printed sheet and any downloaded PDF in a safe place.
 
@@ -33,7 +33,7 @@ A browser can restore session cookies after a restart. Closing the last window c
 
 ## Encrypted backups
 
-Open the **Backups** menu in the header and select **Export backup**. Enter and confirm a passphrase, then select **Download encrypted backup**. The `.paperkey` file includes the accounts in sheet order, their recovery codes or single values, and the current draft, including unfinished edits. Keep the passphrase. Paperkey needs it to open the file.
+Open the **Backups** menu in the header and select **Export backup**, or press **Ctrl+S** (**⌘+S** on macOS). Enter and confirm a passphrase, then select **Download encrypted backup**. The `.paperkey` file includes the accounts in sheet order, their recovery codes or single values, and the current draft, including unfinished edits. Keep the passphrase. Paperkey needs it to open the file.
 
 To restore a sheet from a backup, open **Backups** and select **Import backup**. Choose the file and enter its passphrase. Select **Replace sheet** to replace all accounts and the draft. Paperkey checks the entire backup before applying it. A failed restore leaves your current sheet intact.
 

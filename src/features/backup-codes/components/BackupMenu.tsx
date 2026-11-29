@@ -1,9 +1,11 @@
+import { useHotkey } from '@tanstack/react-hotkeys'
 import { Button } from '@ui-sdk/react/button'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/react/dialog'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { FileInput, FileInputTrigger } from '@ui-sdk/react/file-input'
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from '@ui-sdk/react/menu'
 import { PasswordInput, PasswordInputControl, PasswordInputToggle, type PasswordInputOptions } from '@ui-sdk/react/password-input'
+import { useShortcutHint } from '@ui-sdk/react/shortcuts'
 import { cn } from 'cn'
 import { Archive, Check, Download, Eye, EyeOff, TriangleAlert, Upload } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
@@ -13,6 +15,8 @@ import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle, 
 import { downloadFile } from '../../../lib/download'
 import type { BackupError, BackupRequest, BackupResult } from '../backup/backup.worker'
 import type { SheetState } from '../types'
+
+const exportShortcut = 'Mod+S'
 
 type Operation =
   | { action: 'export'; state: SheetState; onExport: () => void }
@@ -28,18 +32,27 @@ interface Props {
 
 export function BackupMenu({ ready, canExport, state, onExport, onRestore }: Props) {
   const { t } = useTranslation()
+  const exportHint = useShortcutHint(exportShortcut)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [action, setAction] = useState<Operation['action'] | null>(null)
   const exporting = action === 'export'
   const close = () => setAction(null)
+  useHotkey(exportShortcut, event => {
+    if (event.target instanceof Element && event.target.closest('dialog, [role="dialog"], [role="alertdialog"]')) return
+    setMenuOpen(false)
+    setAction('export')
+  }, { enabled: ready && canExport && action === null, preventDefault: 'always' })
   return <>
-    <Menu>
-      <ButtonTooltip text={t('backups')}>
+    <Menu open={menuOpen} onOpenChange={setMenuOpen}>
+      <ButtonTooltip text={t('backupsTooltip', { shortcut: exportHint.text })}>
         <MenuTrigger aria-label={t('backups')} disabled={!ready} focusableWhenDisabled className={button({ size: 'icon' })}>
           <Archive size={17} aria-hidden="true" />
         </MenuTrigger>
       </ButtonTooltip>
       <MenuContent align="end" sideOffset={6} className={menuContent}>
-        <MenuItem value="export" label={t('backupExport')} disabled={!canExport} className={menuItem} onSelect={() => setAction('export')}>
+        <MenuItem value="export" label={t('backupExport')} shortcut={exportShortcut} disabled={!canExport}
+          className={cn(menuItem, '*:data-[slot=menu-shortcut]:ms-auto *:data-[slot=menu-shortcut]:text-xs *:data-[slot=menu-shortcut]:text-muted')}
+          onSelect={() => setAction('export')}>
           <MenuItemIcon><Download size={16} /></MenuItemIcon>{t('backupExport')}
         </MenuItem>
         <MenuItem value="import" label={t('backupImport')} className={menuItem} onSelect={() => setAction('restore')}>
