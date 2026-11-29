@@ -4,7 +4,7 @@ import { Check, ChevronDown, ClipboardList, IdCard, Plus, Upload } from 'lucide-
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Autocomplete, AutocompleteContent, AutocompleteEmpty, AutocompleteInput,
-  AutocompleteItem, AutocompleteList, AutocompleteTrigger,
+  AutocompleteItem, AutocompleteTrigger,
 } from '@ui-sdk/react/autocomplete'
 import { Button } from '@ui-sdk/react/button'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
@@ -129,10 +129,8 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
             <AutocompleteContent align="start" sideOffset={4} collisionPadding={8}
               className="max-h-[min(15rem,var(--available-height))] w-(--anchor-width) overflow-y-auto overscroll-contain rounded-md border border-line bg-raised p-1 text-ink shadow-md print:hidden">
               <AutocompleteEmpty className="hidden px-2 py-1.5 text-sm text-muted data-empty:block">{t('customServiceHint')}</AutocompleteEmpty>
-              <AutocompleteList>
-                {serviceSuggestions.map(({ value, keywords }) => <AutocompleteItem key={value} value={value} keywords={keywords}
-                  className="flex min-h-8 items-center rounded px-2 py-1 text-sm data-highlighted:bg-accent/10">{value}</AutocompleteItem>)}
-              </AutocompleteList>
+              {serviceSuggestions.map(({ value, keywords }) => <AutocompleteItem key={value} value={value} keywords={keywords}
+                className="flex min-h-8 items-center rounded px-2 py-1 text-sm data-highlighted:bg-accent/10">{value}</AutocompleteItem>)}
             </AutocompleteContent>
           </Autocomplete>
           {noService && <p id="service-error" className={errorMessage} role="alert">{t('serviceRequired')}</p>}
