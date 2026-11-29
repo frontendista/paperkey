@@ -12,7 +12,6 @@ import { button, countPill } from '../components/ui/styles'
 import { AccountEditor } from '../features/backup-codes/components/AccountEditor'
 import { AccountList } from '../features/backup-codes/components/AccountList'
 import { BackupMenu } from '../features/backup-codes/components/BackupMenu'
-import { LeaveSheetGuard } from '../features/backup-codes/components/LeaveSheetGuard'
 import { PrintActions } from '../features/backup-codes/components/PrintActions'
 import { SheetPanel } from '../features/backup-codes/components/SheetPanel'
 import { customFaviconHost } from '../features/backup-codes/custom-favicon'
@@ -66,6 +65,16 @@ export default function App() {
   const hasDraft = Boolean(draft.service || draft.identifier || draft.text || draft.editingId || draft.website)
   const codeCount = accounts.reduce((sum, account) => sum + account.codes.length, 0)
   const hasContent = hasAccounts || hasDraft
+  const warnBeforeLeaving = codeCount > 0 && downloadedRevision !== sheetRevision
+  useLayoutEffect(() => {
+    if (!warnBeforeLeaving) return
+    function beforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener('beforeunload', beforeUnload)
+    return () => window.removeEventListener('beforeunload', beforeUnload)
+  }, [warnBeforeLeaving])
 
   async function downloadCurrentSheet() {
     setExportError(false)
@@ -181,7 +190,6 @@ export default function App() {
         </div>
         <p className="sr-only" role="status">{notice && t(notice)}</p>
       </main>
-      <LeaveSheetGuard guarded={codeCount > 0 && downloadedRevision !== sheetRevision} onDownload={downloadCurrentSheet} onClear={clear} />
     </div>
     {!accounts.length && <section className="hidden print:block"><h1>{t('appTitle')}</h1><p>{t('previewEmpty')}</p></section>}
     <PrintDocument pages={pages} />

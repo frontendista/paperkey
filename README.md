@@ -23,7 +23,7 @@ The workspace starts in dark mode. Use the sun or moon button in the header to s
 
 You can check the save status under the information button, **Privacy**. Once the sheet is saved, you can reload the page or close the tab and return to the same address in the same browser profile. The saved data includes unfinished edits. Open tabs at the same address share the same sheet.
 
-If the sheet contains codes, closing or reloading the tab requests the browser's leave confirmation. Choose to stay to download the PDF, delete the sheet, or keep editing. Once the browser starts a download for the current sheet in this tab, the warning stays off until the saved accounts change. The browser decides whether to show the prompt. Some mobile browsers can close the app without showing it.
+If the sheet contains codes, closing or reloading the tab requests the browser's leave confirmation. Choose to stay to continue editing. Once the browser starts a download for the current sheet in this tab, the warning stays off until the saved accounts change. The browser decides whether to show the prompt. Some mobile browsers can close the app without showing it.
 
 The browser encrypts the sheet with AES-256-GCM. It derives the key from a session cookie and a separate random value in local storage. The static host can receive the cookie on requests. Recovery codes, account identifiers, and the separate key value stay in the browser. If storage is unavailable, the app shows a warning. In that mode, keep the tab open until you print or download.
 

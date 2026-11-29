@@ -5,7 +5,6 @@ test.use({ locale: 'en-US' })
 
 const service = (page: Page) => page.getByRole('combobox', { name: 'Service name', exact: true })
 const codes = (page: Page) => page.getByRole('textbox', { name: 'Recovery codes' })
-const leaveDialog = (page: Page) => page.getByRole('dialog', { name: 'Download this sheet before leaving?' })
 
 async function addAccount(page: Page, name = 'Test account') {
   await service(page).fill(name)
@@ -21,9 +20,7 @@ async function stayOnPage(page: Page, attempt: 'close' | 'reload' = 'reload') {
     }),
     attempt === 'close' ? page.close({ runBeforeUnload: true }) : page.evaluate(() => { window.location.reload() }),
   ])
-  const dialog = leaveDialog(page)
-  await expect(dialog).toBeVisible()
-  return dialog
+  await expect(page.getByRole('dialog')).toBeHidden()
 }
 
 async function reloadSheet(page: Page, expectPrompt: boolean) {
@@ -40,6 +37,26 @@ async function reloadSheet(page: Page, expectPrompt: boolean) {
   await expect(service(page)).toBeEditable()
 }
 
+test('keeps the sheet dialog hidden while an accepted reload waits for the next document', async ({ page }) => {
+  await page.goto('/')
+  await addAccount(page)
+  await page.evaluate(() => {
+    document.addEventListener('focusin', event => {
+      if (event.target instanceof Element && event.target.closest('dialog, [role="dialog"]')) {
+        sessionStorage.setItem('dialog-opened-during-reload', 'true')
+      }
+    })
+  })
+  await page.route(page.url(), async route => {
+    await new Promise(resolve => setTimeout(resolve, 250))
+    await route.continue()
+  }, { times: 1 })
+  await reloadSheet(page, true)
+  expect(await page.evaluate(() => sessionStorage.getItem('dialog-opened-during-reload'))).toBeNull()
+  await expect(page.getByRole('button', { name: 'Edit Test account' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toBeHidden()
+})
+
 test('prompts on close only after adding codes and preserves the sheet on Stay and Leave', async ({ page }) => {
   await page.goto('/')
   await reloadSheet(page, false)
@@ -49,29 +66,21 @@ test('prompts on close only after adding codes and preserves the sheet on Stay a
   await expect(codes(page)).toHaveValue('EXAMPLE-DRAFT')
   await page.getByRole('button', { name: 'Add account' }).click()
   await codes(page).click()
-  const dialog = await stayOnPage(page, 'close')
-  const keep = dialog.getByRole('button', { name: 'Keep editing' })
-  await expect(keep).toBeFocused()
-  await expect(dialog).toHaveAccessibleDescription('Download a PDF to keep a copy of the current recovery codes.')
-  await page.keyboard.press('Shift+Tab')
-  await expect(dialog.getByRole('button', { name: 'Delete sheet' })).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(keep).toBeFocused()
-  await page.keyboard.press('Enter')
+  await stayOnPage(page, 'close')
   await expect(codes(page)).toBeFocused()
+  await page.keyboard.type('ANOTHER-DRAFT')
   await reloadSheet(page, true)
   await expect(page.getByRole('button', { name: 'Edit Draft service' })).toBeVisible()
-  await expect(leaveDialog(page)).toBeHidden()
+  await expect(codes(page)).toHaveValue('ANOTHER-DRAFT')
 })
 
-test('requires confirmation to erase the sheet and draft, and returns focus to the editor', async ({ page }) => {
+test('keeps the guard until the user confirms sheet deletion', async ({ page }) => {
   await page.goto('/')
   await addAccount(page)
   await service(page).fill('Another draft')
-  const dialog = await stayOnPage(page)
-  const remove = dialog.getByRole('button', { name: 'Delete sheet' })
+  await stayOnPage(page)
+  const remove = page.getByRole('navigation').getByRole('button', { name: 'Delete sheet' })
   const alert = page.getByRole('alertdialog', { name: 'Delete this sheet?' })
-  await expect(dialog.getByRole('heading').locator('.lucide-triangle-alert[aria-hidden="true"]')).toHaveCSS('color', 'rgb(255, 133, 139)')
   await expect(remove.locator('.lucide-trash-2')).toBeVisible()
   await remove.click()
   const confirm = alert.getByRole('button', { name: 'Delete sheet', exact: true })
@@ -81,7 +90,6 @@ test('requires confirmation to erase the sheet and draft, and returns focus to t
   await expect(alert.getByRole('button', { name: 'Cancel' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(remove).toBeFocused()
-  await dialog.getByRole('button', { name: 'Keep editing' }).click()
   await expect(service(page)).toHaveValue('Another draft')
   await expect(page.getByRole('button', { name: 'Edit Test account' })).toBeVisible()
 
@@ -89,15 +97,13 @@ test('requires confirmation to erase the sheet and draft, and returns focus to t
   await remove.click()
   await confirm.click()
   await expect(alert).toBeHidden()
-  await expect(dialog).toBeHidden()
-  await expect(service(page)).toBeFocused()
   await expect(service(page)).toHaveValue('')
   await expect(page.getByRole('button', { name: 'Edit Test account' })).toHaveCount(0)
   await reloadSheet(page, false)
   await expect(page.getByText('No accounts added yet')).toBeVisible()
 })
 
-test('offers the Czech recovery actions after the user stays on a history navigation', async ({ page }) => {
+test('keeps the Czech editor available when the user cancels history navigation', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/?previous')
   await page.goto('/')
@@ -112,16 +118,8 @@ test('offers the Czech recovery actions after the user stays on a history naviga
     }),
     page.evaluate(() => window.history.back()),
   ])
-  const title = 'Stáhnout list před odchodem?'
-  const dialog = page.getByRole('dialog', { name: title })
-  await expect(dialog).toBeInViewport({ ratio: 1 })
-  await expect(dialog.getByRole('button', { name: 'Pokračovat v úpravách' })).toBeFocused()
-  for (const name of ['Stáhnout PDF', 'Smazat list']) {
-    await expect(dialog.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
-  }
-  const remove = dialog.getByRole('button', { name: 'Smazat list' })
-  await expect(dialog.getByRole('heading').locator('.lucide-triangle-alert')).toHaveCSS('color', 'rgb(180, 35, 45)')
-  await expect(remove).toHaveCSS('color', 'rgb(104, 98, 104)')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  const remove = page.getByRole('navigation').getByRole('button', { name: 'Smazat list' })
   await remove.click()
   const confirmation = page.getByRole('alertdialog', { name: 'Smazat tento list?' })
   await expect(confirmation).toHaveAccessibleDescription('Smažete všechny účty a záložní kódy z tohoto listu i rozepsané údaje ve formuláři.')
@@ -131,26 +129,11 @@ test('offers the Czech recovery actions after the user stays on a history naviga
   await expect(confirm).toHaveCSS('background-color', 'rgb(32, 29, 32)')
   await expect(confirm).toBeInViewport({ ratio: 1 })
   await confirmation.getByRole('button', { name: 'Zrušit' }).click()
-  await dialog.getByRole('button', { name: 'Pokračovat v úpravách' }).press('Enter')
-  await expect(dialog).toBeHidden()
-  await expect(page.getByRole('combobox', { name: 'Jazyk' })).toBeFocused()
+  await expect(remove).toBeFocused()
   await expect(page).toHaveURL(/\/$/)
 })
 
-test('UI-SDK exposes the leave dialog and its Keep editing action', { tag: '@dev-agent' }, async ({ page }) => {
-  await page.goto('/')
-  await addAccount(page)
-  const dialog = await stayOnPage(page)
-  const result = await page.evaluate(async url => {
-    const { createAgent } = await import(url) as typeof import('./agent')
-    const agent = createAgent()
-    return agent.act({ steps: [{ ref: 'Download this sheet before leaving?', action: 'press', args: ['Keep editing'] }] })
-  }, '/tests/e2e/agent.ts')
-  expect(result.ok).toBe(true)
-  await expect(dialog).toBeHidden()
-})
-
-test('keeps the guard after a failed dialog download and releases it after a retry', async ({ page }) => {
+test('keeps the guard after a failed PDF download and releases it after a retry', async ({ page }) => {
   await page.goto('/')
   await addAccount(page)
   await page.evaluate(() => {
@@ -163,16 +146,17 @@ test('keeps the guard after a failed dialog download and releases it after a ret
       return createURL(blob)
     }
   })
-  const dialog = await stayOnPage(page)
-  const download = dialog.getByRole('button', { name: 'Download PDF' })
+  const options = page.getByRole('button', { name: 'More print options' })
+  const download = page.getByRole('menuitem', { name: 'Download PDF' })
+  await options.click()
   await download.click()
-  await expect(dialog.getByRole('alert')).toContainText('The PDF could not be created.')
-  await dialog.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('The PDF could not be created.')
+  await page.keyboard.press('Escape')
   await stayOnPage(page)
+  await options.click()
   const file = page.waitForEvent('download')
   await download.click()
   expect((await file).suggestedFilename()).toBe('recovery-codes.pdf')
-  await expect(dialog).toBeHidden()
   await reloadSheet(page, false)
   await expect(page.getByRole('button', { name: 'Edit Test account' })).toBeVisible()
 })
@@ -226,7 +210,7 @@ test('a menu download survives draft changes from another tab and a saved edit a
   await stayOnPage(page)
   await peer.getByRole('button', { name: 'Delete sheet' }).click()
   await peer.getByRole('alertdialog', { name: 'Delete this sheet?' }).getByRole('button', { name: 'Delete sheet' }).click()
-  await expect(leaveDialog(page)).toBeHidden()
+  await expect(page.getByText('No accounts added yet')).toBeVisible()
   await reloadSheet(page, false)
 })
 
@@ -236,7 +220,6 @@ test('an older PDF finishing after a new account arrives keeps the current sheet
   const peer = await context.newPage()
   await peer.goto('/')
   await expect(peer.getByRole('button', { name: 'Edit Test account' })).toBeVisible()
-  const dialog = await stayOnPage(page)
 
   let release!: () => void
   const resume = new Promise<void>(resolve => { release = resolve })
@@ -247,16 +230,15 @@ test('an older PDF finishing after a new account arrives keeps the current sheet
   })
   const fontRequest = page.waitForRequest(request => request.resourceType() === 'fetch' && font.test(request.url()))
   const file = page.waitForEvent('download')
-  await dialog.getByRole('button', { name: 'Download PDF' }).click()
+  await page.getByRole('button', { name: 'More print options' }).click()
+  await page.getByRole('menuitem', { name: 'Download PDF' }).click()
   try {
     await fontRequest
-    await expect(dialog.getByRole('button', { name: 'Preparing PDF' })).toHaveAttribute('aria-busy', 'true')
     await addAccount(peer, 'Other account')
     await expect(page.locator('li').filter({ hasText: 'Other account' })).toHaveCount(1)
   } finally { release() }
   await file
-  await expect(dialog.getByRole('button', { name: 'Download PDF' })).toBeEnabled()
-  await dialog.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page.getByRole('menu')).toBeHidden()
   await reloadSheet(page, true)
   await expect(page.getByRole('button', { name: 'Edit Other account' })).toBeVisible()
 })
