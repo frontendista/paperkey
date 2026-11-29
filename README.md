@@ -9,7 +9,9 @@ Paperkey makes a printable recovery sheet for multiple accounts. It runs in the 
 3. Check the preview. Select **Print** or use the browser print shortcut. To download the PDF, select the arrow beside **Print**, then **Download PDF**. The A4 sheet has a box for each code. Mark it with a pen after use.
 4. Select the trash button, **Clear session**, to remove the draft and accounts from this browser. Keep the printed sheet and any downloaded PDF in a safe place.
 
-The language selector in the header shows a flag and the current language name (**English** or **Čeština**). Your selection applies to the editor and the sheet. The browser remembers your selection.
+The language selector sets the language for the editor and the sheet. It also sets the service suggestions. **English** includes 20 services used in the United Kingdom. **Čeština** includes 20 services used in Czechia, including Seznam.cz. Both lists include the same 180 global services. The browser remembers your choice.
+
+Suggestions and website icons ship with the app. Searching by name, domain, or alias works offline after the app loads. Known services have an icon in the editor, account list, preview, and printed sheet. You can enter a custom name for any other service.
 
 TXT and PDF files can be up to 5 MiB. PDF import supports up to 100 pages and 500,000 extracted characters. Enter codes from scans manually. Unlock password-protected PDFs before import.
 
@@ -26,6 +28,14 @@ The browser encrypts the sheet with AES-256-GCM. It derives the key from a sessi
 A browser can restore session cookies after a restart. Closing the last window cannot guarantee removal. **Clear session** removes the stored sheet and key material and clears other open copies of the app. Files that you imported, downloaded PDFs, and print jobs remain under your control.
 
 ## Local development
+
+### Service catalog
+
+The catalog uses website popularity and account recovery options to select services. Paperkey does not collect usage statistics. The global selection uses the [Tranco list for 28 November 2026](https://tranco-list.eu/list/PY4VJ/full). Account security data comes from [2FA Directory](https://2fa.directory/api/) by [2factorauth](https://github.com/2factorauth) and from [Vercel’s recovery documentation](https://vercel.com/docs/two-factor-authentication). The app includes the [2FA Directory license](public/licenses/2fa-directory.md).
+
+The source lists and embedded PNG icons are in `src/features/backup-codes/catalog/`. After editing a list, run `node scripts/update-favicons.mjs` with Playwright Chromium installed. Review the icons and commit the updated JSON. The production build uses the checked-in icons.
+
+### Run the app
 
 Mise pins the Node.js and pnpm versions in `mise.toml`. All direct and transitive dependencies must be at least seven days old.
 
