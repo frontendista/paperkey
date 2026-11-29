@@ -133,7 +133,8 @@ test('keeps the account details and actions on one line as the list width change
 test('fits a narrow screen in Czech with large account names', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 650 })
   await page.goto('/')
-  await page.getByRole('radio', { name: 'Čeština' }).click()
+  await page.getByRole('combobox', { name: 'Language' }).click()
+  await page.getByRole('option', { name: 'Čeština' }).click()
   const service = 'Žluťoučký'.repeat(12)
   await page.getByRole('textbox', { name: 'Název služby' }).fill(service)
   const identifier = 'x'.repeat(64) + '@' + ['a'.repeat(63), 'b'.repeat(63), 'c'.repeat(55), 'test'].join('.')

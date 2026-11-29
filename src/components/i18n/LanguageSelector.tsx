@@ -1,31 +1,47 @@
-import { Radio, RadioGroup } from '@ui-sdk/react/radio'
+import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
+import { Check, ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { resources } from '../../lib/i18n'
+import czechFlag from './flags/cz.svg'
+import ukFlag from './flags/gb.svg'
+
+const languages = [
+  { value: 'en', label: resources.en.translation.languageName, flag: ukFlag },
+  { value: 'cs', label: resources.cs.translation.languageName, flag: czechFlag },
+]
+
+const flagStyle = 'w-5 shrink-0 rounded-[2px] ring-1 ring-ink/15'
 
 export function LanguageSelector() {
   const { t, i18n } = useTranslation()
+  const current = languages.find(language => language.value === i18n.resolvedLanguage) ?? languages[0]
 
   return (
-    <RadioGroup
-      aria-label={t('language')}
-      value={i18n.resolvedLanguage}
+    <Select
+      items={languages}
+      value={current.value}
       onValueChange={(language) => {
         if (language) void i18n.changeLanguage(language)
       }}
-      className="flex items-center gap-0.5 rounded-[7px] border border-line bg-subtle p-0.5"
     >
-      {Object.entries(resources).map(([language, { translation }]) => (
-        <Radio
-          key={language}
-          value={language}
-          className="rounded-sm px-[9px] py-[3px] font-mono text-xs/[18px] text-muted data-checked:bg-selected data-checked:text-ink data-checked:shadow-[0_1px_3px_#0002] max-compact:px-1.5"
-          lang={language}
-          aria-label={translation.languageName}
-          title={translation.languageName}
-        >
-          {language.toUpperCase()}
-        </Radio>
-      ))}
-    </RadioGroup>
+      <SelectTrigger
+        aria-label={t('language')} aria-description={current.label}
+        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-control-line bg-surface px-2 font-mono text-xs font-medium text-ink data-open:bg-subtle max-compact:gap-1 max-compact:px-1"
+      >
+        <img src={current.flag} alt="" className={flagStyle} />
+        <SelectValue>{current.value.toUpperCase()}</SelectValue>
+        <ChevronDown size={12} className="text-muted" aria-hidden="true" />
+      </SelectTrigger>
+      <SelectContent align="end" sideOffset={6} className="min-w-36 rounded-lg border border-line bg-raised p-1 text-ink shadow-md print:hidden">
+        {languages.map(({ value, label, flag }) => (
+          <SelectItem key={value} value={value} lang={value} label={label}
+            className="flex min-h-9 items-center gap-2 rounded px-2 text-sm data-highlighted:bg-subtle">
+            <img src={flag} alt="" className={flagStyle} />
+            {label}
+            <SelectItemIndicator className="ms-auto"><Check size={15} aria-hidden="true" /></SelectItemIndicator>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }

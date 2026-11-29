@@ -22,7 +22,8 @@ test('starts dark on a light OS and keeps the toggle state when the language cha
   await expect(banner).toHaveCSS('color-scheme', 'light')
   await expect(banner).not.toHaveCSS('background-color', darkBackground)
 
-  await page.getByRole('radio', { name: 'Čeština' }).click()
+  await page.getByRole('combobox', { name: 'Language' }).click()
+  await page.getByRole('option', { name: 'Čeština' }).click()
   const czech = themeToggle(page, 'Tmavý motiv')
   await expect(czech).toHaveAttribute('aria-pressed', 'false')
   await czech.press('Enter')

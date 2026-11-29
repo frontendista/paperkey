@@ -192,7 +192,8 @@ test('downloads Czech and mixed-script text using only local assets', async ({ p
   await page.goto('/')
   const codes = ['QA-ŘÍŠE', 'qwerty-DEMO-23', '日本語-試験', 'Δοκιμή-512', 'Код-204', 'A  0-lI']
   await addAccount(page, 'Příliš žluťoučký', marker, codes)
-  await page.getByRole('radio', { name: 'Čeština' }).click()
+  await page.getByRole('combobox', { name: 'Language' }).click()
+  await page.getByRole('option', { name: 'Čeština' }).click()
   const preview = page.getByRole('group', { name: 'Záložní kódy, Strana 1 / 1' })
   await expect(preview).toContainText('DŮVĚRNÉ')
   expect(await preview.locator('text').allTextContents()).toEqual(expect.arrayContaining(codes))

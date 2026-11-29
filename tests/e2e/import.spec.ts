@@ -119,7 +119,8 @@ test('detects a scanned page after a text page and localizes the error', async (
   await page.goto('/')
   await upload(page, 'scan.pdf', Buffer.from(await doc.save()))
   await expect(page.getByRole('alert')).toContainText('no readable text')
-  await page.getByRole('radio', { name: 'Čeština' }).click()
+  await page.getByRole('combobox', { name: 'Language' }).click()
+  await page.getByRole('option', { name: 'Čeština' }).click()
   await expect(page.getByRole('alert')).toContainText('neobsahuje čitelný text')
 })
 

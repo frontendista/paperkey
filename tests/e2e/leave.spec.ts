@@ -95,7 +95,8 @@ test('offers the Czech recovery actions after the user stays on a history naviga
   await page.goto('/?previous')
   await page.goto('/')
   await addAccount(page)
-  await page.getByRole('radio', { name: 'Čeština' }).click()
+  await page.getByRole('combobox', { name: 'Language' }).click()
+  await page.getByRole('option', { name: 'Čeština' }).click()
   await Promise.all([
     page.waitForEvent('dialog').then(async native => {
       expect(native.type()).toBe('beforeunload')
@@ -112,7 +113,7 @@ test('offers the Czech recovery actions after the user stays on a history naviga
   }
   await page.keyboard.press('Enter')
   await expect(dialog).toBeHidden()
-  await expect(page.getByRole('radio', { name: 'Čeština' })).toBeFocused()
+  await expect(page.getByRole('combobox', { name: 'Jazyk' })).toBeFocused()
   await expect(page).toHaveURL(/\/$/)
 })
 
