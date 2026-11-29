@@ -109,11 +109,12 @@ export default function App() {
   return <>
     <div className="flex h-dvh flex-col print:hidden">
       <header className="flex-none border-b border-line bg-surface">
-        <div className="grid min-h-16 grid-cols-[1fr_auto_auto] items-center gap-4 px-panel-x max-[32rem]:grid-cols-[1fr_auto] max-[32rem]:gap-2 max-[32rem]:py-[9px]">
+        <div className="grid min-h-16 grid-cols-[1fr_auto_auto] items-center gap-4 px-panel-x max-[32rem]:grid-cols-[1fr_auto] max-[32rem]:gap-2 max-[32rem]:py-[9px] max-[20rem]:gap-x-1 max-[20rem]:px-2">
           <Brand />
-          <div className="flex items-center gap-1.5 max-compact:gap-0.5"><LanguageSelector />
+          <div className="flex items-center gap-1.5 max-compact:gap-0.5">
             <ThemeToggle />
             <SessionInfo available={storageAvailable || !ready} saving={saving} saved={hasContent && ready} />
+            <LanguageSelector />
           </div>
           <nav className="flex items-center gap-2 border-s border-line ps-4 max-[32rem]:col-span-full max-[32rem]:justify-end max-[32rem]:border-0 max-[32rem]:ps-0" aria-label={t('sheetActions')}>
             <ConfirmButton className={button({ size: 'icon' })}

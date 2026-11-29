@@ -3,7 +3,7 @@ import { Moon, Sun } from 'lucide-react'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ButtonTooltip } from '../ui/ButtonTooltip'
-import { iconButton } from '../ui/styles'
+import { toolbarIconButton } from '../ui/styles'
 
 const storageKey = 'backup-code-printer.theme'
 
@@ -47,7 +47,7 @@ export function ThemeToggle() {
 
   const Icon = dark ? Sun : Moon
   return <ButtonTooltip text={t(dark ? 'useLightTheme' : 'useDarkTheme')}>
-    <Toggle aria-label={t('darkTheme')} pressed={dark} onPressedChange={changeTheme} className={iconButton}>
+    <Toggle aria-label={t('darkTheme')} pressed={dark} onPressedChange={changeTheme} className={toolbarIconButton}>
       <Icon size={17} aria-hidden="true" />
     </Toggle>
   </ButtonTooltip>

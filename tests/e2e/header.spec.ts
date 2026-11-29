@@ -2,6 +2,27 @@ import { expect, test } from '@playwright/test'
 
 test.use({ locale: 'en-US' })
 
+test('aligns the language selector with the header buttons at both toolbar sizes', async ({ page }) => {
+  await page.goto('/')
+  const banner = page.getByRole('banner')
+  const theme = banner.getByRole('button', { name: 'Dark theme' })
+  const privacy = banner.getByRole('button', { name: 'Session privacy' })
+  const language = banner.getByRole('combobox', { name: 'Language' })
+  const print = banner.getByRole('button', { name: 'Print', exact: true })
+  for (const width of [1280, 280]) {
+    await page.setViewportSize({ width, height: 720 })
+    const height = await print.evaluate(el => el.getBoundingClientRect().height)
+    let previousRight = 0
+    for (const control of [theme, privacy, language]) {
+      await expect(control).toHaveCSS('height', `${height}px`)
+      const bounds = (await control.boundingBox())!
+      expect(bounds.x).toBeGreaterThanOrEqual(previousRight)
+      previousRight = bounds.x + bounds.width
+    }
+    expect(previousRight + 5, 'The focus outline fits inside the viewport').toBeLessThanOrEqual(width)
+  }
+})
+
 test('shows session status only inside the privacy dialog', async ({ page }) => {
   await page.goto('/')
   const banner = page.getByRole('banner')

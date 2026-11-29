@@ -2,7 +2,7 @@ import { Info, Printer } from 'lucide-react'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
 import { useTranslation } from 'react-i18next'
 import { ButtonTooltip } from '../ui/ButtonTooltip'
-import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle, iconButton } from '../ui/styles'
+import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle, toolbarIconButton } from '../ui/styles'
 
 export function SessionInfo({ available, saving, saved }: { available: boolean; saving: boolean; saved: boolean }) {
   const { t } = useTranslation()
@@ -11,7 +11,7 @@ export function SessionInfo({ available, saving, saved }: { available: boolean; 
   if (!available) status = 'tabOnly'
   return <Dialog>
     <ButtonTooltip text={t('privacy')}>
-      <DialogTrigger className={iconButton} aria-label={t('privacy')}><Info size={17} aria-hidden="true" /></DialogTrigger>
+      <DialogTrigger className={toolbarIconButton} aria-label={t('privacy')}><Info size={17} aria-hidden="true" /></DialogTrigger>
     </ButtonTooltip>
     <DialogBackdrop className={dialogBackdrop} />
     <DialogContent className={dialogContent}>

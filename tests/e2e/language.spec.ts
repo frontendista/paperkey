@@ -18,9 +18,11 @@ test('shows the browser language and remembers a selection on a 280 px screen', 
   const english = list.getByRole('option', { name: 'English', selected: false })
   await expect(czech).toHaveAttribute('lang', 'cs')
   await expect(english).toHaveAttribute('lang', 'en')
-  for (const flag of [czech.locator('img'), english.locator('img')]) {
+  for (const flag of [trigger.locator('img'), czech.locator('img'), english.locator('img')]) {
     await expect(flag).toBeVisible()
     await expect.poll(() => flag.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+    const em = await flag.evaluate(img => getComputedStyle(img).fontSize)
+    await expect(flag).toHaveCSS('height', em)
   }
   const czechFlag = await czech.locator('img').getAttribute('src')
   const englishFlag = await english.locator('img').getAttribute('src')
@@ -47,6 +49,10 @@ test.describe('when the browser language is unsupported', () => {
     await page.goto('/')
     const trigger = page.getByRole('combobox', { name: 'Language', exact: true })
     await expect(trigger).toHaveText('EN')
+    for (const name of ['Dark theme', 'Session privacy']) {
+      await page.keyboard.press('Tab')
+      await expect(page.getByRole('button', { name, exact: true })).toBeFocused()
+    }
     await page.keyboard.press('Tab')
     await expect(trigger).toBeFocused()
     await trigger.press('Enter')

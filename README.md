@@ -13,7 +13,7 @@ Open the language selector in the header. It shows a flag and the current langua
 
 TXT and PDF files can be up to 5 MiB. PDF import supports up to 100 pages and 500,000 extracted characters. Enter codes from scans manually. Unlock password-protected PDFs before import.
 
-The workspace starts in dark mode. Use the sun or moon button beside the language selector to switch themes. The browser remembers the choice. Both themes use white paper for the preview, PDF, and print.
+The workspace starts in dark mode. Use the sun or moon button in the header to switch themes. The browser remembers the choice. Both themes use white paper for the preview, PDF, and print.
 
 ## Session recovery
 

@@ -10,7 +10,11 @@ const languages = [
   { value: 'cs', label: resources.cs.translation.languageName, flag: czechFlag },
 ]
 
-const flagStyle = 'w-5 shrink-0 rounded-[2px] ring-1 ring-ink/15'
+function LanguageFlag({ src }: { src: string }) {
+  return <span className="grid w-[2em] shrink-0 place-items-center">
+    <img src={src} alt="" className="h-[1em] w-auto rounded-[2px] ring-1 ring-ink/15" />
+  </span>
+}
 
 export function LanguageSelector() {
   const { t, i18n } = useTranslation()
@@ -26,9 +30,9 @@ export function LanguageSelector() {
     >
       <SelectTrigger
         aria-label={t('language')} aria-description={current.label}
-        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-control-line bg-surface px-2 font-mono text-xs font-medium text-ink data-open:bg-subtle max-compact:gap-1 max-compact:px-1"
+        className="inline-flex h-toolbar-control shrink-0 items-center gap-1.5 rounded-md border border-control-line bg-surface px-2 font-mono text-xs font-medium text-ink data-open:bg-subtle max-compact:gap-1 max-compact:px-1"
       >
-        <img src={current.flag} alt="" className={flagStyle} />
+        <LanguageFlag src={current.flag} />
         <SelectValue>{current.value.toUpperCase()}</SelectValue>
         <ChevronDown size={12} className="text-muted" aria-hidden="true" />
       </SelectTrigger>
@@ -36,7 +40,7 @@ export function LanguageSelector() {
         {languages.map(({ value, label, flag }) => (
           <SelectItem key={value} value={value} lang={value} label={label}
             className="flex min-h-9 items-center gap-2 rounded px-2 text-sm data-highlighted:bg-subtle">
-            <img src={flag} alt="" className={flagStyle} />
+            <LanguageFlag src={flag} />
             {label}
             <SelectItemIndicator className="ms-auto"><Check size={15} aria-hidden="true" /></SelectItemIndicator>
           </SelectItem>
