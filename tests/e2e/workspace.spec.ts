@@ -16,6 +16,45 @@ function top(locator: Locator) {
   return locator.evaluate(element => element.getBoundingClientRect().top)
 }
 
+test('aligns optional labels with field errors and restores the label after correction', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 840 })
+  await page.goto('/')
+  await page.getByRole('combobox', { name: 'Language' }).click()
+  await page.getByRole('option', { name: 'Čeština' }).click()
+  const editor = page.getByRole('region', { name: 'Přidat účet' })
+  await editor.getByRole('combobox', { name: 'Název služby' }).fill('Team calendar')
+  const identifier = editor.getByRole('textbox', { name: 'Označení účtu' })
+  const website = editor.getByRole('textbox', { name: 'Web', exact: true })
+  const optional = editor.getByText('Nepovinné', { exact: true })
+  await expect(optional).toHaveCount(2)
+  await page.evaluate(() => document.fonts.ready)
+
+  async function expectRightAligned(message: Locator, input: Locator) {
+    const edge = await message.evaluate(el => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return range.getBoundingClientRect().right
+    })
+    const box = (await input.boundingBox())!
+    expect(edge).toBeCloseTo(box.x + box.width, 0)
+  }
+  await expectRightAligned(optional.first(), identifier)
+  await expectRightAligned(optional.last(), website)
+  await website.fill('localhost')
+  const before = await website.boundingBox()
+  await editor.getByRole('button', { name: 'Přidat účet' }).click()
+  const error = 'Zadejte veřejnou doménu webu nebo nechte pole prázdné.'
+  await expect(website).toHaveAccessibleDescription(error)
+  await expectRightAligned(editor.getByRole('alert').filter({ hasText: error }), website)
+  await expect(optional).toHaveCount(1)
+  await expect(identifier).toHaveAccessibleDescription('Nepovinné')
+  expect(await website.boundingBox()).toEqual(before)
+  await website.fill('')
+  await expect(website).toHaveAccessibleDescription('Nepovinné')
+  await expect(optional).toHaveCount(2)
+  await expectRightAligned(optional.last(), website)
+})
+
 test('disables overscroll on both axes for the page, nested scroll areas, and dialogs', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('html')).toHaveCSS('overscroll-behavior', 'none')

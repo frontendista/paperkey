@@ -32,16 +32,20 @@ const control = tv({
 })
 const fieldMessage = 'mt-1.75 text-xs/normal'
 
-function FieldHeading({ children, id, message, invalid }: {
+function FieldHeading({ children, id, message, invalid, hint }: {
   children: ReactNode
   id: string
-  message: string
-  invalid: boolean
+  message?: string
+  invalid?: boolean
+  hint?: string
 }) {
   return <div className="flex items-baseline justify-between gap-2">
     <div className="flex shrink-0 items-baseline gap-2">{children}</div>
-    <span id={id} role={invalid ? 'alert' : undefined}
-      className={cn('text-end text-xs/normal text-error', !invalid && 'invisible')}>{message}</span>
+    <div id={id} className="grid min-w-0 text-end text-xs/normal [&>span]:[grid-area:1/1]">
+      {message && <span role={invalid ? 'alert' : undefined}
+        className={cn('text-error', !invalid && 'invisible')}>{message}</span>}
+      {hint && !invalid && <span className="text-muted">{hint}</span>}
+    </div>
   </div>
 }
 
@@ -141,19 +145,19 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
           {!icon.showWebsite && lookupHint}
         </Field>
         <Field name="identifier" data-agent-secret>
-          <div className="flex items-center gap-2">
-            <FieldLabel className={label}>{t('identifier')}</FieldLabel><span className="text-xs/normal text-muted">{t('optional')}</span>
-          </div>
+          <FieldHeading id="identifier-hint" hint={t('optional')}>
+            <FieldLabel className={label}>{t('identifier')}</FieldLabel>
+          </FieldHeading>
           <Input className={cn(control({ kind: 'input' }), 'mt-1.5')} value={draft.identifier} placeholder={t('identifierExample')} spellCheck={false}
-            autoCapitalize="none" onValueChange={identifier => change({identifier})} />
+            aria-describedby="identifier-hint" autoCapitalize="none" onValueChange={identifier => change({identifier})} />
         </Field>
         {icon.showWebsite && <Field name="website" invalid={websiteError} data-agent-secret>
-          <FieldHeading id="website-error" message={t('websiteInvalid')} invalid={websiteError}>
-            <FieldLabel className={label}>{t('website')}</FieldLabel><span className="text-xs/normal text-muted">{t('optional')}</span>
+          <FieldHeading id="website-message" message={t('websiteInvalid')} invalid={websiteError} hint={t('optional')}>
+            <FieldLabel className={label}>{t('website')}</FieldLabel>
           </FieldHeading>
           <Input ref={websiteInput} className={cn(control({ kind: 'input' }), 'mt-1.5')} value={draft.website ?? ''}
             placeholder="example.com" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false}
-            aria-invalid={websiteError} aria-describedby={websiteError ? 'website-error' : lookupHint ? 'service-icon-hint' : undefined}
+            aria-invalid={websiteError} aria-describedby={lookupHint ? 'website-message service-icon-hint' : 'website-message'}
             onValueChange={website => change({ website })} />
           {lookupHint}
         </Field>}
