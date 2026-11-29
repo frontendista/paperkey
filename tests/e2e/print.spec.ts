@@ -11,5 +11,5 @@ test('prints the empty sheet heading and hides workspace navigation', async ({ p
 
   await page.emulateMedia({ media: 'print' })
   for (const control of controls) await expect(control).toBeHidden()
-  await expect(page.getByRole('heading', { level: 1, name: 'Backup Code Printer' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Paperkey' })).toBeVisible()
 })

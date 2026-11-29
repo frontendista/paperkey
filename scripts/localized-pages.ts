@@ -1,5 +1,5 @@
 import type { Plugin, PreviewServer, ViteDevServer } from 'vite'
-import { languageFromPath, languages, pageMetadata, siteUrl, type Language } from '../src/lib/i18n/pages.ts'
+import { languageFromPath, languages, pageMetadata, siteName, siteUrl, type Language } from '../src/lib/i18n/pages.ts'
 
 function escapeHtml(text: string) {
   return text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -7,12 +7,14 @@ function escapeHtml(text: string) {
 
 function renderPage(html: string, language: Language) {
   const { title, canonical, tags } = pageMetadata(language)
+  const website = { '@context': 'https://schema.org', '@type': 'WebSite', name: siteName, url: siteUrl }
   const head = [
     `<title>${escapeHtml(title)}</title>`,
     `<link rel="canonical" href="${canonical}" />`,
     ...languages.map(code => `<link rel="alternate" hreflang="${code}" href="${siteUrl}${code}" />`),
     `<link rel="alternate" hreflang="x-default" href="${siteUrl}" />`,
     ...tags.map(({ attribute, key, content }) => `<meta ${attribute}="${key}" content="${escapeHtml(content)}" />`),
+    `<script type="application/ld+json">${JSON.stringify(website)}</script>`,
   ]
   return html.replace('{{language}}', language).replace('<!-- Localized page metadata -->', () => head.join('\n    '))
 }

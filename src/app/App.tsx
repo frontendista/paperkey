@@ -22,6 +22,7 @@ import { fontString } from '../features/backup-codes/output/paper'
 import { draftFavicon } from '../features/backup-codes/services'
 import type { Account, Draft, EntryContent, SheetState } from '../features/backup-codes/types'
 import { useFaviconRequests } from '../features/backup-codes/use-favicon-requests'
+import { siteName } from '../lib/i18n/pages'
 
 const blank: Draft = { service: '', identifier: '', text: '', editingId: null, website: undefined }
 const noticeStyle = 'border-b border-line px-panel-x py-2 text-sm text-warning'
@@ -186,7 +187,7 @@ export default function App() {
           </nav>
         </div>
       </header>
-      <main className="flex min-h-0 flex-1 flex-col" aria-label={t('appTitle')}>
+      <main className="flex min-h-0 flex-1 flex-col" aria-label={siteName}>
         {ready && !storageAvailable && <p className={noticeStyle} role="status">{t('noStorage')}</p>}
         {exportError && <p className={noticeStyle} role="alert">{t('exportError')}</p>}
         <SegmentedControl className="flex flex-none gap-[3px] border-b border-line bg-subtle p-[3px] workspace:hidden" aria-label={t('workspace')} value={view} onValueChange={value => { if (value) setView(value) }}>
@@ -209,7 +210,7 @@ export default function App() {
         <p className="sr-only" role="status">{notice && t(notice)}</p>
       </main>
     </div>
-    {!accounts.length && <section className="hidden print:block"><h1>{t('appTitle')}</h1><p>{t('previewEmpty')}</p></section>}
+    {!accounts.length && <section className="hidden print:block"><h1>{siteName}</h1><p>{t('previewEmpty')}</p></section>}
     <PrintDocument pages={pages} />
   </>
 }

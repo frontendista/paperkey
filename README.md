@@ -1,6 +1,6 @@
-# Backup Code Printer
+# Paperkey
 
-Paperkey makes a printable recovery sheet for multiple accounts. It runs in the browser. Vite builds static files that include the fonts, PDF reader, and PDF writer.
+[Paperkey](https://paperkey.frontendista.cz/) makes a printable recovery sheet for multiple accounts. It runs in the browser. Vite builds static files that include the fonts, PDF reader, and PDF writer.
 
 ## Make a sheet
 
@@ -120,7 +120,7 @@ mise exec -- pnpm preview
 
 Vite loads the public project token (`VITE_POSTHOG_LIVE_PROJECT_TOKEN`) and the event path (`VITE_POSTHOG_PROXY_PATH=/folio`) from [`.env.production`](.env.production). The browser posts events to `/folio` on Paperkey's own origin. Vercel removes cookies, authorization, and referrer headers before forwarding the request to the EU ingestion endpoint in [`vercel.json`](vercel.json).
 
-The live token applies only to `backup-code-printer.vercel.app`. To enable a separate EU project on another Vercel deployment, set `VITE_POSTHOG_PROJECT_TOKEN` before building. For a project in another region, also update the proxy destination.
+The live token applies only to `paperkey.frontendista.cz`. To enable a separate EU project on another Vercel deployment, set `VITE_POSTHOG_PROJECT_TOKEN` before building. For a project in another region, also update the proxy destination.
 
 The configured site sends standard pageview and page exit events to the PostHog Web Analytics dashboard. PostHog uses a first-party cookie to recognize returning browsers. If local storage is blocked, analytics uses memory for that visit. URL data is limited to the language page and referring site. The app excludes sheet contents, form entries, query strings, and URL fragments. Analytics stays off during development.
 

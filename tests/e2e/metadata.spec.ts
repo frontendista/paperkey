@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test'
 
 test.use({ javaScriptEnabled: false })
 
-const site = 'https://backup-code-printer.vercel.app'
+const site = 'https://paperkey.frontendista.cz'
 const variants = {
-  en: { title: 'Backup Code Printer', description: /2FA backup codes/, alt: /Print your backup codes/, image: '/paperkey-preview.png', locale: 'en_GB', alternate: 'cs_CZ' },
-  cs: { title: 'Tisk záložních kódů', description: /záložní kódy/, alt: /Vytiskněte si záložní kódy/, image: '/paperkey-preview-cs.png', locale: 'cs_CZ', alternate: 'en_GB' },
+  en: { title: 'Paperkey | Print your 2FA backup codes', description: /2FA backup codes/, alt: /Print your backup codes/, image: '/paperkey-preview.png', locale: 'en_GB', alternate: 'cs_CZ' },
+  cs: { title: 'Paperkey | Tisk záložních kódů pro dvoufázové ověření', description: /záložní kódy/, alt: /Vytiskněte si záložní kódy/, image: '/paperkey-preview-cs.png', locale: 'cs_CZ', alternate: 'en_GB' },
 }
 
 for (const language of ['en', 'cs'] as const) {
@@ -29,6 +29,10 @@ for (const [path, language] of [['/en', 'en'], ['/cs', 'cs'], ['/', 'en']] as co
     expect(response?.status()).toBe(200)
     const variant = variants[language]
     const canonical = `${site}/${language}`
+    const website = await page.locator('script[type="application/ld+json"]').textContent()
+    expect(JSON.parse(website!)).toMatchObject({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Paperkey', url: site + '/' })
+    await expect(page.locator('meta[name="application-name"]')).toHaveAttribute('content', 'Paperkey')
+    await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'Paperkey')
     await expect(page.locator('html')).toHaveAttribute('lang', language)
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical)
     for (const [code, href] of [['en', '/en'], ['cs', '/cs'], ['x-default', '/']]) {
@@ -40,12 +44,12 @@ for (const [path, language] of [['/en', 'en'], ['/cs', 'cs'], ['/', 'en']] as co
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website')
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image')
 
-    const title = `${variant.title} | Paperkey`
-    await expect(page).toHaveTitle(title)
+    await expect(page).toHaveTitle(variant.title)
     const description = await page.locator('meta[name="description"]').getAttribute('content')
+    expect(description).toContain('Paperkey')
     expect(description).toMatch(variant.description)
     for (const [attribute, prefix] of [['property', 'og'], ['name', 'twitter']]) {
-      await expect(page.locator(`meta[${attribute}="${prefix}:title"]`)).toHaveAttribute('content', title)
+      await expect(page.locator(`meta[${attribute}="${prefix}:title"]`)).toHaveAttribute('content', variant.title)
       await expect(page.locator(`meta[${attribute}="${prefix}:description"]`)).toHaveAttribute('content', description!)
       await expect(page.locator(`meta[${attribute}="${prefix}:image"]`)).toHaveAttribute('content', site + variant.image)
       await expect(page.locator(`meta[${attribute}="${prefix}:image:alt"]`)).toHaveAttribute('content', variant.alt)

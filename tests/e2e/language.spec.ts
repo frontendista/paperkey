@@ -47,7 +47,7 @@ test('shows the browser language and remembers a selection on a 280 px screen', 
   await expect(saved).toHaveText('English')
   await expect(saved).toHaveAccessibleDescription('English')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page).toHaveTitle('Backup Code Printer | Paperkey')
+  await expect(page).toHaveTitle('Paperkey | Print your 2FA backup codes')
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /2FA backup codes/)
 })
 
@@ -68,7 +68,7 @@ test('keeps the draft and metadata in sync when navigating between language URLs
   await page.getByRole('combobox', { name: 'Language', exact: true }).click()
   await page.getByRole('option', { name: 'Čeština' }).click()
   await expect(page).toHaveURL(/\/cs\?source=link&tag=a&tag=b&print#sheet$/)
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://backup-code-printer.vercel.app/cs')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://paperkey.frontendista.cz/cs')
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'cs_CZ')
   await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute('content', /záložní kódy/)
 
@@ -78,7 +78,7 @@ test('keeps the draft and metadata in sync when navigating between language URLs
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'en_GB')
   await page.goForward()
   await expect(page.getByRole('textbox', { name: 'Záložní kódy' })).toHaveValue('EXAMPLE-DRAFT')
-  await expect(page).toHaveTitle('Tisk záložních kódů | Paperkey')
+  await expect(page).toHaveTitle('Paperkey | Tisk záložních kódů pro dvoufázové ověření')
 })
 
 test('opens the Czech service list and keeps typed text on Escape and Tab', async ({ page }) => {
@@ -137,7 +137,7 @@ test.describe('when the browser language is unsupported', () => {
     await expect(translated).toHaveText('Čeština')
     await expect(page.getByRole('navigation', { name: 'Akce s listem' }).getByRole('button', { name: 'Další možnosti tisku' })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
-    await expect(page).toHaveTitle('Tisk záložních kódů | Paperkey')
+    await expect(page).toHaveTitle('Paperkey | Tisk záložních kódů pro dvoufázové ověření')
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /záložní kódy/)
   })
 })

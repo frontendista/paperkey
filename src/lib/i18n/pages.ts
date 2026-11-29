@@ -4,7 +4,8 @@ import en from './locales/en.json' with { type: 'json' }
 export const resources = { en: { translation: en }, cs: { translation: cs } }
 export const languages = ['en', 'cs'] as const
 export type Language = typeof languages[number]
-export const siteUrl = 'https://backup-code-printer.vercel.app/'
+export const siteName = 'Paperkey'
+export const siteUrl = 'https://paperkey.frontendista.cz/'
 
 const locales = { en: 'en_GB', cs: 'cs_CZ' }
 const images = { en: 'paperkey-preview.png', cs: 'paperkey-preview-cs.png' }
@@ -14,12 +15,14 @@ export function languageFromPath(pathname: string) {
 }
 
 export function pageMetadata(language: Language) {
-  const { appTitle, appDescription, previewImageAlt } = resources[language].translation
-  const title = `${appTitle} | Paperkey`
+  const { pageTopic, appDescription, previewImageAlt } = resources[language].translation
+  const title = `${siteName} | ${pageTopic}`
   const canonical = `${siteUrl}${language}`
   const image = siteUrl + images[language]
   const tags = {
+    'application-name': siteName,
     description: appDescription,
+    'og:site_name': siteName,
     'og:title': title,
     'og:description': appDescription,
     'og:url': canonical,

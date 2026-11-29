@@ -1,6 +1,6 @@
 {
-  "appTitle": "Tisk záložních kódů",
-  "appDescription": "Uspořádejte si záložní kódy pro dvoufázové ověření podle účtů. List s kódy si vytiskněte nebo uložte jako PDF. Kódy zůstávají ve vašem prohlížeči.",
+  "pageTopic": "Tisk záložních kódů pro dvoufázové ověření",
+  "appDescription": "V aplikaci Paperkey si uspořádáte záložní kódy a klíče pro obnovení podle účtů. List si vytiskněte nebo uložte jako PDF. Kódy zůstávají ve vašem prohlížeči.",
   "previewImageAlt": "Paperkey: Vytiskněte si záložní kódy. Na ukázkovém listu jsou kódy skryté a seskupené podle účtů.",
   "language": "Jazyk",
   "languageName": "Čeština",
