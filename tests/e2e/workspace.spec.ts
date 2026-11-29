@@ -55,6 +55,7 @@ test('fills the editor height with the textarea and keeps controls still during 
     await expect(editor.getByRole('alert')).toHaveCount(1)
     expect(await bounds()).toEqual(before)
     await codes.fill('')
+    await page.evaluate(() => navigator.locks.request('backup-code-printer.sheet.v1', () => {}))
   }
 })
 
