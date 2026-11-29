@@ -1,8 +1,7 @@
 'use client'
 
-import { Download, IdCard, Layers, PanelLeft, Printer, Trash2 } from 'lucide-react'
+import { IdCard, Layers, PanelLeft, Trash2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Button } from '@ui-sdk/react/button'
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
 import { useTranslation } from 'react-i18next'
 import { LanguageSelector } from '../components/i18n/LanguageSelector'
@@ -11,6 +10,7 @@ import { ConfirmButton } from '../components/ui/ConfirmButton'
 import { button, countPill } from '../components/ui/styles'
 import { AccountEditor } from '../features/backup-codes/components/AccountEditor'
 import { AccountList } from '../features/backup-codes/components/AccountList'
+import { PrintActions } from '../features/backup-codes/components/PrintActions'
 import { SheetPanel } from '../features/backup-codes/components/SheetPanel'
 import { readCodeFile, getImportError } from '../features/backup-codes/import'
 import { useSheetSession } from '../features/backup-codes/session'
@@ -103,11 +103,10 @@ export default function App() {
           <nav className="flex items-center gap-2 border-s border-line ps-[18px] max-toolbar:col-span-full max-toolbar:justify-end max-toolbar:gap-1.5 max-toolbar:border-0 max-toolbar:ps-0" aria-label={t('sheetActions')}>
             <ConfirmButton className={button({ tone: 'ghost', size: 'nav', class: 'max-toolbar:me-auto max-compact:[&>svg]:hidden' })} disabled={!hasContent} title={t('clearTitle')} description={t('clearMessage')}
               confirm={t('clearConfirm')} onConfirm={clear}><Trash2 size={15} />{t('clear')}</ConfirmButton>
-            <Button className={button({ size: 'nav' })} disabled={!accounts.length} onClick={() => window.print()}><Printer size={16} />{t('print')}</Button>
-            <Button className={button({ tone: 'accent', size: 'nav', class: 'group/download' })} disabled={!pages.length} pendingAnnouncement={t('downloading')} onClick={async () => {
+            <PrintActions disabled={!pages.length} onDownload={async () => {
               setExportError(false)
               try { await downloadSheet(pages) } catch { setExportError(true) }
-            }}><Download size={16} /><span className="group-data-pending/download:hidden">{t('download')}</span><span className="hidden group-data-pending/download:inline">{t('downloading')}</span></Button>
+            }} />
           </nav>
         </div>
       </header>

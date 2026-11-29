@@ -6,7 +6,7 @@ Paperkey makes a printable recovery sheet for multiple accounts. It runs in the 
 
 1. Enter a service name. Add an account identifier, such as an email address, to distinguish accounts at the same service.
 2. Paste one code per line, or select **Upload file** to import a TXT file or a PDF with selectable text. Review the codes and select **Add account**. Repeat for each account.
-3. Check the preview. Select **Download PDF**, **Print**, or use the browser print shortcut. The A4 sheet has a box for each code. Mark it with a pen after use.
+3. Check the preview. Select **Print** or use the browser print shortcut. To download the PDF, select the arrow beside **Print**, then **Download PDF**. The A4 sheet has a box for each code. Mark it with a pen after use.
 4. Select **Clear session** to remove the saved draft and accounts from this browser. Keep the printed sheet and any downloaded PDF in a safe place.
 
 Select **EN** or **CS** to change the language of the editor and the sheet. TXT and PDF files can be up to 5 MiB. PDF import supports up to 100 pages and 500,000 extracted characters. Enter codes from scans manually. Unlock password-protected PDFs before import.

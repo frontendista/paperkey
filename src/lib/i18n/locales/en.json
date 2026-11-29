@@ -12,6 +12,7 @@
   "previewView": "Preview",
   "accountsView": "Accounts",
   "print": "Print",
+  "morePrintOptions": "More print options",
   "download": "Download PDF",
   "downloading": "Preparing PDF",
   "exportError": "The PDF could not be created. Try again or use Print.",
