@@ -85,3 +85,44 @@
     @apply shrink-0;
   }
 }
+
+@layer components {
+  @media (hover: hover) and (pointer: fine) {
+    .account-row::before {
+      content: "";
+      @apply pointer-events-none absolute inset-0 -z-1 rounded-[inherit] bg-ink/5 ring-1 ring-ink/10 ring-inset;
+    }
+
+    .account-row:not(:hover, :focus-within)::before,
+    .account-row:not(:hover, :focus-within) .account-row-actions {
+      opacity: 0;
+    }
+
+    .account-row:not(:hover, :focus-within) .account-row-count {
+      /* Move the count across both size-8 buttons and their gap-1 spaces. */
+      translate: calc(18 * var(--spacing)) 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .account-row {
+        overflow-x: clip;
+      }
+
+      .account-row:not(:focus-within)::before {
+        transition: opacity 140ms var(--ease-press), scale var(--account-row-spring);
+      }
+
+      .account-row:not(:focus-within) :is(.account-row-count, .account-row-actions) {
+        transition: translate var(--account-row-spring), opacity 140ms var(--ease-press);
+      }
+
+      .account-row:not(:hover, :focus-within)::before {
+        scale: 0.99 0.94;
+      }
+
+      .account-row:not(:hover, :focus-within) .account-row-actions {
+        translate: 0.875rem 0;
+      }
+    }
+  }
+}

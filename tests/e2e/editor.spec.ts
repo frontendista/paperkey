@@ -222,6 +222,7 @@ test('keeps the account details and actions on one line as the list width change
   await page.setViewportSize({ width: 320, height: 650 })
   await expect(solo.getByRole('button', { name: 'Edit Solo', exact: true })).toBeInViewport()
   await expect(solo.getByRole('button')).toHaveCount(2)
+  await edit.focus()
   const fields = [row.getByText(service, { exact: true }), row.getByText(identifier, { exact: true }), row.getByText('1 code'), edit, remove]
   const rowBox = (await row.boundingBox())!
   let previousRight = rowBox.x

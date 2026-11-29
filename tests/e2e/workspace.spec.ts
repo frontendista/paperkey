@@ -138,13 +138,23 @@ test('centers the empty account state below its header and shows only the sample
   }
 })
 
-test('separates saved account rows with a visible background and a gap in both themes', async ({ page }) => {
+async function addTestAccounts(page: Page) {
   await page.goto('/')
   for (const service of ['First account', 'Second account']) {
     await page.getByRole('combobox', { name: 'Service name', exact: true }).fill(service)
     await page.getByRole('textbox', { name: 'Recovery codes' }).fill('TEST-1234')
     await page.getByRole('button', { name: 'Add account', exact: true }).click()
   }
+}
+
+function actionVisibility(row: Locator) {
+  return row.getByRole('button').evaluateAll(buttons =>
+    buttons.map(button => button.checkVisibility({ opacityProperty: true })),
+  )
+}
+
+test('separates saved account rows with a visible background and a gap in both themes', async ({ page }) => {
+  await addTestAccounts(page)
   const panel = page.getByRole('region', { name: 'Accounts on sheet' })
   const rows = panel.getByRole('listitem')
   await expect(rows).toHaveCount(2)
@@ -159,6 +169,60 @@ test('separates saved account rows with a visible background and a gap in both t
     const first = (await rows.first().boundingBox())!
     expect(await top(rows.last())).toBeGreaterThan(first.y + first.height)
   }
+})
+
+test('reveals the actions inside the hovered or keyboard-focused account row', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await addTestAccounts(page)
+  const rows = page.getByRole('region', { name: 'Accounts on sheet' }).getByRole('listitem')
+  const first = rows.first()
+  const second = rows.last()
+  const highlight = () => first.evaluate(row => getComputedStyle(row, '::before').opacity)
+  const positions = () => first.getByText('1 code', { exact: true }).or(first.getByRole('button'))
+    .evaluateAll(elements => elements.map(element => element.getBoundingClientRect().x))
+
+  await expect.poll(() => actionVisibility(first)).toEqual([false, false])
+  const bounds = await first.boundingBox()
+  const idlePositions = await positions()
+  await first.getByText('First account', { exact: true }).hover()
+  await expect.poll(() => actionVisibility(first)).toEqual([true, true])
+  await expect.poll(highlight).toBe('1')
+  await expect.poll(() => actionVisibility(second)).toEqual([false, false])
+  const hoverPositions = await positions()
+  for (const [index, start] of idlePositions.entries()) {
+    expect(start - hoverPositions[index]).toBeGreaterThan(8)
+  }
+  expect(await first.boundingBox()).toEqual(bounds)
+  await first.getByRole('button', { name: 'Remove First account' }).hover()
+  await expect.poll(() => actionVisibility(first)).toEqual([true, true])
+
+  await page.getByRole('heading', { name: 'Accounts on sheet' }).hover()
+  await expect.poll(() => actionVisibility(first)).toEqual([false, false])
+  await expect.poll(highlight).toBe('0')
+  await expect.poll(positions).toEqual(idlePositions)
+  await first.getByRole('button', { name: 'Remove First account' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(second.getByRole('button', { name: 'Edit Second account' })).toBeFocused()
+  await expect.poll(() => actionVisibility(second)).toEqual([true, true])
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('combobox', { name: 'Service name', exact: true })).toHaveValue('Second account')
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await first.hover()
+  await expect.poll(() => actionVisibility(first)).toEqual([true, true])
+  expect(await first.evaluate(row => row.getAnimations({ subtree: true }).length)).toBe(0)
+})
+
+test.describe('touch input', () => {
+  test.use({ hasTouch: true })
+
+  test('shows both account actions before the first tap', async ({ page }) => {
+    await addTestAccounts(page)
+    const row = page.getByRole('region', { name: 'Accounts on sheet' }).getByRole('listitem').first()
+    await expect.poll(() => actionVisibility(row)).toEqual([true, true])
+    await row.getByRole('button', { name: 'Remove First account' }).tap()
+    await expect(page.getByRole('alertdialog')).toBeVisible()
+  })
 })
 
 test('keeps the three wide-screen panels and header actions in place while each panel scrolls', async ({ page }) => {
