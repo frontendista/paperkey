@@ -1,8 +1,8 @@
-import { Printer } from 'lucide-react'
+import { Info, Printer } from 'lucide-react'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
 import { useTranslation } from 'react-i18next'
-import { cn } from 'cn'
-import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle } from '../ui/styles'
+import { ButtonTooltip } from '../ui/ButtonTooltip'
+import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle, iconButton } from '../ui/styles'
 
 export function SessionInfo({ available, saving, saved }: { available: boolean; saving: boolean; saved: boolean }) {
   const { t } = useTranslation()
@@ -10,14 +10,14 @@ export function SessionInfo({ available, saving, saved }: { available: boolean; 
   if (saving) status = 'saving'
   if (!available) status = 'tabOnly'
   return <Dialog>
-    <DialogTrigger className="flex min-w-[15ch] items-center gap-[7px] font-mono text-xs text-[#46553e] max-toolbar:min-w-0 max-toolbar:text-[11px] max-compact:font-sans" aria-label={t('privacy')}>
-      <i aria-hidden="true" className={cn('size-[7px] shrink-0 rounded-full ring-[3px]', saving || !available ? 'bg-[#8b6b32] ring-[#f7f2e7]' : 'bg-[#648e3c] ring-[#f0f6e8]')} />
-      <span role="status">{t(status)}</span>
-    </DialogTrigger>
+    <ButtonTooltip text={t('privacy')}>
+      <DialogTrigger className={iconButton} aria-label={t('privacy')}><Info size={17} aria-hidden="true" /></DialogTrigger>
+    </ButtonTooltip>
     <DialogBackdrop className={dialogBackdrop} />
     <DialogContent className={dialogContent}>
       <DialogTitle className={dialogTitle}>{t('privacy')}</DialogTitle>
-      <DialogDescription className={dialogDescription}>{t('privateDetails')} {t('privacyDetails')}</DialogDescription>
+      <DialogDescription className={dialogDescription}>{t('privateDetails')} {t(available ? 'privacyDetails' : 'noStorage')}</DialogDescription>
+      <p role="status" className="mb-4 text-sm text-muted">{t(status)}</p>
       <DialogClose className={button({ tone: 'dark' })}>{t('close')}</DialogClose>
     </DialogContent>
   </Dialog>
@@ -25,7 +25,7 @@ export function SessionInfo({ available, saving, saved }: { available: boolean; 
 
 export function Brand() {
   return <h1 className="flex items-center gap-2.5 text-[22px] font-[650] tracking-[-.065em] max-compact:text-[19px]">
-    <span className="grid size-[34px] place-items-center rounded-lg bg-[#222820] text-[#e2f7bd] max-compact:size-[29px]"><Printer size={23} /></span>
+    <span className="grid size-[34px] place-items-center rounded-lg bg-ink text-accent max-compact:size-[29px]"><Printer size={23} aria-hidden="true" /></span>
     Paperkey
   </h1>
 }

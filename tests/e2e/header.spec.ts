@@ -1,0 +1,100 @@
+import { expect, test } from '@playwright/test'
+
+test.use({ locale: 'en-US' })
+
+test('shows session status only inside the privacy dialog', async ({ page }) => {
+  await page.goto('/')
+  const banner = page.getByRole('banner')
+  const privacy = banner.getByRole('button', { name: 'Session privacy' })
+  const dialog = page.getByRole('dialog', { name: 'Session privacy' })
+  await expect(privacy).toHaveText('')
+  await expect(banner.getByRole('status')).toBeHidden()
+  await privacy.press('Enter')
+  await expect(dialog).toHaveAccessibleDescription(/Files and codes stay in your browser/)
+  await expect(dialog.getByRole('status')).toHaveText('Local session')
+  await dialog.getByRole('button', { name: 'Close' }).press('Enter')
+  await expect(dialog).toBeHidden()
+  await expect(privacy).toBeFocused()
+
+  await page.getByRole('textbox', { name: 'Service name' }).fill('Draft service')
+  await privacy.click()
+  await expect(dialog.getByRole('status')).toHaveText('Session saved')
+  await page.keyboard.press('Escape')
+  await expect(privacy).toBeFocused()
+  await expect(banner.getByText('Session saved', { exact: true })).toBeHidden()
+})
+
+test('shows the clear tooltip on hover and keyboard focus and asks before clearing', async ({ page }) => {
+  await page.goto('/')
+  const clear = page.getByRole('banner').getByRole('button', { name: 'Clear session' })
+  const tooltip = page.getByRole('tooltip', { name: 'Clear session' })
+  const dialog = page.getByRole('alertdialog', { name: 'Clear this session?' })
+  const service = page.getByRole('textbox', { name: 'Service name' })
+  await expect(clear).toHaveText('')
+  await expect(clear).toBeDisabled()
+  await clear.hover()
+  await expect(tooltip).toBeVisible()
+  await clear.press('Enter')
+  await expect(dialog).toBeHidden()
+
+  await service.fill('Draft to clear')
+  await service.hover()
+  await expect(tooltip).toBeHidden()
+  await expect(clear).toBeEnabled()
+  await clear.hover()
+  await expect(tooltip).toBeVisible()
+  await service.hover()
+  await expect(tooltip).toBeHidden()
+
+  await clear.focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(clear).toBeFocused()
+  await expect(tooltip).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(tooltip).toBeHidden()
+  await expect(clear).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(dialog).toHaveAccessibleDescription('This removes all accounts and the current draft from this browser.')
+  const cancel = dialog.getByRole('button', { name: 'Cancel' })
+  await expect(cancel).toBeFocused()
+  await cancel.press('Enter')
+  await expect(clear).toBeFocused()
+  await expect(service).toHaveValue('Draft to clear')
+
+  await clear.press('Space')
+  await dialog.getByRole('button', { name: 'Clear all data' }).press('Enter')
+  await expect(service).toHaveValue('')
+  await expect(dialog).toBeHidden()
+  await expect(clear).toBeDisabled()
+  await expect(clear).toBeFocused()
+})
+
+test('the UI SDK can open privacy and requests approval before it clears the session', async ({ page }) => {
+  await page.goto('/')
+  const service = page.getByRole('textbox', { name: 'Service name' })
+  await service.fill('Draft to keep')
+  const controls = await page.evaluateHandle(async url => {
+    const { createAgent } = await import(url) as typeof import('./agent')
+    let approved = false
+    const agent = createAgent({ allow: step => !step.confirm || approved })
+    return {
+      privacy: () => agent.act({ steps: [{ ref: 'Session privacy', action: 'press' }] }),
+      close: () => agent.act({ steps: [{ ref: 'Session privacy', action: 'press', args: ['Close'] }] }),
+      clear(approve: boolean) {
+        approved = approve
+        return agent.act({ steps: [{ ref: 'Clear session', action: 'press', args: ['Clear all data'] }] })
+      },
+    }
+  }, '/tests/e2e/agent.ts')
+
+  expect((await controls.evaluate(api => api.privacy())).ok).toBe(true)
+  await expect(page.getByRole('dialog', { name: 'Session privacy' })).toBeVisible()
+  expect((await controls.evaluate(api => api.close())).ok).toBe(true)
+  const refusal = await controls.evaluate(api => api.clear(false))
+  expect(refusal.ok).toBe(false)
+  expect(refusal.error?.message).toContain('This removes all accounts and the current draft from this browser.')
+  await expect(service).toHaveValue('Draft to keep')
+  expect((await controls.evaluate(api => api.clear(true))).ok).toBe(true)
+  await expect(service).toHaveValue('')
+})

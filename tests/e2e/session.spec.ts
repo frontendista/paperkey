@@ -6,7 +6,16 @@ const sheetKey = 'backup-code-printer.sheet.v1'
 const service = (page: Page) => page.getByRole('textbox', { name: 'Service name' })
 const identifier = (page: Page) => page.getByRole('textbox', { name: 'Account identifier' })
 const codes = (page: Page) => page.getByRole('textbox', { name: 'Recovery codes' })
-const sessionStatus = (page: Page) => page.getByRole('banner').getByRole('status')
+
+async function reloadPopulatedSheet(page: Page) {
+  await Promise.all([
+    page.waitForEvent('dialog').then(async dialog => {
+      await dialog.accept()
+      expect(dialog.type()).toBe('beforeunload')
+    }),
+    page.reload(),
+  ])
+}
 
 async function settled(page: Page) {
   await page.evaluate(key => navigator.locks.request(key, () => {}), sheetKey)
@@ -42,7 +51,7 @@ test('recovers the saved account and its unsaved edits on reload and a fresh tab
   await identifier(page).fill('synthetic@example.invalid')
   await codes(page).fill('FAKE-DRAFT-ONE\nFAKE-DRAFT-TWO')
   await expect(codes(page)).toHaveValue('FAKE-DRAFT-ONE\nFAKE-DRAFT-TWO')
-  await expect(sessionStatus(page)).toHaveText('Session saved')
+  await settled(page)
 
   const storage = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, document.cookie]))
   for (const value of ['Synthetic service', 'synthetic@example.invalid', 'SYNTHETIC-', 'FAKE-DRAFT-']) {
@@ -53,7 +62,7 @@ test('recovers the saved account and its unsaved edits on reload and a fresh tab
   expect(key?.sameSite).toBe('Strict')
   expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBeTruthy()
 
-  await page.reload()
+  await reloadPopulatedSheet(page)
   await expect(codes(page)).toHaveValue('FAKE-DRAFT-ONE\nFAKE-DRAFT-TWO')
   await page.close()
   const revisit = await context.newPage()
@@ -73,7 +82,7 @@ test('cannot restore encrypted account data without its session cookie', async (
   await settled(page)
   expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBeTruthy()
   await context.clearCookies()
-  await page.reload()
+  await reloadPopulatedSheet(page)
   await expect(service(page)).toBeEditable()
   await expect(page.getByRole('button', { name: /^Edit Cookie example/ })).toHaveCount(0)
   expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBeNull()
@@ -99,7 +108,7 @@ test('the cookie sent on a normal request cannot decrypt the stored sheet', asyn
     return { cookieDecrypts, shareOnRequest: cookie!.includes(localShare) }
   }, { sheetKey, cookie, token: nonce.value })
   expect(result).toEqual({ cookieDecrypts: false, shareOnRequest: false })
-  await page.reload()
+  await reloadPopulatedSheet(page)
   await expect(service(page)).toBeEditable()
   await expect(page.getByRole('button', { name: /^Edit Network example/ })).toHaveCount(0)
 })
@@ -111,9 +120,12 @@ test('keeps the latest input while an older draft is still encrypting', async ({
   await expect(page.locator('html')).toHaveAttribute('data-encrypting', 'true')
   await codes(page).fill('SYNTHETIC-SECOND')
   await codes(page).fill('SYNTHETIC-LATEST')
-  await expect(sessionStatus(page)).toHaveText('Saving…')
+  await page.getByRole('button', { name: 'Session privacy' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Session privacy' })
+  await expect(dialog.getByRole('status')).toHaveText('Saving…')
   await page.evaluate(() => window.dispatchEvent(new Event('release-encryption')))
-  await expect(sessionStatus(page)).toHaveText('Session saved')
+  await expect(dialog.getByRole('status')).toHaveText('Session saved')
+  await dialog.getByRole('button', { name: 'Close' }).click()
   await page.reload()
   await expect(codes(page)).toHaveValue('SYNTHETIC-LATEST')
 })
@@ -129,7 +141,6 @@ test('clear in another tab cancels an encryption already in progress', async ({ 
   await expect(page.locator('html')).toHaveAttribute('data-encrypting', 'true')
   await clear(other)
   await expect(codes(page)).toHaveValue('')
-  await expect(sessionStatus(page)).toHaveText('Local session')
   await expect(page.getByRole('button', { name: /^Edit Clear example/ })).toHaveCount(0)
   await page.evaluate(() => window.dispatchEvent(new Event('release-encryption')))
   await settled(page)
@@ -197,8 +208,14 @@ for (const blocked of ['storage', 'cookies'] as const) {
     await page.goto('/')
     await addAccount(page, 'Memory example')
     await expect(page.getByRole('button', { name: /^Edit Memory example/ })).toBeVisible()
-    await expect(sessionStatus(page)).toHaveText('Tab only')
-    await page.reload()
+    const warning = 'Session saving is unavailable. Keep this tab open until you print or download.'
+    await expect(page.getByRole('main').getByText(warning, { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Session privacy' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Session privacy' })
+    await expect(dialog.getByRole('status')).toHaveText('Tab only')
+    await expect(dialog).toHaveAccessibleDescription(/Session saving is unavailable/)
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await reloadPopulatedSheet(page)
     await expect(service(page)).toBeEditable()
     await expect(page.getByRole('button', { name: /^Edit Memory example/ })).toHaveCount(0)
     expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBeNull()

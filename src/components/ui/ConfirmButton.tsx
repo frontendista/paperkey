@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from '@ui-sdk/react/alert-dialog'
 import { useTranslation } from 'react-i18next'
+import { ButtonTooltip } from './ButtonTooltip'
 import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle } from './styles'
 
 interface Props {
   children: ReactNode
   label?: string
+  tooltip?: string
   disabled?: boolean
   className: string
   title: string
@@ -14,10 +16,12 @@ interface Props {
   onConfirm: () => void
 }
 
-export function ConfirmButton({ children, label, disabled, className, title, description, confirm, onConfirm }: Props) {
+export function ConfirmButton({ children, label, tooltip, disabled, className, title, description, confirm, onConfirm }: Props) {
   const { t } = useTranslation()
   return <AlertDialog>
-    <AlertDialogTrigger aria-label={label} disabled={disabled} className={className}>{children}</AlertDialogTrigger>
+    <ButtonTooltip text={tooltip}>
+      <AlertDialogTrigger aria-label={label} disabled={disabled} focusableWhenDisabled={Boolean(tooltip)} className={className}>{children}</AlertDialogTrigger>
+    </ButtonTooltip>
     <AlertDialogBackdrop className={dialogBackdrop} />
     <AlertDialogContent className={dialogContent}>
       <AlertDialogTitle className={dialogTitle}>{title}</AlertDialogTitle>
