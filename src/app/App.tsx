@@ -8,6 +8,7 @@ import { LanguageSelector } from '../components/i18n/LanguageSelector'
 import { Brand, SessionInfo } from '../components/layout/SessionInfo'
 import { ConfirmButton } from '../components/ui/ConfirmButton'
 import { Icon } from '../components/ui/Icon'
+import { button, countPill } from '../components/ui/styles'
 import { AccountEditor } from '../features/backup-codes/components/AccountEditor'
 import { AccountList } from '../features/backup-codes/components/AccountList'
 import { SheetPanel } from '../features/backup-codes/components/SheetPanel'
@@ -18,6 +19,8 @@ import { fontString } from '../features/backup-codes/output/paper'
 import type { Account, Draft } from '../features/backup-codes/types'
 
 const blank: Draft = { service: '', identifier: '', text: '', editingId: null }
+const noticeStyle = 'border-b border-line px-panel-x py-2 text-sm text-[#7b431d]'
+const viewOption = 'flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-[5px] text-sm text-muted aria-checked:bg-white aria-checked:text-ink aria-checked:shadow-[0_1px_3px_#131c0c22] max-compact:gap-1 max-compact:text-[13px]'
 
 export default function App() {
   const { t, i18n } = useTranslation()
@@ -90,32 +93,34 @@ export default function App() {
   }
 
   return <>
-    <div className="screen-workspace">
-      <header className="app-header"><div className="nav-inner">
-        <Brand />
-        <div className="nav-settings"><LanguageSelector />
-          <SessionInfo available={storageAvailable || !ready} saving={saving} saved={hasContent && ready} />
+    <div className="flex h-dvh flex-col print:hidden">
+      <header className="flex-none border-b border-line bg-white">
+        <div className="grid min-h-16 grid-cols-[1fr_auto_auto] items-center gap-5 px-panel-x max-toolbar:grid-cols-[1fr_auto] max-toolbar:gap-2 max-toolbar:py-[9px]">
+          <Brand />
+          <div className="flex items-center gap-[18px] max-toolbar:gap-3 max-compact:gap-2"><LanguageSelector />
+            <SessionInfo available={storageAvailable || !ready} saving={saving} saved={hasContent && ready} />
+          </div>
+          <nav className="flex items-center gap-2 border-s border-line ps-[18px] max-toolbar:col-span-full max-toolbar:justify-end max-toolbar:gap-1.5 max-toolbar:border-0 max-toolbar:ps-0" aria-label={t('sheetActions')}>
+            <ConfirmButton className={button({ tone: 'ghost', size: 'nav', class: 'max-toolbar:me-auto max-compact:[&>svg]:hidden' })} disabled={!hasContent} title={t('clearTitle')} description={t('clearMessage')}
+              confirm={t('clearConfirm')} onConfirm={clear}><Icon name="trash" size={15} />{t('clear')}</ConfirmButton>
+            <Button className={button({ size: 'nav' })} disabled={!accounts.length} onClick={() => window.print()}><Icon name="printer" size={16} />{t('print')}</Button>
+            <Button className={button({ tone: 'accent', size: 'nav', class: 'group/download' })} disabled={!pages.length} pendingAnnouncement={t('downloading')} onClick={async () => {
+              setExportError(false)
+              try { await downloadSheet(pages) } catch { setExportError(true) }
+            }}><Icon name="download" size={16} /><span className="group-data-pending/download:hidden">{t('download')}</span><span className="hidden group-data-pending/download:inline">{t('downloading')}</span></Button>
+          </nav>
         </div>
-        <nav className="nav-actions" aria-label={t('sheetActions')}>
-          <ConfirmButton className="btn clear-btn" disabled={!hasContent} title={t('clearTitle')} description={t('clearMessage')}
-            confirm={t('clearConfirm')} onConfirm={clear}><Icon name="trash" size={15} />{t('clear')}</ConfirmButton>
-          <Button className="btn" disabled={!accounts.length} onClick={() => window.print()}><Icon name="printer" size={16} />{t('print')}</Button>
-          <Button className="btn btn-accent" disabled={!pages.length} pendingAnnouncement={t('downloading')} onClick={async () => {
-            setExportError(false)
-            try { await downloadSheet(pages) } catch { setExportError(true) }
-          }}><Icon name="download" size={16} /><span className="idle-label">{t('download')}</span><span className="pending-label">{t('downloading')}</span></Button>
-        </nav>
-      </div></header>
-      <main className="workspace" aria-label={t('appTitle')}>
-        {ready && !storageAvailable && <p className="notice" role="status">{t('noStorage')}</p>}
-        {exportError && <p className="notice" role="alert">{t('exportError')}</p>}
-        <SegmentedControl className="view-switch" aria-label={t('workspace')} value={view} onValueChange={value => { if (value) setView(value) }}>
-          <SegmentedControlItem value="editor"><Icon name="account" size={15} />{t('editorView')}</SegmentedControlItem>
-          <SegmentedControlItem value="preview"><Icon name="inspect" size={15} />{t('previewView')}</SegmentedControlItem>
-          <SegmentedControlItem value="accounts"><Icon name="stack" size={15} />{t('accountsView')}<span className="count-pill" aria-hidden="true">{accounts.length}</span></SegmentedControlItem>
+      </header>
+      <main className="flex min-h-0 flex-1 flex-col" aria-label={t('appTitle')}>
+        {ready && !storageAvailable && <p className={noticeStyle} role="status">{t('noStorage')}</p>}
+        {exportError && <p className={noticeStyle} role="alert">{t('exportError')}</p>}
+        <SegmentedControl className="flex flex-none gap-[3px] border-b border-line bg-[#f1f3ee] p-[3px] workspace:hidden" aria-label={t('workspace')} value={view} onValueChange={value => { if (value) setView(value) }}>
+          <SegmentedControlItem className={viewOption} value="editor"><Icon name="account" size={15} />{t('editorView')}</SegmentedControlItem>
+          <SegmentedControlItem className={viewOption} value="preview"><Icon name="inspect" size={15} />{t('previewView')}</SegmentedControlItem>
+          <SegmentedControlItem className={viewOption} value="accounts"><Icon name="stack" size={15} />{t('accountsView')}<span className={countPill} aria-hidden="true">{accounts.length}</span></SegmentedControlItem>
         </SegmentedControl>
-        <div className="workspace-grid" data-view={view}>
-          <fieldset disabled={!ready} className="editor-pane">
+        <div className="group/workspace grid min-h-0 flex-1 grid-cols-1 grid-rows-1 workspace:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,.9fr)] workspace:[&>*+*]:border-s workspace:[&>*+*]:border-line" data-view={view}>
+          <fieldset disabled={!ready} className="hidden min-h-0 min-w-0 grid-rows-1 group-data-[view=editor]/workspace:grid workspace:grid">
             <AccountEditor key={editorKey + ':' + (draft.editingId || '')} draft={draft} change={change} save={save}
               cancel={() => { change(blank); resetEditor() }}
               append={text => setState(current => ({...current, draft: {...current.draft, text: [current.draft.text, text].filter(Boolean).join('\n')}}))}
