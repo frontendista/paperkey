@@ -10,6 +10,7 @@ import { ConfirmButton } from '../components/ui/ConfirmButton'
 import { button, countPill } from '../components/ui/styles'
 import { AccountEditor } from '../features/backup-codes/components/AccountEditor'
 import { AccountList } from '../features/backup-codes/components/AccountList'
+import { LeaveSheetGuard } from '../features/backup-codes/components/LeaveSheetGuard'
 import { PrintActions } from '../features/backup-codes/components/PrintActions'
 import { SheetPanel } from '../features/backup-codes/components/SheetPanel'
 import { readCodeFile, getImportError } from '../features/backup-codes/import'
@@ -20,12 +21,12 @@ import type { Account, Draft } from '../features/backup-codes/types'
 
 const blank: Draft = { service: '', identifier: '', text: '', editingId: null }
 const noticeStyle = 'border-b border-line px-panel-x py-2 text-sm text-[#7b431d]'
-const viewOption = 'flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-[5px] text-sm text-muted aria-checked:bg-white aria-checked:text-ink aria-checked:shadow-[0_1px_3px_#131c0c22] max-compact:gap-1 max-compact:text-[13px]'
+const viewOption = 'flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-[5px] text-sm text-muted aria-checked:bg-white aria-checked:text-ink aria-checked:shadow-[0_1px_3px_#00000020] max-compact:gap-1 max-compact:text-[13px]'
 
 export default function App() {
   const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage === 'cs' ? 'cs' : 'en'
-  const { state: { accounts, draft }, setState, clearSession, ready, storageAvailable, saving } = useSheetSession()
+  const { state: { accounts, draft }, sheetRevision, setState, clearSession, ready, storageAvailable, saving } = useSheetSession()
   const [editorKey, setEditorKey] = useState(0)
   const [view, setView] = useState('editor')
   const focusEditor = useRef(false)
@@ -36,6 +37,7 @@ export default function App() {
   }, [editorKey])
   const [notice, setNotice] = useState<'added' | 'updated' | 'cleared' | 'removed' | null>(null)
   const [exportError, setExportError] = useState(false)
+  const [downloadedRevision, setDownloadedRevision] = useState(-1)
   const [requestedPage, setPage] = useState(0)
   const [fontsReady, setFontsReady] = useState(false)
   const hasAccounts = accounts.length > 0
@@ -49,6 +51,17 @@ export default function App() {
   const hasDraft = Boolean(draft.service || draft.identifier || draft.text || draft.editingId)
   const codeCount = accounts.reduce((sum, account) => sum + account.codes.length, 0)
   const hasContent = hasAccounts || hasDraft
+
+  async function downloadCurrentSheet() {
+    setExportError(false)
+    try {
+      await downloadSheet(pages)
+      setDownloadedRevision(previous => Math.max(previous, sheetRevision))
+    } catch (error) {
+      setExportError(true)
+      throw error
+    }
+  }
 
   function change(patch: Partial<Draft>) {
     setState(current => ({ ...current, draft: { ...current.draft, ...patch } }))
@@ -95,25 +108,23 @@ export default function App() {
   return <>
     <div className="flex h-dvh flex-col print:hidden">
       <header className="flex-none border-b border-line bg-white">
-        <div className="grid min-h-16 grid-cols-[1fr_auto_auto] items-center gap-5 px-panel-x max-toolbar:grid-cols-[1fr_auto] max-toolbar:gap-2 max-toolbar:py-[9px]">
+        <div className="grid min-h-16 grid-cols-[1fr_auto_auto] items-center gap-4 px-panel-x max-[32rem]:grid-cols-[1fr_auto] max-[32rem]:gap-2 max-[32rem]:py-[9px]">
           <Brand />
           <div className="flex items-center gap-[18px] max-toolbar:gap-3 max-compact:gap-2"><LanguageSelector />
             <SessionInfo available={storageAvailable || !ready} saving={saving} saved={hasContent && ready} />
           </div>
-          <nav className="flex items-center gap-2 border-s border-line ps-[18px] max-toolbar:col-span-full max-toolbar:justify-end max-toolbar:gap-1.5 max-toolbar:border-0 max-toolbar:ps-0" aria-label={t('sheetActions')}>
-            <ConfirmButton className={button({ tone: 'ghost', size: 'nav', class: 'max-toolbar:me-auto max-compact:[&>svg]:hidden' })} disabled={!hasContent} title={t('clearTitle')} description={t('clearMessage')}
-              confirm={t('clearConfirm')} onConfirm={clear}><Trash2 size={15} />{t('clear')}</ConfirmButton>
-            <PrintActions disabled={!pages.length} onDownload={async () => {
-              setExportError(false)
-              try { await downloadSheet(pages) } catch { setExportError(true) }
-            }} />
+          <nav className="flex items-center gap-2 border-s border-line ps-4 max-[32rem]:col-span-full max-[32rem]:justify-end max-[32rem]:border-0 max-[32rem]:ps-0" aria-label={t('sheetActions')}>
+            <ConfirmButton className={button({ size: 'icon' })}
+              label={t('clear')} tooltip={t('clear')} disabled={!hasContent} title={t('clearTitle')} description={t('clearMessage')}
+              confirm={t('clearConfirm')} onConfirm={clear}><Trash2 size={17} /></ConfirmButton>
+            <PrintActions disabled={!pages.length} onDownload={downloadCurrentSheet} />
           </nav>
         </div>
       </header>
       <main className="flex min-h-0 flex-1 flex-col" aria-label={t('appTitle')}>
         {ready && !storageAvailable && <p className={noticeStyle} role="status">{t('noStorage')}</p>}
         {exportError && <p className={noticeStyle} role="alert">{t('exportError')}</p>}
-        <SegmentedControl className="flex flex-none gap-[3px] border-b border-line bg-[#f1f3ee] p-[3px] workspace:hidden" aria-label={t('workspace')} value={view} onValueChange={value => { if (value) setView(value) }}>
+        <SegmentedControl className="flex flex-none gap-[3px] border-b border-line bg-zinc-100 p-[3px] workspace:hidden" aria-label={t('workspace')} value={view} onValueChange={value => { if (value) setView(value) }}>
           <SegmentedControlItem className={viewOption} value="editor"><IdCard size={15} />{t('editorView')}</SegmentedControlItem>
           <SegmentedControlItem className={viewOption} value="preview"><PanelLeft size={15} />{t('previewView')}</SegmentedControlItem>
           <SegmentedControlItem className={viewOption} value="accounts"><Layers size={15} />{t('accountsView')}<span className={countPill} aria-hidden="true">{accounts.length}</span></SegmentedControlItem>
@@ -132,6 +143,7 @@ export default function App() {
         </div>
         <p className="sr-only" role="status">{notice && t(notice)}</p>
       </main>
+      <LeaveSheetGuard guarded={codeCount > 0 && downloadedRevision !== sheetRevision} onDownload={downloadCurrentSheet} onClear={clear} />
     </div>
     {!accounts.length && <section className="hidden print:block"><h1>{t('appTitle')}</h1><p>{t('previewEmpty')}</p></section>}
     <PrintDocument pages={pages} />

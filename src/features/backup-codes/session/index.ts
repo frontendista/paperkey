@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore, type SetStateAction } from 'react'
-import type { SheetState } from '../types'
+import type { Account, SheetState } from '../types'
 import {
   clearKey, createToken, decryptSheet, deriveKey, encryptSheet, forgetToken,
   randomShare, readToken, shareKey, sheetKey,
@@ -30,6 +30,7 @@ function mergeChanges(base: SheetState, local: SheetState, remote: SheetState): 
 let generation: string | null = null
 let snapshot = {
   state: emptySheet(),
+  sheetRevision: 0,
   ready: false,
   storageAvailable: false,
   saving: false,
@@ -43,8 +44,19 @@ let cachedSheet: { record: string | null; state: SheetState } | undefined
 let channel: BroadcastChannel | undefined
 const listeners = new Set<() => void>()
 
+function sameAccounts(previous: Account[], next: Account[]) {
+  return previous === next || (previous.length === next.length && previous.every((account, index) => {
+    const other = next[index]
+    return account === other || (
+      account.id === other.id && account.service === other.service && account.identifier === other.identifier &&
+      account.codes.length === other.codes.length && account.codes.every((code, i) => code === other.codes[i])
+    )
+  }))
+}
+
 function publish(state: SheetState, storageAvailable: boolean) {
-  snapshot = { state, storageAvailable, saving: pendingBase !== undefined, ready: true, generation }
+  const sheetRevision = sameAccounts(snapshot.state.accounts, state.accounts) ? snapshot.sheetRevision : snapshot.sheetRevision + 1
+  snapshot = { state, sheetRevision, storageAvailable, saving: pendingBase !== undefined, ready: true, generation }
   for (const listener of listeners) listener()
 }
 
