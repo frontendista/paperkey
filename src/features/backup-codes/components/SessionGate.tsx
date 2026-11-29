@@ -4,7 +4,7 @@ import { Dialog, DialogBackdrop, DialogDescription, DialogTitle } from '@ui-sdk/
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { FileInputTrigger } from '@ui-sdk/react/file-input'
 import { Separator } from '@ui-sdk/react/separator'
-import { Check, TriangleAlert, Upload } from 'lucide-react'
+import { Check, Trash2, TriangleAlert, Upload } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Brand } from '../../../components/layout/Brand'
@@ -137,16 +137,15 @@ export function SessionGate({ status, needsSheetPassphrase, unlock, clear }: Pro
                 {t('or')}
               </Separator>
               <div className="grid gap-1.5 text-center">
-                <FileInputTrigger ref={importTrigger} aria-describedby={crypto.subtle ? 'backup-drop-hint' : undefined} className={button({ class: 'w-full' })}>
+                <FileInputTrigger ref={importTrigger} aria-describedby={showDropError ? 'backup-drop-error' : undefined} className={button({ class: 'w-full' })}>
                   <Upload size={16} aria-hidden="true" />{t('backupImport')}
                 </FileInputTrigger>
-                {crypto.subtle && <p id="backup-drop-hint" role={showDropError ? 'alert' : undefined}
-                  className={showDropError ? 'text-xs text-error' : 'text-xs text-muted'}>
-                  {t(showDropError ? 'backupFileTypeError' : 'backupDropHint')}
+                {showDropError && <p id="backup-drop-error" role="alert" className="text-xs text-error">
+                  {t('backupFileTypeError')}
                 </p>}
               </div>
-              {existing && <ConfirmButton icon={null} disabled={busy}
-                className={button({ tone: 'ghost' })} title={t('deleteSheetTitle')} description={t('clearMessage')}
+              {existing && <ConfirmButton icon={<Trash2 size={16} aria-hidden="true" />} disabled={busy}
+                className={button()} title={t('deleteSheetTitle')} description={t('clearMessage')}
                 confirm={t('deleteSheet')} onConfirm={clear}>{t('deleteSheet')}</ConfirmButton>}
             </>}
         </div>

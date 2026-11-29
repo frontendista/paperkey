@@ -35,7 +35,6 @@
   "backupShowConfirmation": "Zobrazit potvrzení hesla",
   "backupFileLabel": "Soubor .paperkey",
   "or": "nebo",
-  "backupDropHint": "Soubor .paperkey můžete přetáhnout kamkoli do tohoto okna.",
   "backupDropHere": "Sem přetáhněte zálohu .paperkey",
   "backupFileTypeError": "Vyberte jeden soubor .paperkey.",
   "backupFile": "Vybrat soubor zálohy",

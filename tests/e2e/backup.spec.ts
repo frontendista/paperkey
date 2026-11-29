@@ -498,6 +498,7 @@ test('stacks both full-width actions around a centered divider in English and Cz
     const browse = dialog.getByRole('button', { name: /Import backup|Importovat zálohu/ })
     const divider = dialog.getByRole('separator', { name: or, exact: true })
     await expect(browse).toBeInViewport({ ratio: 1 })
+    await expect(browse).toHaveAccessibleDescription('')
     const field = (await dialog.locator('input[type=password]').first().boundingBox())!
     const top = (await primary.boundingBox())!
     const bottom = (await browse.boundingBox())!
@@ -525,6 +526,7 @@ test('accepts one .paperkey backup over the entire card and keeps the form on re
   const invalid = { ...file(Buffer.from('example')), name: 'notes.paperkey.txt' }
   await password.drop({ files: [invalid] })
   await expect(gate.getByRole('alert')).toHaveText('Choose one .paperkey file.')
+  await expect(gate.getByRole('button', { name: 'Import backup' })).toHaveAccessibleDescription('Choose one .paperkey file.')
   await expect(password).toHaveValue('Unfinished setup')
   const state = { accounts: [], draft: { service: 'From a dropped backup', identifier: '', text: 'DROP-123', editingId: null } }
   const valid = { ...file(encryptFixture(gzipSync(JSON.stringify(state)))), name: 'saved.PAPERKEY' }

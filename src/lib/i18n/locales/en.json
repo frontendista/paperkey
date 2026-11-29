@@ -35,7 +35,6 @@
   "backupShowConfirmation": "Show passphrase confirmation",
   "backupFileLabel": ".paperkey file",
   "or": "or",
-  "backupDropHint": "Drop a .paperkey file anywhere on this card.",
   "backupDropHere": "Drop your .paperkey backup here",
   "backupFileTypeError": "Choose one .paperkey file.",
   "backupFile": "Choose backup file",
