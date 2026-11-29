@@ -17,7 +17,7 @@ import type { Draft } from '../types'
 
 const label = 'block text-sm/5 font-[550]'
 const control = tv({
-  base: 'block w-full rounded-md border border-control-line bg-surface px-3 py-2.25 text-ink placeholder:text-muted placeholder:opacity-100 aria-invalid:border-error',
+  base: 'block w-full rounded-md border border-control-line bg-surface px-3 py-2.25 text-ink placeholder:text-placeholder placeholder:opacity-100 aria-invalid:border-error',
   variants: {
     kind: {
       input: 'mt-1.5 min-h-9.75 text-sm/normal',

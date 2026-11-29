@@ -12,6 +12,7 @@
   --color-selected: light-dark(#fff, #393939);
   --color-ink: light-dark(#201d20, #fff);
   --color-muted: light-dark(#686268, #b1aca9);
+  --color-placeholder: light-dark(#737373, #898989);
   --color-line: light-dark(#e1dde1, #343434);
   --color-control-line: light-dark(#898589, #767676);
   --color-preview: light-dark(#f4f4f5, #151515);

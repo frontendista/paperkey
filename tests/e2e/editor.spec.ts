@@ -2,6 +2,36 @@ import { expect, test } from '@playwright/test'
 
 test.use({ locale: 'en-US' })
 
+test('shows subdued placeholders and full-contrast entered text in both themes', async ({ page }) => {
+  await page.goto('/')
+  const fields = page.getByRole('region', { name: 'Add an account' }).getByRole('textbox')
+  await expect(fields).toHaveCount(3)
+  for (const theme of ['dark', 'light']) {
+    if (theme === 'light') await page.getByRole('button', { name: 'Dark theme' }).click()
+    for (const field of await fields.all()) {
+      await field.fill('EXAMPLE')
+      const contrast = await field.evaluate(el => {
+        function luminance(rgb: string) {
+          const [r, g, b] = rgb.match(/[\d.]+/g)!.map(value => {
+            const v = Number(value) / 255
+            return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+          })
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        const style = getComputedStyle(el)
+        const background = luminance(style.backgroundColor)
+        function ratio(color: string) {
+          const text = luminance(color)
+          return (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05)
+        }
+        return { placeholder: ratio(getComputedStyle(el, '::placeholder').color), entered: ratio(style.color) }
+      })
+      expect(contrast.placeholder).toBeGreaterThanOrEqual(4.5)
+      expect(contrast.placeholder).toBeLessThan(contrast.entered / 2)
+    }
+  }
+})
+
 test('pastes a provider list from the clipboard and keeps ambiguous lines intact', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/')
