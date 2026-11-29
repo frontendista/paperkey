@@ -2,3 +2,5 @@
 minimumReleaseAge: 10080
 minimumReleaseAgeIgnoreMissingTime: false
 engineStrict: true
+allowBuilds:
+  core-js: false

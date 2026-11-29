@@ -32,6 +32,7 @@
     "motion": "14.14.0",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.5.438",
+    "posthog-js": "1.453.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-i18next": "18.0.3",

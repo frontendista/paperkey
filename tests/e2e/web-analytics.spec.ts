@@ -1,0 +1,149 @@
+import { devices, expect, test } from '@playwright/test'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { createServer, type IncomingHttpHeaders } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { gunzipSync } from 'node:zlib'
+import { build, preview, type PreviewServer } from 'vite'
+
+const token = 'phc_paperkey_e2e'
+const requests: { path: string, headers: IncomingHttpHeaders, body: Buffer }[] = []
+const collector = createServer(async (request, response) => {
+  response.setHeader('Access-Control-Allow-Origin', origin)
+  response.setHeader('Access-Control-Allow-Credentials', 'true')
+  if (request.method === 'POST') {
+    const chunks: Buffer[] = []
+    for await (const chunk of request) chunks.push(chunk)
+    requests.push({ path: request.url!, headers: request.headers, body: Buffer.concat(chunks) })
+  }
+  response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"status":1}')
+})
+let ingest: string
+let directory: string
+let server: PreviewServer
+let origin: string
+
+test.use({ userAgent: devices['Desktop Chrome'].userAgent })
+
+test.beforeEach(async ({ page }) => {
+  requests.length = 0
+  // Chromium restores its headless user agent during pagehide. Keep the test visit consistent.
+  await page.addInitScript(userAgent => Object.defineProperties(navigator, {
+    userAgent: { value: userAgent },
+    webdriver: { value: false },
+    userAgentData: { value: undefined },
+  }), devices['Desktop Chrome'].userAgent)
+})
+
+test.beforeAll(async () => {
+  await new Promise<void>(resolve => collector.listen(0, '127.0.0.1', resolve))
+  const address = collector.address()
+  if (!address || typeof address === 'string') throw new Error('Missing collector port')
+  ingest = `http://localhost:${address.port}`
+  directory = await mkdtemp(join(tmpdir(), 'paperkey-analytics-'))
+  const config = {
+    define: {
+      'import.meta.env.VITE_POSTHOG_PROJECT_TOKEN': JSON.stringify(token),
+      'import.meta.env.VITE_POSTHOG_HOST': JSON.stringify(ingest),
+    },
+    build: { outDir: join(directory, 'dist') },
+    logLevel: 'error' as const,
+  }
+  await build(config)
+  server = await preview({ ...config, preview: { host: '127.0.0.1', port: 0 } })
+  origin = new URL(server.resolvedUrls!.local[0]).origin
+})
+
+test.afterAll(async () => {
+  await server?.close()
+  await new Promise(resolve => collector.close(resolve))
+  if (directory) await rm(directory, { recursive: true, force: true })
+})
+
+interface TrafficEvent {
+  event: string
+  properties: Record<string, unknown>
+}
+
+function eventsIn({ body, path, headers }: typeof requests[number], marker: string): TrafficEvent[] {
+  expect(new URL(path, ingest).pathname).toBe('/e/')
+  expect(JSON.stringify([path, headers])).not.toContain(marker)
+  expect(headers.cookie).toBeUndefined()
+  const json = body[0] === 0x1f ? gunzipSync(body).toString() : body.toString()
+  expect(json).not.toContain(marker)
+  const { api_key, batch } = JSON.parse(json)
+  expect(api_key).toBe(token)
+  return batch
+}
+
+test('sends only standard page traffic and recognizes a returning browser', async ({ page, context }) => {
+  const marker = 'private-analytics-fixture'
+  const events = () => requests.flatMap(request => eventsIn(request, marker))
+  const unexpected: string[] = []
+  await context.route(url => url.origin !== origin && url.origin !== ingest, async route => {
+    unexpected.push(route.request().url())
+    await route.abort()
+  })
+
+  await page.goto(`${origin}/?utm_source=${marker}#${marker}`, { referer: `${origin}/${marker}` })
+  await expect(page).toHaveURL(/\/en\?utm_source=/)
+  await expect.poll(() => events().map(e => e.event)).toEqual(['$pageview'])
+  const first = events()[0].properties
+  expect(first).toMatchObject({
+    token, $pathname: '/en', $current_url: origin + '/en', $referrer: origin,
+    $session_entry_url: origin + '/en', $session_entry_referrer: origin,
+    $process_person_profile: false, distinct_id: expect.any(String), $session_id: expect.any(String),
+  })
+  const cookie = (await context.cookies(origin)).find(c => c.name === `ph_${token}_posthog`)
+  expect(cookie?.domain).toBe(new URL(origin).hostname)
+  expect(decodeURIComponent(cookie!.value)).toContain(first.distinct_id)
+  expect(decodeURIComponent(cookie!.value)).not.toContain(marker)
+  await page.getByRole('button', { name: 'Privacy', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Privacy' })).not.toContainText('PostHog')
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Service name', exact: true }).fill(marker)
+  await page.getByRole('textbox', { name: 'Account identifier' }).fill(marker)
+  await page.getByRole('textbox', { name: 'Recovery codes' }).fill(marker)
+  await page.getByRole('button', { name: 'Add account', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Language', exact: true }).click()
+  await page.getByRole('option', { name: 'Čeština' }).click()
+  await expect.poll(() => events().map(e => e.properties.$pathname)).toEqual(['/en', '/cs'])
+  await page.getByRole('button', { name: 'Soukromí', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Soukromí' })).not.toContainText('PostHog')
+  page.on('dialog', dialog => dialog.accept())
+  await page.reload()
+  await expect.poll(() => events().filter(e => e.event === '$pageview')).toHaveLength(3)
+  await expect.poll(() => events().filter(e => e.event === '$pageleave')).toHaveLength(1)
+  expect(events().every(e => e.properties.distinct_id === first.distinct_id)).toBe(true)
+  expect(events()).toHaveLength(4)
+  expect(unexpected).toEqual([])
+})
+
+test('prints when all analytics requests fail', async ({ page, context }) => {
+  let blocked = 0
+  await context.route(ingest + '/**', async route => {
+    blocked++
+    await route.abort('blockedbyclient')
+  })
+  await page.addInitScript(() => {
+    window.print = () => { document.documentElement.dataset.printed = 'yes' }
+  })
+  await page.goto(origin + '/en')
+  await expect.poll(() => blocked).toBeGreaterThan(0)
+  await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('Private account')
+  await page.getByRole('textbox', { name: 'Recovery codes' }).fill('example-code')
+  await page.getByRole('button', { name: 'Add account', exact: true }).click()
+  await page.getByRole('button', { name: 'Print', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-printed', 'yes')
+})
+
+test('keeps private URLs out of cookies when local storage is unavailable', async ({ page, context }) => {
+  const marker = 'private-storage-fixture'
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked', 'SecurityError') } })
+  })
+  await page.goto(`${origin}/cs?utm_source=${marker}#${marker}`)
+  await expect.poll(() => requests.flatMap(request => eventsIn(request, marker)).map(e => e.event))
+    .toContain('$pageview')
+  expect((await context.cookies(origin)).some(cookie => cookie.name === `ph_${token}_posthog`)).toBe(false)
+})

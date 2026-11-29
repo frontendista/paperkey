@@ -57,7 +57,7 @@ Each export generates a fresh salt and IV. AES-GCM authenticates the full 40-byt
 
 ### Service catalog
 
-The catalog uses website popularity and account recovery options to select services. Paperkey does not collect usage statistics. The global selection uses the [Tranco list for 28 November 2026](https://tranco-list.eu/list/PY4VJ/full). Account security data comes from [2FA Directory](https://2fa.directory/api/) by [2factorauth](https://github.com/2factorauth) and from [Vercel’s recovery documentation](https://vercel.com/docs/two-factor-authentication). The app includes the [2FA Directory license](public/licenses/2fa-directory.md).
+The catalog uses website popularity and account recovery options to select services. The global selection uses the [Tranco list for 28 November 2026](https://tranco-list.eu/list/PY4VJ/full). Account security data comes from [2FA Directory](https://2fa.directory/api/) by [2factorauth](https://github.com/2factorauth) and from [Vercel’s recovery documentation](https://vercel.com/docs/two-factor-authentication). The app includes the [2FA Directory license](public/licenses/2fa-directory.md).
 
 Regional entries use local audience, subscription, and account figures, with preference for services that offer a recovery credential you can keep on paper. These measures guide the selection. They do not measure how often people save codes. Recovery methods vary by provider. Regional sources include [SPIR NetMonitor](https://netmonitor.spir.cz/SPIR-CZ-landscape-2026-06.php), [CZ.NIC registry statistics](https://stats.nic.cz/dashboard/en/Registry.html), [Ofcom’s UK broadband market review](https://www.ofcom.org.uk/siteassets/resources/documents/consultations/statement-promoting-competition-and-investment-in-fibre-networks-telecoms-access-review-2026-31/main-documents/volume-2-market-definition-and-smp-assessment.pdf?v=413673), and [GOV.UK One Login account figures](https://www.gov.uk/government/news/millions-of-people-to-benefit-from-simpler-more-secure-way-to-sign-in-to-government-services).
 
@@ -115,6 +115,17 @@ For a gesture that can reverse, import `motion` from `motion/react` and set `tra
 mise exec -- pnpm build
 mise exec -- pnpm preview
 ```
+
+### PostHog Web Analytics
+
+Vite loads Paperkey's public project token (`VITE_POSTHOG_LIVE_PROJECT_TOKEN`) and EU ingestion host from [`.env.production`](.env.production) during `pnpm build`. The app uses that token only on `backup-code-printer.vercel.app`. To use a separate project on another deployment, set these variables before building.
+
+| Variable | Value |
+| --- | --- |
+| `VITE_POSTHOG_PROJECT_TOKEN` | The public project token from PostHog project settings. |
+| `VITE_POSTHOG_HOST` | The ingestion origin for that project, such as `https://eu.i.posthog.com` or `https://us.i.posthog.com`. |
+
+The configured site sends standard pageview and page exit events to the PostHog Web Analytics dashboard. PostHog uses a first-party cookie to recognize returning browsers. If local storage is blocked, analytics uses memory for that visit. URL data is limited to the language page and referring site. The app excludes sheet contents, form entries, query strings, and URL fragments. Analytics stays off during development.
 
 ## Vercel
 
