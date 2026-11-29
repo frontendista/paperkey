@@ -42,9 +42,8 @@ export function SheetPanel({ children, pageCount, pageIndex, setPage }: Props) {
   return <section className={cn(panel, 'hidden workspace:flex group-data-[view=preview]/workspace:flex')} aria-labelledby="sheet-title">
     <header className={panelHeading}>
       <PanelLeft size={18} /><h2 id="sheet-title" className={panelTitle}>{t('preview')}</h2>
-      <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs leading-[normal] text-muted"><FileText size={13} />{t('paper')}</span>
       {children && <Dialog>
-        <DialogTrigger className={iconButton} aria-label={t('expand')} title={t('expand')}><Maximize size={16} /></DialogTrigger>
+        <DialogTrigger className={cn(iconButton, 'ms-auto')} aria-label={t('expand')} title={t('expand')}><Maximize size={16} /></DialogTrigger>
         <DialogBackdrop className={dialogBackdrop} />
         <DialogContent className="fixed inset-[4vh_auto_auto_50%] z-6 max-h-[92dvh] w-[min(94vw,800px)] -translate-x-1/2 overflow-auto rounded-[10px] border border-line bg-raised text-ink shadow-[0_12px_50px_#0000002b]">
           <div className="sticky top-0 left-0 flex min-w-full items-center justify-between border-b border-line bg-raised text-ink px-4 py-2.5">
@@ -66,12 +65,14 @@ export function SheetPanel({ children, pageCount, pageIndex, setPage }: Props) {
         ? <div className="w-[min(100%,max(240px,calc((100cqh_-_2px)*210/297)))] border border-zinc-300 bg-white shadow-[0_2px_8px_#00000020]">{children}</div>
         : <PaperTemplate />}
     </div>
-    <footer className={panelFooter}>
-      {pageCount > 0 ? <>
+    <footer className={cn(panelFooter, 'flex-wrap gap-y-0')}>
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><FileText size={13} aria-hidden="true" />{t('paper')}</span>
+      <span aria-hidden="true"> · </span>
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
         {pageCount > 1 && <Button aria-label={t('previous')} disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)} className={iconButton}><ChevronLeft size={15} /></Button>}
-        <span>{t('page', { current: pageIndex + 1, total: pageCount })}</span>
+        {pageCount > 0 ? t('page', { current: pageIndex + 1, total: pageCount }) : '210 × 297 mm'}
         {pageCount > 1 && <Button aria-label={t('next')} disabled={pageIndex + 1 === pageCount} onClick={() => setPage(pageIndex + 1)} className={iconButton}><ChevronRight size={15} /></Button>}
-      </> : <span>210 × 297 mm</span>}
+      </span>
     </footer>
   </section>
 }

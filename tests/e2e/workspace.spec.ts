@@ -134,6 +134,8 @@ test('centers the empty account state between its header and footer and shows th
   const accounts = page.getByRole('region', { name: 'Accounts on sheet' })
   const preview = page.getByRole('region', { name: 'Sheet preview' })
   await expect(preview.getByText('Add an account to fill your sheet.')).toHaveCount(0)
+  await expect(preview.locator('header')).toHaveText('Sheet preview')
+  await expect(accounts.locator('header')).toHaveText('Accounts on sheet')
   await expect(preview.getByText('Layout preview')).toBeVisible()
 
   for (const width of [1280, 320]) {
@@ -338,7 +340,7 @@ test('keeps the three wide-screen panels and header actions in place while each 
   const footers = panels.map(panel => panel.locator('footer'))
   const link = footers[0].getByRole('link', { name: 'frontendista.cz' })
   await expect(link).toHaveAttribute('href', 'https://frontendista.cz')
-  await expect(footers[1]).toHaveText(/^Page 1 of \d+$/)
+  await expect(footers[1]).toHaveText(/^A4 portrait · Page 1 of \d+$/)
   await expect(footers[2]).toHaveText('12 accounts · 24 codes')
   const footerTop = await top(footers[0])
   const bounds = await Promise.all(panels.map(panel => panel.evaluate(element => {
@@ -389,7 +391,7 @@ test('switches between narrow-screen views and keeps the unsaved draft', async (
   await expectWorkspaceFrame(page)
   const views = [
     ['Editor', 'Add an account', 'frontendista.cz'],
-    ['Preview', 'Sheet preview', '210 × 297 mm'],
+    ['Preview', 'Sheet preview', 'A4 portrait · 210 × 297 mm'],
     ['Accounts', 'Accounts on sheet', '0 accounts · 0 codes'],
   ]
   async function expectView(selected: string) {

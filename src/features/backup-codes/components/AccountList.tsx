@@ -11,7 +11,7 @@ import { spring } from 'motion'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmButton } from '../../../components/ui/ConfirmButton'
-import { countPill, iconButton, panel, panelFooter, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
+import { iconButton, panel, panelFooter, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
 import type { Account } from '../types'
 import { accountFavicon } from '../services'
 import { AccountName } from './AccountName'
@@ -101,7 +101,6 @@ export function AccountList({ accounts, valueCount, reorder, ...actions }: Props
     <header className={panelHeading}>
       <Layers size={18} />
       <h2 id="accounts-title" className={panelTitle}>{t('accounts')}</h2>
-      <span className={countPill}>{accounts.length}</span>
     </header>
     {accounts.length ? <DragDropProvider key={i18n.resolvedLanguage} sensors={sensors} modifiers={listBounds} plugins={defaults => [...defaults, accessibility, dragFeedback]}
       onBeforeDragStart={({ operation }) => setKeyboardDrag(operation.activatorEvent instanceof KeyboardEvent)}
