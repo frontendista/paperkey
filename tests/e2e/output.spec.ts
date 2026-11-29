@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { getDocument, type PDFDocumentProxy, type PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'
+import { iconURL, interceptExternal } from './favicon-provider'
 
 test.use({ locale: 'en-US' })
 
@@ -124,9 +125,7 @@ test('fits six ten-code accounts on a single A4 sheet with four 12 pt columns', 
   expect(pdf[0].filter(text => codes.includes(text))).toEqual(codes)
 })
 
-test('renders the service favicon beside its name in the preview and both PDFs', async ({ page }) => {
-  await page.goto('/')
-  await addAccount(page, 'Google', 'demo@example.test', ['PRINT-1234'])
+async function checkFaviconInOutput(page: Page, service: string) {
   const sheet = page.getByRole('group', { name: 'Recovery codes, Page 1 / 1', exact: true })
   const icon = sheet.locator('image')
   await expect(icon).toHaveAttribute('href', /^data:image\/png;base64,/)
@@ -134,7 +133,7 @@ test('renders the service favicon beside its name in the preview and both PDFs',
     const { x, y, width, height } = (node as SVGImageElement).getBBox()
     return { x, y, width, height }
   })
-  const nameX = Number(await sheet.getByText('Google', { exact: true }).getAttribute('x'))
+  const nameX = Number(await sheet.getByText(service, { exact: true }).getAttribute('x'))
   expect(bounds.x + bounds.width).toBeLessThan(nameX)
   const download = await downloadPdf(page)
   await page.emulateMedia({ media: 'print' })
@@ -159,6 +158,21 @@ test('renders the service favicon beside its name in the preview and both PDFs',
       await task.destroy()
     }
   }
+}
+
+test('renders the service favicon beside its name in the preview and both PDFs', async ({ page }) => {
+  await page.goto('/')
+  await addAccount(page, 'Google', 'demo@example.test', ['PRINT-1234'])
+  await checkFaviconInOutput(page, 'Google')
+})
+
+test('renders the cached custom favicon in the downloaded PDF and the browser printout', async ({ page, baseURL }) => {
+  const requests = await interceptExternal(page, baseURL!)
+  await page.goto('/')
+  const host = 'print.paperkey-demo.com'
+  await addAccount(page, host, 'demo@example.test', ['PRINT-5678'])
+  await checkFaviconInOutput(page, host)
+  expect(requests).toEqual([iconURL(host)])
 })
 
 test('prints every page, repeats account headers and keeps long codes complete', async ({ page }) => {

@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, pbkdf2Sync, randomBytes } from 'node:
 import { readFile } from 'node:fs/promises'
 import { gzipSync, gunzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
+import { expectFixturePixels, fixturePng, iconURL, interceptExternal } from './favicon-provider'
 
 test.use({ locale: 'en-US' })
 
@@ -109,7 +110,46 @@ test('downloads a self-contained gzip backup and restores the exact sheet and ed
   }
 })
 
-test('rejects a wrong passphrase, corruption, invalid payloads and unsupported formats without changing the session', async ({ page }) => {
+test('restores a custom favicon and website from an encrypted backup without contacting the provider', async ({ page, browser, baseURL }) => {
+  const requests = await interceptExternal(page, baseURL!)
+  await page.goto('/')
+  const host = 'archive.paperkey-demo.org'
+  await service(page).fill('Family archive')
+  await page.getByRole('textbox', { name: 'Website', exact: true }).fill(host)
+  await codes(page).fill('ARCHIVE-0001')
+  await page.getByRole('button', { name: 'Add account', exact: true }).click()
+  const icon = accountList(page).locator('img')
+  await expect(icon).toHaveAttribute('src', /^data:image\/png;base64,/)
+  const backup = await exportBackup(page)
+  expect(requests).toEqual([iconURL(host)])
+
+  const target = await browser.newPage({ baseURL, locale: 'en-US' })
+  try {
+    const restoreRequests = await interceptExternal(target, baseURL!, route => route.abort())
+    await target.goto('/')
+    const restoring = await openBackup(target, 'Import backup')
+    await restoring.locator('input[type=file]').setInputFiles(file(backup))
+    await restoring.getByLabel('Passphrase', { exact: true }).fill(phrase)
+    await restoring.getByRole('button', { name: 'Replace session' }).click()
+    const restoredIcon = accountList(target).locator('img')
+    await expect(restoredIcon).toHaveAttribute('src', /^data:image\/png;base64,/)
+    const src = (await restoredIcon.getAttribute('src'))!
+    await expectFixturePixels(target, src)
+    const printedSheet = target.getByRole('group', { name: 'Recovery codes, Page 1 / 1', exact: true })
+    await target.emulateMedia({ media: 'print' })
+    await expect(printedSheet.locator('image')).toHaveAttribute('href', src)
+    await target.emulateMedia({ media: 'screen' })
+    await accountList(target).getByRole('button', { name: 'Edit Family archive' }).click()
+    await expect(target.getByRole('textbox', { name: 'Website', exact: true })).toHaveValue(host)
+    await expect(codes(target)).toHaveValue('ARCHIVE-0001')
+    expect(restoreRequests).toEqual([])
+  } finally {
+    await target.close()
+  }
+})
+
+test('rejects a wrong passphrase, corruption, invalid payloads and unsupported formats without changing the session', async ({ page, baseURL }) => {
+  const requests = await interceptExternal(page, baseURL!, route => route.abort())
   await page.goto('/')
   await service(page).fill('Original draft only')
   const valid = await exportBackup(page)
@@ -131,6 +171,15 @@ test('rejects a wrong passphrase, corruption, invalid payloads and unsupported f
   expensive.writeUInt32BE(0xffffffff, 8)
   const invalid = 'Choose a valid Paperkey backup file.'
   const badDraft = { accounts: [], draft: { service: '', identifier: '', text: '', editingId: 'absent' } }
+  const wrongSize = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 16
+    return canvas.toDataURL('image/png')
+  })
+  const png = fixturePng()
+  // Keep the real 32 × 32 PNG header and end marker, but omit the pixel data.
+  const missingPixels = Buffer.concat([png.subarray(0, 33), png.subarray(-12)])
+  const malformedFavicons = ['https://archive.paperkey-demo.org/icon.png', 'data:image/png;base64,' + missingPixels.toString('base64'), wrongSize]
   const damaged: [Buffer, string][] = [
     [corrupt, locked], [future, 'This version of Paperkey cannot read this backup format.'],
     [expensive, invalid], [valid.subarray(0, 18), invalid],
@@ -138,6 +187,11 @@ test('rejects a wrong passphrase, corruption, invalid payloads and unsupported f
     [encryptFixture(Buffer.from('not gzip')), invalid],
     [encryptFixture(gzipSync(Buffer.alloc(16 * 1024 * 1024 + 1))), 'The backup exceeds the 16 MiB limit for uncompressed data.'],
   ]
+  for (const favicon of malformedFavicons) {
+    const account = { id: 'one', service: 'Archive', identifier: '', codes: ['SAFE-1234'], website: 'archive.paperkey-demo.org', favicon }
+    const draft = { service: '', identifier: '', text: '', editingId: null }
+    damaged.push([encryptFixture(gzipSync(JSON.stringify({ accounts: [account], draft }))), invalid])
+  }
   await password.fill(phrase)
   for (const [bytes, message] of damaged) {
     await picker.setInputFiles(file(bytes))
@@ -149,6 +203,7 @@ test('rejects a wrong passphrase, corruption, invalid payloads and unsupported f
   await replace.click()
   await expect(dialog).toBeHidden()
   await expect(service(page)).toHaveValue('Original draft only')
+  expect(requests).toEqual([])
 })
 
 test('checks export confirmation, clears passphrases on cancel, and restores keyboard focus', async ({ page }) => {

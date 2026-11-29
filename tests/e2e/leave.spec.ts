@@ -1,4 +1,5 @@
 import { expect, test, type Dialog, type Page } from '@playwright/test'
+import { holdFavicon, iconURL } from './favicon-provider'
 
 test.use({ locale: 'en-US' })
 
@@ -155,6 +156,26 @@ test('keeps the guard after a failed dialog download and releases it after a ret
   await expect(dialog).toBeHidden()
   await reloadSheet(page, false)
   await expect(page.getByRole('button', { name: 'Edit Test account' })).toBeVisible()
+})
+
+test('a late custom favicon keeps the leave prompt off after the user downloads the PDF', async ({ page, baseURL }) => {
+  const host = 'download.paperkey-demo.com'
+  const provider = await holdFavicon(page, baseURL!)
+  await page.goto('/')
+  try {
+    await addAccount(page, host)
+    await expect.poll(() => provider.requests).toEqual([iconURL(host)])
+    const file = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'More print options' }).click()
+    await page.getByRole('menuitem', { name: 'Download PDF' }).click()
+    await file
+  } finally {
+    provider.release()
+  }
+  const icon = page.getByRole('region', { name: 'Accounts on sheet' }).locator('img')
+  await expect(icon).toHaveAttribute('src', /^data:image\/png;base64,/)
+  await reloadSheet(page, false)
+  await expect(icon).toHaveAttribute('src', /^data:image\/png;base64,/)
 })
 
 test('a menu download survives draft changes from another tab and a saved edit arms the guard again', async ({ page, context }) => {

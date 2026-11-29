@@ -5,8 +5,10 @@ test.use({ locale: 'en-US' })
 test('shows subdued placeholders and full-contrast entered text in both themes', async ({ page }) => {
   await page.goto('/')
   const editor = page.getByRole('region', { name: 'Add an account' })
-  const fields = editor.getByRole('textbox').or(editor.getByRole('combobox', { name: 'Service name', exact: true }))
-  await expect(fields).toHaveCount(3)
+  const service = editor.getByRole('combobox', { name: 'Service name', exact: true })
+  await service.fill('Example service')
+  const fields = editor.getByRole('textbox').or(service)
+  await expect(fields).toHaveCount(4)
   for (const theme of ['dark', 'light']) {
     if (theme === 'light') await page.getByRole('button', { name: 'Dark theme' }).click()
     for (const field of await fields.all()) {
