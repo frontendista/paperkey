@@ -44,6 +44,21 @@ function submitOnShortcut(event: KeyboardEvent<HTMLFormElement>) {
   if (!event.repeat) event.currentTarget.requestSubmit()
 }
 
+function advanceOnEnter(event: KeyboardEvent<HTMLElement>) {
+  const field = event.target
+  if (event.nativeEvent.isComposing || !matchesShortcut(event.nativeEvent, 'Enter')) return
+  const textInput = field instanceof HTMLInputElement && field.type === 'text'
+  const formatOption = field instanceof HTMLButtonElement && field.getAttribute('role') === 'radio'
+  if ((!textInput && !formatOption) || !field.form) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (event.repeat) return
+  const controls = Array.from(field.form.elements)
+  const next = controls.slice(controls.indexOf(field) + 1).find((control): control is HTMLElement =>
+    control instanceof HTMLElement && control.tabIndex >= 0 && !control.matches(':disabled') && control.checkVisibility())
+  next?.focus()
+}
+
 function FieldHeading({ children, id, message, invalid, hint }: {
   children: ReactNode
   id: string
@@ -128,7 +143,8 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
       <IdCard size={18} />
       <h2 id="editor-title" className={panelTitle}>{t(draft.editingId ? 'editTitle' : 'addTitle')}</h2>
     </header>
-    <form className={cn(scrollArea, 'flex flex-1 flex-col p-[clamp(14px,1.4vw,22px)]')} autoComplete="off" noValidate onKeyDownCapture={submitOnShortcut} onSubmit={event => {
+    <form className={cn(scrollArea, 'flex flex-1 flex-col p-[clamp(14px,1.4vw,22px)]')} autoComplete="off" noValidate
+      onKeyDownCapture={submitOnShortcut} onKeyDown={advanceOnEnter} onSubmit={event => {
       event.preventDefault()
       if (busy) return
       setAttempted(true)
@@ -185,6 +201,7 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
       </div>
       <SegmentedControl className="mb-3 flex shrink-0 gap-1 rounded-md border border-control-line bg-subtle p-0.5"
         aria-label={t('entryFormat')} value={draft.format ?? 'codes'} disabled={busy}
+        onKeyDownCapture={advanceOnEnter}
         onValueChange={format => {
           if (format === 'codes' || format === 'single') {
             change({ format })

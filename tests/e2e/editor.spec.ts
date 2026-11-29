@@ -36,6 +36,9 @@ test('switches entry formats by keyboard and saves only the active format', asyn
   await singleFormat.click()
   await expect(value).toHaveValue(key)
   await value.press('Enter')
+  const add = page.getByRole('button', { name: 'Add account', exact: true })
+  await expect(add).toBeFocused()
+  await add.press('Enter')
   await expect(preview.getByText('1 code', { exact: true })).toBeVisible()
   await expect(preview.getByText('Secret Key')).toBeVisible()
   expect(await preview.locator('svg text').allTextContents()).toContain(key)
@@ -56,6 +59,32 @@ test('switches entry formats by keyboard and saves only the active format', asyn
   await expect(preview.getByText(key)).toHaveCount(0)
   await expect(preview.getByText('1 code', { exact: true })).toBeVisible()
 })
+
+for (const key of ['Tab', 'Enter']) {
+  test(`${key} follows the account form order for a custom service`, async ({ page }) => {
+    await page.goto('/')
+    const service = page.getByRole('combobox', { name: 'Service name' })
+    const identifier = page.getByRole('textbox', { name: 'Account identifier' })
+    const website = page.getByRole('textbox', { name: 'Website' })
+    const codesFormat = page.getByRole('radio', { name: 'Backup codes', exact: true })
+    const singleFormat = page.getByRole('radio', { name: 'Code', exact: true })
+    const codes = page.getByRole('textbox', { name: 'Recovery codes' })
+    const label = page.getByRole('textbox', { name: 'Label', exact: true })
+    const value = page.getByRole('textbox', { name: 'Value', exact: true })
+    await service.fill('Custom unmatched service')
+    for (const next of [identifier, website, codesFormat, codes]) {
+      await page.keyboard.press(key)
+      await expect(next).toBeFocused()
+    }
+    await expect(codes).toHaveAttribute('aria-invalid', 'false')
+    await codesFormat.press('ArrowRight')
+    await expect(singleFormat).toBeFocused()
+    for (const next of [label, value, page.getByRole('button', { name: 'Add account', exact: true })]) {
+      await page.keyboard.press(key)
+      await expect(next).toBeFocused()
+    }
+  })
+}
 
 for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']]) {
   test(`submits from every account detail field with ${modifier}+Enter`, async ({ page }) => {
@@ -189,10 +218,13 @@ test('finds services by name, domain and alias and fills the draft without submi
   await expect(service).toHaveAttribute('aria-activedescendant', (await github.getAttribute('id'))!)
   await expect(service).toHaveValue('github.com')
   await service.press('Enter')
-  await expect(service).toBeFocused()
+  const identifier = page.getByRole('textbox', { name: 'Account identifier' })
+  await expect(identifier).toBeFocused()
   await expect(service).toHaveValue('GitHub')
   await expect(list).toBeHidden()
   await expect(print).toBeDisabled()
+  await identifier.press('Enter')
+  await expect(page.getByRole('radio', { name: 'Backup codes', exact: true })).toBeFocused()
 
   await service.fill('Gmail')
   await expect(github).toBeHidden()
