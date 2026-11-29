@@ -15,6 +15,7 @@ import { cn } from 'cn'
 import { Trans, useTranslation } from 'react-i18next'
 import { tv } from 'tailwind-variants/lite'
 import { button, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
+import { useShowShortcutHints } from '../../../components/ui/use-show-shortcut-hints'
 import { CodeImportError, codeFileAccept, getImportError } from '../import'
 import { extractCodes } from '../import/text'
 import type { draftFavicon } from '../services'
@@ -26,7 +27,7 @@ import { ServiceSuggestions } from './ServiceSuggestions'
 const label = 'block text-sm/5 font-[550]'
 const formatOption = 'min-h-8 flex-1 rounded-[5px] px-2 text-sm text-muted data-checked:bg-selected data-checked:font-medium data-checked:text-ink data-checked:shadow-sm'
 const control = tv({
-  base: 'block w-full rounded-md border border-control-line bg-surface px-3 py-2.25 text-ink placeholder:text-placeholder placeholder:opacity-100 aria-invalid:border-error',
+  base: 'block w-full rounded-md border border-control-line bg-surface px-3 py-2.25 text-ink pointer-coarse:text-[length:max(1rem,16px)] placeholder:text-placeholder placeholder:opacity-100 aria-invalid:border-error',
   variants: {
     kind: {
       input: 'min-h-9.75 text-sm/normal',
@@ -89,6 +90,7 @@ interface Props {
 export function AccountEditor({ draft, icon, change, append, save, cancel, readFile }: Props) {
   const { t, i18n } = useTranslation()
   const shortcutHint = useShortcutHint(submitShortcut)
+  const showShortcutHints = useShowShortcutHints()
   const [attempted, setAttempted] = useState(false)
   const [multilinePaste, setMultilinePaste] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -282,9 +284,9 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
           <span className="inline-flex items-center gap-2">
             {draft.editingId ? <Check size={16} /> : <Plus size={16} />}{t(draft.editingId ? 'save' : 'add')}
           </span>
-          <kbd aria-hidden="true" className="rounded border border-current/30 px-1 font-sans text-[11px] font-normal">
+          {showShortcutHints && <kbd aria-hidden="true" className="rounded border border-current/30 px-1 font-sans text-[11px] font-normal">
             {shortcutHint.text}
-          </kbd>
+          </kbd>}
         </Button>
         {draft.editingId && <Button className={button()} onClick={cancel}>{t('cancel')}</Button>}
       </div>

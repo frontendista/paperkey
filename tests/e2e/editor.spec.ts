@@ -117,6 +117,7 @@ for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']])
     const add = page.getByRole('button', { name: 'Add account', exact: true })
     const edit = page.getByRole('button', { name: 'Edit GitHub', exact: true })
     const shortcut = `${modifier}+Enter`
+    await expect(add.locator('kbd')).toBeVisible()
     await expect(add).toHaveAttribute('aria-keyshortcuts', shortcut)
     await codes.press(shortcut)
     await expect(service).toBeFocused()

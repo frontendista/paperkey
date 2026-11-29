@@ -12,6 +12,7 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ButtonTooltip } from '../../../components/ui/ButtonTooltip'
 import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle, dialogWarningIcon, iconButton, menuContent, menuItem } from '../../../components/ui/styles'
+import { useShowShortcutHints } from '../../../components/ui/use-show-shortcut-hints'
 import { downloadFile } from '../../../lib/download'
 import type { BackupError, BackupRequest, BackupResult } from '../backup/backup.worker'
 import type { SheetState } from '../types'
@@ -33,6 +34,7 @@ interface Props {
 export function BackupMenu({ ready, canExport, state, onExport, onRestore }: Props) {
   const { t } = useTranslation()
   const exportHint = useShortcutHint(exportShortcut)
+  const showShortcutHints = useShowShortcutHints()
   const [menuOpen, setMenuOpen] = useState(false)
   const [action, setAction] = useState<Operation['action'] | null>(null)
   const exporting = action === 'export'
@@ -44,13 +46,14 @@ export function BackupMenu({ ready, canExport, state, onExport, onRestore }: Pro
   }, { enabled: ready && canExport && action === null, preventDefault: 'always' })
   return <>
     <Menu open={menuOpen} onOpenChange={setMenuOpen}>
-      <ButtonTooltip text={t('backupsTooltip', { shortcut: exportHint.text })}>
+      <ButtonTooltip text={showShortcutHints ? t('backupsTooltip', { shortcut: exportHint.text }) : t('backups')}>
         <MenuTrigger aria-label={t('backups')} disabled={!ready} focusableWhenDisabled className={button({ size: 'icon' })}>
           <Archive size={17} aria-hidden="true" />
         </MenuTrigger>
       </ButtonTooltip>
       <MenuContent align="end" sideOffset={6} className={menuContent}>
-        <MenuItem value="export" label={t('backupExport')} shortcut={exportShortcut} disabled={!canExport}
+        <MenuItem value="export" label={t('backupExport')} shortcut={showShortcutHints ? exportShortcut : undefined}
+          aria-keyshortcuts={exportHint.ariaKeyshortcuts} disabled={!canExport}
           className={cn(menuItem, '*:data-[slot=menu-shortcut]:ms-auto *:data-[slot=menu-shortcut]:text-xs *:data-[slot=menu-shortcut]:text-muted')}
           onSelect={() => setAction('export')}>
           <MenuItemIcon><Download size={16} /></MenuItemIcon>{t('backupExport')}
@@ -78,7 +81,7 @@ export function BackupMenu({ ready, canExport, state, onExport, onRestore }: Pro
 function BackupPasswordInput({ toggleLabel, describedBy, ...props }: PasswordInputOptions & { toggleLabel: string; describedBy?: string }) {
   return <PasswordInput {...props} required className="relative mt-1.5">
     <PasswordInputControl aria-describedby={describedBy}
-      className="block w-full rounded-md border border-control-line bg-surface py-2 ps-3 pe-11 text-sm text-ink" />
+      className="block w-full rounded-md border border-control-line bg-surface py-2 ps-3 pe-11 text-sm text-ink pointer-coarse:text-[length:max(1rem,16px)]" />
     <PasswordInputToggle aria-label={toggleLabel} className={cn(iconButton, 'absolute inset-y-0 end-1 my-auto')}>
       {({ visible }) => visible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
     </PasswordInputToggle>
