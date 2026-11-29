@@ -25,18 +25,19 @@
     ]
   },
   {
-    "name": "NHS login",
-    "domain": "nhs.uk",
+    "name": "TalkTalk",
+    "domain": "talktalk.co.uk",
     "aliases": [
-      "NHS App"
+      "TalkTalk My Account"
     ]
   },
   {
-    "name": "BBC account",
-    "domain": "bbc.co.uk",
+    "name": "Royal Mail Click & Drop",
+    "domain": "royalmail.com",
     "aliases": [
-      "BBC iPlayer",
-      "BBC Sounds"
+      "Click and Drop",
+      "Click & Drop",
+      "Royal Mail"
     ]
   },
   {
@@ -62,11 +63,54 @@
     "domain": "freeagent.com"
   },
   {
+    "name": "GoCardless",
+    "domain": "gocardless.com"
+  },
+  {
+    "name": "Trading 212",
+    "domain": "trading212.com"
+  },
+  {
     "name": "Raspberry Pi ID",
     "domain": "raspberrypi.com",
     "aliases": [
       "Raspberry Pi Connect",
       "id.raspberrypi.com"
+    ]
+  },
+  {
+    "name": "Ubuntu One",
+    "domain": "ubuntu.com",
+    "aliases": [
+      "Ubuntu SSO",
+      "Launchpad",
+      "launchpad.net",
+      "Snapcraft"
+    ]
+  },
+  {
+    "name": "FACEIT",
+    "domain": "faceit.com"
+  },
+  {
+    "name": "Dext",
+    "domain": "dext.com",
+    "aliases": [
+      "Dext Prepare",
+      "Receipt Bank"
+    ]
+  },
+  {
+    "name": "Crowdcube",
+    "domain": "crowdcube.com"
+  },
+  {
+    "name": "Krystal",
+    "domain": "krystal.io",
+    "aliases": [
+      "Krystal Identity",
+      "Krystal Hosting",
+      "krystal.uk"
     ]
   },
   {
@@ -77,57 +121,25 @@
     ]
   },
   {
-    "name": "Tesco",
-    "domain": "tesco.com",
+    "name": "Patients Know Best",
+    "domain": "patientsknowbest.com",
     "aliases": [
-      "Clubcard",
-      "Tesco Grocery & Clubcard"
+      "PKB"
     ]
   },
   {
-    "name": "BT ID",
-    "domain": "bt.com",
+    "name": "NS&I",
+    "domain": "nsandi.com",
     "aliases": [
-      "My BT"
+      "National Savings and Investments",
+      "Premium Bonds"
     ]
   },
   {
-    "name": "ITVX",
-    "domain": "itv.com",
+    "name": "NHS login",
+    "domain": "nhs.uk",
     "aliases": [
-      "ITV Hub"
-    ]
-  },
-  {
-    "name": "The Guardian",
-    "domain": "theguardian.com"
-  },
-  {
-    "name": "Trainline",
-    "domain": "thetrainline.com"
-  },
-  {
-    "name": "Royal Mail",
-    "domain": "royalmail.com"
-  },
-  {
-    "name": "Monzo",
-    "domain": "monzo.com"
-  },
-  {
-    "name": "Octopus Energy",
-    "domain": "octopus.energy"
-  },
-  {
-    "name": "Rightmove",
-    "domain": "rightmove.co.uk"
-  },
-  {
-    "name": "Channel 4",
-    "domain": "channel4.com",
-    "aliases": [
-      "All 4",
-      "4oD"
+      "NHS App"
     ]
   }
 ]

@@ -32,8 +32,38 @@
     ]
   },
   {
+    "name": "Pošta Online",
+    "domain": "postaonline.cz",
+    "aliases": [
+      "Česká pošta",
+      "Zákaznická karta České pošty"
+    ]
+  },
+  {
+    "name": "Můj T-Mobile",
+    "domain": "t-mobile.cz",
+    "aliases": [
+      "T-Mobile CZ"
+    ]
+  },
+  {
+    "name": "Avast Account",
+    "domain": "avast.com",
+    "aliases": [
+      "Avast účet",
+      "Avast"
+    ]
+  },
+  {
     "name": "Shoptet",
     "domain": "shoptet.cz"
+  },
+  {
+    "name": "ACTIVE 24",
+    "domain": "active24.cz",
+    "aliases": [
+      "WebAdmin"
+    ]
   },
   {
     "name": "Masarykova univerzita",
@@ -45,12 +75,44 @@
     ]
   },
   {
+    "name": "Univerzita Karlova",
+    "domain": "cuni.cz",
+    "aliases": [
+      "Charles University",
+      "CAS UK",
+      "UK Klíč"
+    ]
+  },
+  {
+    "name": "e-INFRA CZ",
+    "domain": "e-infra.cz",
+    "aliases": [
+      "e-INFRA CZ Account"
+    ]
+  },
+  {
     "name": "iDoklad",
     "domain": "idoklad.cz"
   },
   {
     "name": "Fakturoid",
     "domain": "fakturoid.cz"
+  },
+  {
+    "name": "VEDOS",
+    "domain": "vedos.cz",
+    "aliases": [
+      "WEDOS",
+      "wedos.com"
+    ]
+  },
+  {
+    "name": "Raynet CRM",
+    "domain": "raynet.cz"
+  },
+  {
+    "name": "Eshop-rychle",
+    "domain": "eshop-rychle.cz"
   },
   {
     "name": "MasterDC",
@@ -60,11 +122,11 @@
     ]
   },
   {
-    "name": "MojeID",
-    "domain": "mojeid.cz",
+    "name": "NIA ID",
+    "domain": "identita.gov.cz",
     "aliases": [
-      "MojeID Klíč",
-      "CZ.NIC"
+      "Identita občana",
+      "Národní identitní autorita"
     ]
   },
   {
@@ -75,71 +137,11 @@
     ]
   },
   {
-    "name": "ČSOB",
-    "domain": "csob.cz",
-    "aliases": [
-      "ČSOB Smart",
-      "ČSOB Smart klíč"
-    ]
-  },
-  {
     "name": "O2 ID",
     "domain": "o2.cz",
     "aliases": [
       "Moje O2",
       "Oneplay"
     ]
-  },
-  {
-    "name": "Alza",
-    "domain": "alza.cz",
-    "aliases": [
-      "Moje Alza",
-      "AlzaPlus+"
-    ]
-  },
-  {
-    "name": "Heureka",
-    "domain": "heureka.cz"
-  },
-  {
-    "name": "Moje ČT",
-    "domain": "ceskatelevize.cz",
-    "aliases": [
-      "Česká televize",
-      "iVysílání",
-      "ČT sport"
-    ]
-  },
-  {
-    "name": "Aukro",
-    "domain": "aukro.cz",
-    "aliases": [
-      "Moje Aukro"
-    ]
-  },
-  {
-    "name": "České dráhy",
-    "domain": "cd.cz",
-    "aliases": [
-      "Můj vlak",
-      "ČD"
-    ]
-  },
-  {
-    "name": "Rohlík.cz",
-    "domain": "rohlik.cz"
-  },
-  {
-    "name": "prima+",
-    "domain": "iprima.cz",
-    "aliases": [
-      "iPrima",
-      "FTV Prima"
-    ]
-  },
-  {
-    "name": "Slevomat",
-    "domain": "slevomat.cz"
   }
 ]
