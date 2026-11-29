@@ -1,3 +1,4 @@
+import { enterSheet } from './open-sheet'
 import { devices, expect, test } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { createServer, type IncomingHttpHeaders } from 'node:http'
@@ -111,6 +112,7 @@ test('sends only standard page traffic and recognizes a returning browser', asyn
 
   const firstPost = page.waitForRequest(request => request.method() === 'POST')
   await page.goto(`${origin}/?utm_source=${marker}#${marker}`, { referer: `${origin}/${marker}` })
+  await enterSheet(page)
   const browserRequest = await firstPost
   expect(browserRequest.url()).toBe(origin + '/folio')
   expect(await browserRequest.headerValue('cookie')).toContain(`ph_${token}_posthog`)
@@ -158,6 +160,7 @@ test('sends numeric Web Vitals through the proxy without private page data', asy
     if (request.method() === 'POST') posts.push(request.url())
   })
   await page.goto(`${origin}/en?source=${marker}#${marker}`)
+  await enterSheet(page)
   await expect.poll(() => requests.flatMap(request => eventsIn(request, marker)).map(e => e.event))
     .toContain('$pageview')
   await page.getByRole('textbox', { name: 'Account identifier' }).fill(marker)
@@ -204,6 +207,7 @@ test('prints when all analytics requests fail', async ({ page, context }) => {
     window.print = () => { document.documentElement.dataset.printed = 'yes' }
   })
   await page.goto(origin + '/en')
+  await enterSheet(page)
   await expect.poll(() => blocked).toBeGreaterThan(0)
   await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('Private account')
   await page.getByRole('textbox', { name: 'Recovery codes' }).fill('example-code')

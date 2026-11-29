@@ -1,10 +1,11 @@
+import { openSheet } from './open-sheet'
 import { expect, test } from '@playwright/test'
 
 test.use({ locale: 'cs-CZ' })
 
 test('shows the browser language and remembers a selection on a 280 px screen', async ({ page }) => {
   await page.setViewportSize({ width: 280, height: 640 })
-  await page.goto('/')
+  await openSheet(page)
   await expect(page.getByRole('navigation', { name: 'Akce s listem' }).getByRole('button', { name: 'Další možnosti tisku' })).toBeVisible()
   const banner = page.getByRole('banner')
   const trigger = banner.getByRole('combobox', { name: 'Jazyk', exact: true })
@@ -52,18 +53,18 @@ test('shows the browser language and remembers a selection on a 280 px screen', 
 })
 
 test('opens shared language URLs and uses the saved choice only on the home page', async ({ page }) => {
-  await page.goto('/en')
+  await openSheet(page, '/en')
   await expect(page.getByRole('combobox', { name: 'Language', exact: true })).toHaveText('English')
-  await page.goto('/')
+  await openSheet(page)
   await expect(page).toHaveURL(/\/en$/)
-  await page.goto('/cs')
+  await openSheet(page, '/cs')
   await expect(page.getByRole('combobox', { name: 'Jazyk', exact: true })).toHaveText('Čeština')
-  await page.goto('/')
+  await openSheet(page)
   await expect(page).toHaveURL(/\/cs$/)
 })
 
 test('keeps the draft and metadata in sync when navigating between language URLs', async ({ page }) => {
-  await page.goto('/en?source=link&tag=a&tag=b&print#sheet')
+  await openSheet(page, '/en?source=link&tag=a&tag=b&print#sheet')
   await page.getByRole('textbox', { name: 'Recovery codes' }).fill('EXAMPLE-DRAFT')
   await page.getByRole('combobox', { name: 'Language', exact: true }).click()
   await page.getByRole('option', { name: 'Čeština' }).click()
@@ -82,7 +83,7 @@ test('keeps the draft and metadata in sync when navigating between language URLs
 })
 
 test('opens the Czech service list and keeps typed text on Escape and Tab', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const service = page.getByRole('combobox', { name: 'Název služby', exact: true })
   const list = page.getByRole('listbox')
   await page.getByRole('button', { name: 'Zobrazit služby', exact: true }).click()
@@ -108,7 +109,7 @@ test.describe('when the browser language is unsupported', () => {
   test.use({ locale: 'fr-FR' })
 
   test('starts in English and accepts a language change by keyboard', async ({ page }) => {
-    await page.goto('/')
+    await openSheet(page)
     const trigger = page.getByRole('combobox', { name: 'Language', exact: true })
     await expect(trigger).toHaveText('English')
     for (const name of ['Dark theme', 'Privacy']) {
@@ -143,7 +144,7 @@ test.describe('when the browser language is unsupported', () => {
 })
 
 test('UI-SDK lists the native language names and applies a selection', { tag: '@dev-agent' }, async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await expect(page.getByRole('combobox', { name: 'Jazyk' })).toBeVisible()
   const result = await page.evaluate(async url => {
     const { createAgent } = await import(url) as typeof import('./agent')

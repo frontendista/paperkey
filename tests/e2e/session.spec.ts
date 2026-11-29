@@ -1,8 +1,12 @@
+import { enterSheet, openSheet, testPassphrase } from './open-sheet'
+import { createCipheriv, hkdfSync, randomBytes } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 test.use({ locale: 'en-US' })
 
-const sheetKey = 'backup-code-printer.sheet.v1'
+const legacyKey = 'backup-code-printer.sheet.v1'
+const sheetKey = 'backup-code-printer.sheet.v2'
+const ticketKey = sheetKey + '.unlock'
 const service = (page: Page) => page.getByRole('combobox', { name: 'Service name', exact: true })
 const identifier = (page: Page) => page.getByRole('textbox', { name: 'Account identifier' })
 const codes = (page: Page) => page.getByRole('textbox', { name: 'Recovery codes' })
@@ -18,7 +22,7 @@ async function reloadPopulatedSheet(page: Page) {
 }
 
 async function settled(page: Page) {
-  await page.evaluate(key => navigator.locks.request(key, () => {}), sheetKey)
+  await page.evaluate(key => navigator.locks.request(key, () => {}), legacyKey)
 }
 
 async function holdWrites(page: Page) {
@@ -27,7 +31,7 @@ async function holdWrites(page: Page) {
       window.addEventListener('release-lock', () => release(), { once: true })
       acquired()
     }))
-  }), sheetKey)
+  }), legacyKey)
 }
 
 async function addAccount(page: Page, name: string) {
@@ -54,7 +58,7 @@ async function holdNextEncryption(page: Page) {
 }
 
 test('recovers the saved account and its unsaved edits on reload and a fresh tab', async ({ page, context }) => {
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page, 'Synthetic service')
   await page.getByRole('button', { name: /^Edit Synthetic service/ }).click()
   const renamedService = 'Custom draft service'
@@ -65,10 +69,10 @@ test('recovers the saved account and its unsaved edits on reload and a fresh tab
   await settled(page)
 
   const storage = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, document.cookie]))
-  for (const value of ['Synthetic service', renamedService, 'synthetic@example.invalid', 'SYNTHETIC-', 'FAKE-DRAFT-']) {
+  for (const value of [testPassphrase, 'Synthetic service', renamedService, 'synthetic@example.invalid', 'SYNTHETIC-', 'FAKE-DRAFT-']) {
     expect(storage).not.toContain(value)
   }
-  const key = (await context.cookies()).find(cookie => cookie.name.includes('bcp-session-'))
+  const key = (await context.cookies()).find(cookie => cookie.name.includes('paperkey-unlock-'))
   expect(key?.expires).toBe(-1)
   expect(key?.sameSite).toBe('Strict')
   expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBeTruthy()
@@ -80,6 +84,8 @@ test('recovers the saved account and its unsaved edits on reload and a fresh tab
   await page.close()
   const revisit = await context.newPage()
   await revisit.goto('/')
+  await expect(revisit.getByRole('dialog', { name: 'Unlock your sheet' })).toBeVisible()
+  await enterSheet(revisit, false)
   await expect(service(revisit)).toHaveValue(renamedService)
   await expect(identifier(revisit)).toHaveValue('synthetic@example.invalid')
   await expect(codes(revisit)).toHaveValue('FAKE-DRAFT-ONE\nFAKE-DRAFT-TWO')
@@ -90,45 +96,8 @@ test('recovers the saved account and its unsaved edits on reload and a fresh tab
   await expect(codes(revisit)).toHaveValue('FAKE-DRAFT-ONE\nFAKE-DRAFT-TWO')
 })
 
-test('cannot restore encrypted account data without its session cookie', async ({ page, context }) => {
-  await page.goto('/')
-  await addAccount(page, 'Cookie example')
-  await settled(page)
-  expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBeTruthy()
-  await context.clearCookies()
-  await reloadPopulatedSheet(page)
-  await expect(service(page)).toBeEditable()
-  await expect(page.getByRole('button', { name: /^Edit Cookie example/ })).toHaveCount(0)
-  expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBeNull()
-})
-
-test('the cookie sent on a normal request cannot decrypt the stored sheet', async ({ page, context }) => {
-  await page.goto('/')
-  await addAccount(page, 'Network example')
-  await settled(page)
-  const response = page.waitForResponse(response => response.url().endsWith('/?session-network-check'))
-  await page.evaluate(async () => { await fetch('/?session-network-check') })
-  const request = (await response).request()
-  const cookie = await request.headerValue('cookie')
-  const nonce = (await context.cookies()).find(item => item.name.includes('bcp-session-'))!
-  expect(cookie?.includes(nonce.name + '=' + nonce.value)).toBe(true)
-  const result = await page.evaluate(async ({ sheetKey, cookie, token }) => {
-    const localShare = localStorage.getItem(sheetKey + '.share')!
-    const bytes = (base64: string) => Uint8Array.from(atob(base64), char => char.charCodeAt(0))
-    const [iv, ciphertext] = localStorage.getItem(sheetKey)!.split('.').map(bytes)
-    const key = await crypto.subtle.importKey('raw', bytes(token), 'AES-GCM', false, ['decrypt'])
-    const cookieDecrypts = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext).then(() => true, () => false)
-    localStorage.removeItem(sheetKey + '.share')
-    return { cookieDecrypts, shareOnRequest: cookie!.includes(localShare) }
-  }, { sheetKey, cookie, token: nonce.value })
-  expect(result).toEqual({ cookieDecrypts: false, shareOnRequest: false })
-  await reloadPopulatedSheet(page)
-  await expect(service(page)).toBeEditable()
-  await expect(page.getByRole('button', { name: /^Edit Network example/ })).toHaveCount(0)
-})
-
 test('keeps the latest input while an older draft is still encrypting', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await holdNextEncryption(page)
   await codes(page).fill('SYNTHETIC-FIRST')
   await expect(page.locator('html')).toHaveAttribute('data-encrypting', 'true')
@@ -145,32 +114,31 @@ test('keeps the latest input while an older draft is still encrypting', async ({
 })
 
 test('clear in another tab cancels an encryption already in progress', async ({ page, context }) => {
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page, 'Clear example')
   const other = await context.newPage()
-  await other.goto('/')
+  await openSheet(other)
   await expect(other.getByRole('button', { name: /^Edit Clear example/ })).toBeVisible()
   await holdNextEncryption(page)
   await codes(page).fill('SYNTHETIC-PENDING')
   await expect(page.locator('html')).toHaveAttribute('data-encrypting', 'true')
   await clear(other)
-  await expect(codes(page)).toHaveValue('')
+  await expect(page.getByRole('dialog', { name: 'Protect your sheet' })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Edit Clear example/ })).toHaveCount(0)
   await page.evaluate(() => window.dispatchEvent(new Event('release-encryption')))
   await settled(page)
   expect(await other.evaluate(key => localStorage.getItem(key), sheetKey)).toBeNull()
-  expect(await other.evaluate(key => localStorage.getItem(key + '.share'), sheetKey)).toBeNull()
-  expect((await context.cookies()).some(cookie => cookie.name.includes('bcp-session-'))).toBe(false)
+  expect(await other.evaluate(key => sessionStorage.getItem(key), ticketKey)).toBeNull()
+  expect((await context.cookies()).some(cookie => cookie.name.includes('paperkey-unlock-'))).toBe(false)
   await other.reload()
-  await expect(service(other)).toBeEditable()
-  await expect(codes(other)).toHaveValue('')
+  await expect(other.getByRole('dialog', { name: 'Protect your sheet' })).toBeVisible()
   await expect(other.getByRole('button', { name: /^Edit Clear example/ })).toHaveCount(0)
 })
 
 test('preserves separate accounts when two tabs save concurrently', async ({ page, context }) => {
-  await page.goto('/')
+  await openSheet(page)
   const other = await context.newPage()
-  await other.goto('/')
+  await openSheet(other)
   await expect(service(page)).toBeEditable()
   await expect(service(other)).toBeEditable()
   await holdWrites(page)
@@ -183,7 +151,7 @@ test('preserves separate accounts when two tabs save concurrently', async ({ pag
 })
 
 test('saves the dragged account order in the sheet and keeps the active edit on reload', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const names = ['Account A', 'Account B', 'Account C']
   for (const name of names) await addAccount(page, name)
   await page.getByRole('button', { name: 'Edit Account A' }).click()
@@ -206,12 +174,12 @@ test('saves the dragged account order in the sheet and keeps the active edit on 
 })
 
 test('merges a keyboard reorder with an account added concurrently in another tab', async ({ page, context }) => {
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page, 'Account A')
   await addAccount(page, 'Account B')
   await settled(page)
   const other = await context.newPage()
-  await other.goto('/')
+  await openSheet(other)
   const handle = other.getByRole('button', { name: 'Reorder Account B' })
   await expect(handle).toBeVisible()
   await holdWrites(page)
@@ -233,10 +201,10 @@ test('merges a keyboard reorder with an account added concurrently in another ta
 })
 
 test('a tab with storage access can complete a clear from a blocked tab', async ({ page, context }) => {
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page, 'Clear from blocked tab')
   const peer = await context.newPage()
-  await peer.goto('/')
+  await openSheet(peer)
   const savedAccount = peer.getByRole('button', { name: /^Edit Clear from blocked tab/ })
   await expect(savedAccount).toBeVisible()
 
@@ -248,35 +216,269 @@ test('a tab with storage access can complete a clear from a blocked tab', async 
   await expect(savedAccount).toHaveCount(0)
   await settled(peer)
   expect(await peer.evaluate(key => localStorage.getItem(key), sheetKey)).toBeNull()
-  expect((await context.cookies()).some(cookie => cookie.name.includes('bcp-session-'))).toBe(false)
+  expect((await context.cookies()).some(cookie => cookie.name.includes('paperkey-unlock-'))).toBe(false)
 })
 
-for (const blocked of ['storage', 'cookies'] as const) {
-  test('keeps the form usable when the browser blocks ' + blocked, async ({ page }) => {
-    await page.addInitScript(({ blocked, sheetKey }) => {
-      if (blocked === 'cookies') {
-        Object.defineProperty(document, 'cookie', { get: () => '', set: () => {} })
-      } else {
-        const setItem = Storage.prototype.setItem
-        Storage.prototype.setItem = function (key, value) {
-          if (key === sheetKey) throw new DOMException('Storage unavailable', 'QuotaExceededError')
-          setItem.call(this, key, value)
-        }
+test('requires confirmation and locks by default after a reload', { tag: '@dev-agent' }, async ({ page }) => {
+  await page.setViewportSize({ width: 280, height: 600 })
+  await page.goto('/')
+  const setup = page.getByRole('dialog', { name: 'Protect your sheet' })
+  const password = setup.getByLabel('Passphrase', { exact: true })
+  await expect(password).toBeFocused()
+  const checkbox = setup.getByRole('checkbox')
+  await expect(checkbox).not.toBeChecked()
+  await expect(setup.getByRole('button', { name: 'Save encrypted sheet' })).toBeDisabled()
+  await checkbox.press('Space')
+  await expect(checkbox).toBeChecked()
+  await checkbox.press('Space')
+  await expect(checkbox).not.toBeChecked()
+  await password.fill(testPassphrase)
+  await setup.getByLabel('Confirm passphrase', { exact: true }).fill('different')
+  const submit = setup.getByRole('button', { name: 'Save encrypted sheet' })
+  await expect(submit).toBeInViewport({ ratio: 1 })
+  await submit.click()
+  await expect(setup.getByRole('alert')).toContainText('passphrases differ')
+  await page.keyboard.press('Escape')
+  await expect(setup).toBeVisible()
+  const snapshot = await page.evaluate(async url => {
+    const { createAgent } = await import(url) as typeof import('./agent')
+    return createAgent().snapshot()
+  }, '/tests/e2e/agent.ts')
+  expect(snapshot).toContainEqual(expect.objectContaining({ label: 'Passphrase', value: '[redacted]' }))
+  expect(JSON.stringify(snapshot)).not.toContain(testPassphrase)
+  await enterSheet(page, false)
+  await codes(page).fill('PRIVATE-DRAFT')
+  await settled(page)
+  expect(await page.evaluate(key => sessionStorage.getItem(key), ticketKey)).toBeNull()
+  const record = await page.evaluate(key => localStorage.getItem(key), sheetKey)
+  await page.reload()
+  const dialog = page.getByRole('dialog', { name: 'Unlock your sheet' })
+  await expect(dialog).toBeVisible()
+  await expect(page.locator('body')).not.toContainText('PRIVATE-DRAFT')
+  await dialog.getByLabel('Passphrase', { exact: true }).fill('wrong')
+  await dialog.getByRole('button', { name: 'Unlock sheet' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Cannot unlock')
+  expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toEqual(record)
+  await enterSheet(page, false)
+  await expect(codes(page)).toHaveValue('PRIVATE-DRAFT')
+})
+
+test('requires the passphrase when a remembered browser session ends', async ({ page, context }) => {
+  await openSheet(page)
+  await addAccount(page, 'Persistent account')
+  await settled(page)
+  expect(await page.evaluate(key => sessionStorage.getItem(key), ticketKey)).toBeTruthy()
+  await context.clearCookies()
+  await reloadPopulatedSheet(page)
+  await expect(page.getByRole('dialog', { name: 'Unlock your sheet' })).toBeVisible()
+  expect(await page.evaluate(key => sessionStorage.getItem(key), ticketKey)).toBeNull()
+  await enterSheet(page)
+  await expect(page.getByRole('button', { name: 'Edit Persistent account' })).toBeVisible()
+  await page.getByRole('button', { name: 'Privacy' }).click()
+  await page.getByRole('button', { name: 'Lock this tab' }).click()
+  await expect(page.getByRole('dialog', { name: 'Unlock your sheet' })).toBeVisible()
+  expect(await page.evaluate(key => sessionStorage.getItem(key), ticketKey)).toBeNull()
+  await page.reload()
+  await expect(page.getByRole('dialog', { name: 'Unlock your sheet' })).toBeVisible()
+})
+
+test('copied web storage and cookies cannot resume a sheet in another profile', async ({ page, context, browser, baseURL }) => {
+  await openSheet(page)
+  await codes(page).fill('PROFILE-DRAFT')
+  await settled(page)
+  const ticket = await page.evaluate(key => sessionStorage.getItem(key), ticketKey)
+  expect(ticket).toBeTruthy()
+  const wrappingKeys = await page.evaluate(() => new Promise<{ extractable: boolean; usages: KeyUsage[] }[]>(resolve => {
+    const request = indexedDB.open('paperkey-session')
+    request.onsuccess = () => {
+      const db = request.result
+      const read = db.transaction('keys').objectStore('keys').getAll()
+      read.onsuccess = () => {
+        resolve(read.result.map(({ extractable, usages }: CryptoKey) => ({ extractable, usages })))
+        db.close()
       }
-    }, { blocked, sheetKey })
-    await page.goto('/')
-    await addAccount(page, 'Memory example')
-    await expect(page.getByRole('button', { name: /^Edit Memory example/ })).toBeVisible()
-    const warning = 'This browser cannot save your sheet. Keep this tab open until you print or download it.'
-    await expect(page.getByRole('main').getByText(warning, { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Privacy' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Privacy' })
-    await expect(dialog.getByRole('status')).toHaveText('Tab only')
-    await expect(dialog).toHaveAccessibleDescription(/This browser cannot save your sheet/)
-    await dialog.getByRole('button', { name: 'Close' }).click()
-    await reloadPopulatedSheet(page)
-    await expect(service(page)).toBeEditable()
-    await expect(page.getByRole('button', { name: /^Edit Memory example/ })).toHaveCount(0)
-    expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBeNull()
-  })
-}
+    }
+  }))
+  expect(wrappingKeys).toEqual([{ extractable: false, usages: ['wrapKey', 'unwrapKey'] }])
+  const copy = await browser.newContext({ baseURL, storageState: await context.storageState() })
+  try {
+    await copy.addInitScript(({ ticketKey, ticket }) => sessionStorage.setItem(ticketKey, ticket!), { ticketKey, ticket })
+    const fresh = await copy.newPage()
+    await fresh.goto('/')
+    await expect(fresh.getByRole('dialog', { name: 'Unlock your sheet' })).toBeVisible()
+    await expect(codes(fresh)).toHaveCount(0)
+    await enterSheet(fresh, false)
+    await expect(codes(fresh)).toHaveValue('PROFILE-DRAFT')
+  } finally { await copy.close() }
+})
+
+test('keeps corrupt ciphertext until the user confirms deletion', async ({ page }) => {
+  await openSheet(page)
+  const damaged = await page.evaluate(key => {
+    const record = localStorage.getItem(key)!.slice(0, -8)
+    localStorage.setItem(key, record)
+    return record
+  }, sheetKey)
+  await page.reload()
+  const dialog = page.getByRole('dialog', { name: 'Unlock your sheet' })
+  await dialog.getByLabel('Passphrase', { exact: true }).fill(testPassphrase)
+  await dialog.getByRole('button', { name: 'Unlock sheet' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Cannot unlock')
+  await dialog.getByRole('button', { name: 'Delete sheet' }).click()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBe(damaged)
+  await clear(page)
+  await expect(page.getByRole('dialog', { name: 'Protect your sheet' })).toBeVisible()
+  expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBeNull()
+})
+
+test('can unlock without remembering when IndexedDB is unavailable', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'indexedDB', {
+    get() { throw new DOMException('Blocked', 'SecurityError') },
+  }))
+  await page.goto('/')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Passphrase', { exact: true }).fill(testPassphrase)
+  await dialog.getByLabel('Confirm passphrase', { exact: true }).fill(testPassphrase)
+  await dialog.getByRole('checkbox').check()
+  await dialog.getByRole('button', { name: 'Save encrypted sheet' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Clear the checkbox')
+  await dialog.getByRole('checkbox').uncheck()
+  await dialog.getByRole('button', { name: 'Save encrypted sheet' }).click()
+  await expect(service(page)).toBeEditable()
+  await page.reload()
+  await expect(page.getByRole('dialog', { name: 'Unlock your sheet' })).toBeVisible()
+})
+
+test('offers tab-only editing if the browser cannot save the encrypted sheet', async ({ page }) => {
+  await page.addInitScript(sheetKey => {
+    const set = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key === sheetKey) throw new DOMException('Full', 'QuotaExceededError')
+      set.call(this, key, value)
+    }
+  }, sheetKey)
+  await page.goto('/')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Passphrase', { exact: true }).fill(testPassphrase)
+  await dialog.getByLabel('Confirm passphrase', { exact: true }).fill(testPassphrase)
+  await dialog.getByRole('button', { name: 'Save encrypted sheet' }).click()
+  await dialog.getByRole('button', { name: 'Continue in this tab' }).click()
+  await addAccount(page, 'Temporary account')
+  await expect(page.getByRole('main').getByText(/cannot save your sheet/)).toBeVisible()
+  expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBeNull()
+})
+
+test('protects the previous session before removing its old keys', async ({ page, context, baseURL }) => {
+  const token = randomBytes(32)
+  const share = randomBytes(32)
+  const iv = randomBytes(12)
+  const key = hkdfSync('sha256', share, token, legacyKey, 32)
+  const cipher = createCipheriv('aes-256-gcm', Buffer.from(key), iv)
+  const state = { accounts: [], draft: { service: 'Older service', identifier: '', text: 'LEGACY-DRAFT', editingId: null } }
+  const encrypted = Buffer.concat([cipher.update(JSON.stringify(state)), cipher.final(), cipher.getAuthTag()])
+  const record = iv.toString('base64') + '.' + encrypted.toString('base64')
+  const url = new URL(baseURL!)
+  await context.addCookies([{ name: 'bcp-session-' + url.port, value: token.toString('base64'), url: url.origin }])
+  await page.goto('/')
+  await page.evaluate(({ legacyKey, share, record }) => {
+    localStorage.setItem(legacyKey, record)
+    localStorage.setItem(legacyKey + '.share', share)
+  }, { legacyKey, share: share.toString('base64'), record })
+  await page.reload()
+  await expect(page.getByRole('dialog')).toContainText('previous session')
+  expect(await page.evaluate(key => localStorage.getItem(key), legacyKey)).toBe(record)
+  await enterSheet(page, false)
+  await expect(codes(page)).toHaveValue('LEGACY-DRAFT')
+  expect(await page.evaluate(key => localStorage.getItem(key), legacyKey)).toBeNull()
+  expect(await page.evaluate(key => localStorage.getItem(key + '.share'), legacyKey)).toBeNull()
+  expect((await context.cookies()).some(cookie => cookie.name.includes('bcp-session-'))).toBe(false)
+  await page.reload()
+  await enterSheet(page, false)
+  await expect(service(page)).toHaveValue('Older service')
+
+  // Simulate a browser exit after the new record commits and before the old entries are removed.
+  await page.evaluate(({ legacyKey, record, share }) => {
+    localStorage.setItem(legacyKey, record)
+    localStorage.setItem(legacyKey + '.share', share)
+  }, { legacyKey, record, share: share.toString('base64') })
+  await page.reload()
+  await enterSheet(page, false)
+  await expect(codes(page)).toHaveValue('LEGACY-DRAFT')
+  expect(await page.evaluate(key => localStorage.getItem(key), legacyKey)).toBeNull()
+  expect(await page.evaluate(key => localStorage.getItem(key + '.share'), legacyKey)).toBeNull()
+})
+
+test('keeps an unreadable previous session until deletion is confirmed', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(key => localStorage.setItem(key, 'lost-legacy-key'), legacyKey)
+  await page.reload()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Passphrase', { exact: true }).fill(testPassphrase)
+  await dialog.getByLabel('Confirm passphrase', { exact: true }).fill(testPassphrase)
+  await dialog.getByRole('button', { name: 'Save encrypted sheet' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('cannot read the previous session')
+  expect(await page.evaluate(key => localStorage.getItem(key), legacyKey)).toBe('lost-legacy-key')
+  expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBeNull()
+  await clear(page)
+  expect(await page.evaluate(key => localStorage.getItem(key), legacyKey)).toBeNull()
+  await expect(dialog).toContainText('Choose a long, unique passphrase')
+})
+
+test('concurrent setup creates only one sheet and asks the other tab to unlock it', async ({ page, context }) => {
+  await page.goto('/')
+  const peer = await context.newPage()
+  await peer.goto('/')
+  for (const [tab, password] of [[page, 'first'], [peer, 'second']] as const) {
+    const dialog = tab.getByRole('dialog', { name: 'Protect your sheet' })
+    await dialog.getByLabel('Passphrase', { exact: true }).fill(password)
+    await dialog.getByLabel('Confirm passphrase', { exact: true }).fill(password)
+  }
+  await holdWrites(page)
+  await Promise.all([page, peer].map(tab => tab.getByRole('button', { name: 'Save encrypted sheet' }).click()))
+  await page.evaluate(() => window.dispatchEvent(new Event('release-lock')))
+  const locked = (tab: Page) => tab.getByRole('dialog', { name: 'Unlock your sheet' })
+  await expect.poll(async () => Number(await locked(page).isVisible()) + Number(await locked(peer).isVisible())).toBe(1)
+  const loser = await locked(page).isVisible() ? page : peer
+  const winner = loser === page ? peer : page
+  await addAccount(winner, 'Winning sheet')
+  await locked(loser).getByLabel('Passphrase', { exact: true }).fill(winner === page ? 'first' : 'second')
+  await locked(loser).getByRole('button', { name: 'Unlock sheet' }).click()
+  await expect(loser.getByRole('button', { name: 'Edit Winning sheet' })).toBeVisible()
+})
+
+test('deleting temporary work leaves an inaccessible saved sheet intact', async ({ page, context }) => {
+  await openSheet(page)
+  await codes(page).fill('SAVED-DRAFT')
+  await settled(page)
+  const before = await page.evaluate(key => localStorage.getItem(key), sheetKey)
+  const temporary = await context.newPage()
+  await temporary.addInitScript(() => Object.defineProperty(navigator, 'locks', { value: undefined }))
+  await openSheet(temporary)
+  await codes(temporary).fill('TEMPORARY-DRAFT')
+  await clear(temporary)
+  await expect(temporary.getByRole('button', { name: 'Continue in this tab' })).toBeVisible()
+  expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBe(before)
+  await expect(codes(page)).toHaveValue('SAVED-DRAFT')
+})
+
+test('retries a failed save on the next edit and preserves the pending changes', async ({ page }) => {
+  await openSheet(page)
+  await page.evaluate(sheetKey => {
+    const set = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key === sheetKey) {
+        Storage.prototype.setItem = set
+        throw new DOMException('Full', 'QuotaExceededError')
+      }
+      set.call(this, key, value)
+    }
+  }, sheetKey)
+  await service(page).fill('Failed save')
+  await expect(page.getByRole('main').getByText(/cannot save your sheet/)).toBeVisible()
+  await codes(page).fill('SECOND-EDIT')
+  await expect(page.getByRole('main').getByText(/cannot save your sheet/)).toBeHidden()
+  await page.reload()
+  await expect(service(page)).toHaveValue('Failed save')
+  await expect(codes(page)).toHaveValue('SECOND-EDIT')
+})

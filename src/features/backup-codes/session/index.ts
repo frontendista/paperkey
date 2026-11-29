@@ -1,9 +1,11 @@
 import { useCallback, useSyncExternalStore, type SetStateAction } from 'react'
 import type { Account, SheetState } from '../types'
-import {
-  clearKey, createToken, decryptSheet, deriveKey, encryptSheet, forgetToken,
-  randomShare, readToken, shareKey, sheetKey,
-} from './vault'
+import type { ExportRequest } from '../backup/backup.worker'
+import { passwordKey } from '../backup/crypto'
+import { fromBase64, toBase64 } from './encoding'
+import { legacySheetKey, readLegacySheet, removeLegacySheet } from './legacy'
+import { forgetBrowserSession, forgetUnlock, rememberUnlock, resumeUnlock } from './remember'
+import { decryptSheet, encryptSheet, sheetKey } from './vault'
 
 function emptySheet(): SheetState {
   return { accounts: [], draft: { service: '', identifier: '', text: '', editingId: null } }
@@ -56,179 +58,232 @@ function mergeChanges(base: SheetState, local: SheetState, remote: SheetState): 
   return { accounts, draft: base.draft === local.draft ? remote.draft : local.draft }
 }
 
-let generation: string | null = null
+type Status = 'loading' | 'create' | 'migrate' | 'unlock' | 'open' | 'temporary'
+type SheetKey = { key: CryptoKey; salt: string }
+export type GateError = 'unlockFailed' | 'rememberFailed' | 'legacyFailed' | 'saveFailed'
+
 let snapshot = {
-  state: emptySheet(),
-  sheetRevision: 0,
-  ready: false,
-  storageAvailable: false,
-  saving: false,
-  generation: null as string | null,
+  state: emptySheet(), sheetRevision: 0, generation: 0,
+  status: 'loading' as Status, storageAvailable: true, saving: false,
 }
-let started = false
-let revision = 0
+let active: (SheetKey & { saved?: { record: string; state: SheetState } }) | undefined
 let pendingBase: SheetState | 'replace' | undefined
-let cachedKey: { token: string; localShare: string; key: CryptoKey } | undefined
-let cachedSheet: { record: string | null; state: SheetState } | undefined
+let lockedSalt: string | null = null
+let revision = 0
+let started = false
 let channel: BroadcastChannel | undefined
 const listeners = new Set<() => void>()
 
-function sameAccounts(previous: Account[], next: Account[]) {
-  return previous === next || (previous.length === next.length && previous.every((account, index) => sameAccountContent(account, next[index])))
-}
-
-function publish(state: SheetState, storageAvailable: boolean) {
-  const sheetRevision = sameAccounts(snapshot.state.accounts, state.accounts) ? snapshot.sheetRevision : snapshot.sheetRevision + 1
-  snapshot = { state, sheetRevision, storageAvailable, saving: pendingBase !== undefined, ready: true, generation }
+function publish(changes: Partial<typeof snapshot>) {
+  let sheetRevision = snapshot.sheetRevision
+  if (changes.state) {
+    const before = snapshot.state.accounts
+    const after = changes.state.accounts
+    if (before.length !== after.length || !before.every((account, i) => sameAccountContent(account, after[i]))) sheetRevision++
+  }
+  const storageAvailable = changes.storageAvailable ?? snapshot.storageAvailable
+  snapshot = { ...snapshot, ...changes, sheetRevision, saving: pendingBase !== undefined && storageAvailable }
   for (const listener of listeners) listener()
 }
 
-function discardPending() {
+function gate(status: Status, salt: string | null = null, temporaryKey?: SheetKey) {
+  lockedSalt = salt
+  ++revision
+  active = temporaryKey
   pendingBase = undefined
-  cachedSheet = undefined
-  cachedKey = undefined
+  forgetUnlock()
+  publish({ state: emptySheet(), generation: snapshot.generation + 1, status, storageAvailable: status !== 'temporary' })
 }
 
-function readGeneration() {
-  const current = localStorage.getItem(clearKey)
-  if (current === generation) return
-  generation = current
-  discardPending()
-  if (snapshot.ready) publish(emptySheet(), snapshot.storageAvailable)
+function storedStatus(record: string | null): Status {
+  if (record !== null) return 'unlock'
+  return localStorage.getItem(legacySheetKey) !== null ? 'migrate' : 'create'
+}
+
+function saltOf(record: string) {
+  return record.split('.', 1)[0]
+}
+
+function showStoredGate(record: string | null) {
+  gate(storedStatus(record), record === null ? null : saltOf(record))
+}
+
+function openSheet(key: CryptoKey, salt: string, record: string, state: SheetState) {
+  active = { key, salt, saved: { record, state } }
+  publish({ status: 'open', state, storageAvailable: true })
+}
+
+async function start() {
+  if (!crypto.subtle) { gate('temporary'); return }
+  try {
+    // The old version writes under this lock too. Migration must see its last committed edit.
+    await navigator.locks.request(legacySheetKey, async () => {
+      if (snapshot.status !== 'loading') return
+      const record = localStorage.getItem(sheetKey)
+      if (record !== null) {
+        const salt = saltOf(record)
+        const key = await resumeUnlock(salt)
+        if (key) {
+          try {
+            const state = await decryptSheet(key, record.slice(salt.length + 1))
+            if (record === localStorage.getItem(sheetKey)) {
+              if (localStorage.getItem(legacySheetKey) !== null) removeLegacySheet()
+              openSheet(key, salt, record, state)
+              return
+            }
+          } catch { /* Ask for the passphrase if the ticket or record is damaged. */ }
+        }
+      }
+      showStoredGate(localStorage.getItem(sheetKey))
+    })
+  } catch { gate('temporary') }
+}
+
+async function openSession(generation: number, passphrase: string, remember: boolean, imported?: SheetState): Promise<GateError | undefined> {
+  if (generation !== snapshot.generation) return
+  const { status } = snapshot
+  try {
+    if (status === 'temporary') {
+      if (crypto.subtle && (!active || imported)) {
+        if (!passphrase) return 'saveFailed'
+        const salt = crypto.getRandomValues(new Uint8Array(16))
+        const key = await passwordKey(passphrase, salt)
+        if (generation !== snapshot.generation) return
+        active = { key, salt: toBase64(salt) }
+      }
+      publish({ status: 'open', state: imported ?? emptySheet() })
+      return
+    }
+    return await navigator.locks.request(legacySheetKey, async () => {
+      const original = localStorage.getItem(sheetKey)
+      const mode = storedStatus(original)
+      if (generation !== snapshot.generation || status !== mode || (original !== null && lockedSalt !== saltOf(original))) {
+        refresh()
+        return
+      }
+      const writingSheet = original === null || imported !== undefined
+      const salt = writingSheet ? toBase64(crypto.getRandomValues(new Uint8Array(16))) : saltOf(original)
+      const legacy = mode === 'migrate' ? localStorage.getItem(legacySheetKey) : null
+      let state = imported ?? emptySheet()
+      if (legacy !== null && !imported) {
+        try { state = await readLegacySheet(legacy) } catch { return 'legacyFailed' }
+      }
+      let key: CryptoKey
+      try {
+        key = await passwordKey(passphrase, fromBase64(salt), remember)
+        if (!writingSheet) state = await decryptSheet(key, original.slice(salt.length + 1))
+      } catch { return writingSheet ? 'saveFailed' : 'unlockFailed' }
+      const record = writingSheet ? salt + '.' + await encryptSheet(key, state) : original
+      if (remember) {
+        const previousSalt = imported && original !== null ? saltOf(original) : undefined
+        try { key = await rememberUnlock(key, salt, previousSalt) } catch { return 'rememberFailed' }
+      } else {
+        forgetUnlock()
+      }
+      if (generation !== snapshot.generation || original !== localStorage.getItem(sheetKey) ||
+        (legacy !== null && legacy !== localStorage.getItem(legacySheetKey))) {
+        forgetUnlock()
+        refresh()
+        return
+      }
+      if (writingSheet) {
+        try { localStorage.setItem(sheetKey, record) } catch {
+          forgetUnlock()
+          if (imported || legacy !== null) return 'saveFailed'
+          gate('temporary', null, { key, salt })
+          return
+        }
+      }
+      if (original === null || localStorage.getItem(legacySheetKey) !== null) removeLegacySheet()
+      openSheet(key, salt, record, state)
+    })
+  } catch { return 'saveFailed' }
 }
 
 async function synchronize() {
   const version = ++revision
   try {
-    await navigator.locks.request(sheetKey, async () => {
-      if (version !== revision) return
-      readGeneration()
-      let record = localStorage.getItem(sheetKey)
-      let token = readToken()
-      let localShare = localStorage.getItem(shareKey)
-      if (cachedKey && (cachedKey.token !== token || cachedKey.localShare !== localShare)) {
-        discardPending()
-        publish(emptySheet(), true)
-      }
-      if ((!token || !localShare) && record !== null) {
-        localStorage.removeItem(sheetKey)
-        record = null
-      }
-      if (!token && localShare) {
-        localStorage.removeItem(shareKey)
-        localShare = null
-      }
-      if (!snapshot.ready || pendingBase) {
-        token ??= createToken()
-        if (!localShare) {
-          localShare = randomShare()
-          localStorage.setItem(shareKey, localShare)
-        }
-      }
-      if (token && localShare && !cachedKey) {
-        const key = await deriveKey(token, localShare)
-        if (version !== revision) return
-        cachedKey = { token, localShare, key }
-        cachedSheet = undefined
-      }
-
-      let remote = cachedSheet?.record === record ? cachedSheet.state : emptySheet()
-      if (cachedKey && record !== null && cachedSheet?.record !== record) {
-        try {
-          remote = await decryptSheet(cachedKey.key, record)
-        } catch {
-          remote = emptySheet()
-        }
-      }
-      if (version !== revision) return
-      let state = remote
-      if (pendingBase === 'replace') state = snapshot.state
-      else if (pendingBase) state = mergeChanges(pendingBase, snapshot.state, remote)
-      const nextRecord = pendingBase && cachedKey ? await encryptSheet(cachedKey.key, state) : record
-      if (version !== revision) return
-      // Clear invalidates pending encryption synchronously, including in other tabs.
-      if (generation !== localStorage.getItem(clearKey) || token !== readToken() ||
-        localShare !== localStorage.getItem(shareKey)) {
-        void synchronize()
+    await navigator.locks.request(legacySheetKey, async () => {
+      if (version !== revision || !active?.saved) return
+      const record = localStorage.getItem(sheetKey)
+      if (record === null || saltOf(record) !== active.salt) {
+        showStoredGate(record)
         return
       }
-      if (nextRecord !== null && nextRecord !== record) localStorage.setItem(sheetKey, nextRecord)
-      cachedSheet = { record: nextRecord, state }
+      const { key, salt } = active
+      let remote = active.saved.state
+      if (active.saved.record !== record) {
+        try { remote = await decryptSheet(key, record.slice(salt.length + 1)) }
+        catch {
+          if (version === revision) showStoredGate(record)
+          return
+        }
+      }
+      if (version !== revision) return
+      const base = pendingBase
+      const state = base === 'replace' ? snapshot.state : base ? mergeChanges(base, snapshot.state, remote) : remote
+      const next = base ? salt + '.' + await encryptSheet(key, state) : record
+      if (version !== revision) return
+      if (record !== localStorage.getItem(sheetKey)) { refresh(); return }
+      if (next !== record) localStorage.setItem(sheetKey, next)
       pendingBase = undefined
-      publish(state, true)
+      openSheet(key, salt, next, state)
     })
   } catch {
     if (version !== revision) return
-    discardPending()
-    publish(snapshot.state, false)
+    publish({ storageAvailable: false })
   }
 }
 
 function updateSheet(update: SetStateAction<SheetState>) {
-  if (!snapshot.ready) return
+  if (snapshot.status !== 'open') return
   const previous = snapshot.state
-  const next = typeof update === 'function' ? update(previous) : update
-  if (next === previous) return
-  if (snapshot.storageAvailable) {
+  const state = typeof update === 'function' ? update(previous) : update
+  if (state === previous) return
+  if (active?.saved) {
     if (typeof update === 'function') pendingBase ??= previous
     else pendingBase = 'replace'
   }
-  publish(next, snapshot.storageAvailable)
-  if (snapshot.storageAvailable) void synchronize()
+  publish({ state })
+  if (active?.saved) void synchronize()
 }
 
-function eraseSession(id: string, notifyPeers: boolean) {
-  ++revision
-  discardPending()
-  let available = snapshot.storageAvailable
-  let markerSaved = false
-  generation = id
+function refresh() {
+  if (snapshot.status === 'loading') return
   try {
-    localStorage.removeItem(sheetKey)
-    localStorage.removeItem(shareKey)
+    const record = localStorage.getItem(sheetKey)
+    if (active?.saved && (record === null || active.salt !== saltOf(record))) showStoredGate(record)
+    else if (active?.saved && snapshot.storageAvailable) void synchronize()
+    else if (snapshot.status !== 'open' && snapshot.status !== 'temporary') {
+      const status = storedStatus(record)
+      const salt = record === null ? null : saltOf(record)
+      if (snapshot.status !== status || salt !== lockedSalt) gate(status, salt)
+    }
   } catch {
-    available = false
+    if (snapshot.status === 'open') publish({ storageAvailable: false })
+    else gate('temporary')
   }
-  try {
-    // This public marker is the only sheet entry left after clearing.
-    localStorage.setItem(clearKey, generation)
-    markerSaved = true
-  } catch {
-    available = false
-  }
-  try {
-    forgetToken()
-  } catch {
-    available = false
-  }
-  publish(emptySheet(), available)
-  if (notifyPeers) channel?.postMessage({ id, needsStorage: !markerSaved })
 }
 
 function clearSession() {
-  eraseSession(randomShare(), true)
-}
-
-function onExternalChange() {
-  if (snapshot.storageAvailable || !snapshot.ready) void synchronize()
-}
-
-function onExternalClear(id: string | null) {
-  if (snapshot.ready && !snapshot.storageAvailable) {
-    if (generation === id) return
-    generation = id
-    publish(emptySheet(), false)
-    return
-  }
+  if (snapshot.status === 'open' && !active?.saved) { gate('temporary'); return }
+  const salt = active?.salt ?? lockedSalt
   try {
-    readGeneration()
+    const record = localStorage.getItem(sheetKey)
+    if ((record === null ? null : saltOf(record)) !== salt) { refresh(); return }
+    localStorage.removeItem(sheetKey)
+    removeLegacySheet()
+    forgetBrowserSession()
+    gate('create')
+    if (salt !== null) channel?.postMessage({ cleared: salt })
   } catch {
-    discardPending()
-    publish(emptySheet(), false)
-    ++revision
-    return
+    if (salt !== null) channel?.postMessage({ requestClear: salt })
+    gate('temporary')
   }
-  void synchronize()
+}
+
+function lockSession() {
+  if (active && !snapshot.saving && snapshot.storageAvailable) gate('unlock', active.salt)
 }
 
 function subscribe(listener: () => void) {
@@ -236,24 +291,27 @@ function subscribe(listener: () => void) {
   if (!started) {
     started = true
     window.addEventListener('storage', event => {
-      if (event.key === clearKey || event.key === null) onExternalClear(event.newValue)
-      else if (event.key === sheetKey) onExternalChange()
+      if (event.key === sheetKey || event.key === legacySheetKey || event.key === null) refresh()
     })
-    window.addEventListener('pageshow', onExternalChange)
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && active && snapshot.storageAvailable && !snapshot.saving) {
+        ++revision
+        active = undefined
+        publish({ state: emptySheet(), generation: snapshot.generation + 1, status: 'loading' })
+        void start()
+      } else refresh()
+    })
     try {
       channel = new BroadcastChannel(sheetKey)
       channel.onmessage = ({ data }) => {
-        if (typeof data?.id !== 'string') return
-        if (data.needsStorage && snapshot.storageAvailable && generation !== data.id) {
-          eraseSession(data.id, false)
-        } else {
-          onExternalClear(data.id)
+        if (!active?.saved) return
+        if (data?.requestClear === active.salt && snapshot.storageAvailable) clearSession()
+        else if (data?.cleared === active.salt) {
+          try { showStoredGate(localStorage.getItem(sheetKey)) } catch { gate('temporary') }
         }
       }
-    } catch {
-      // Storage events also deliver clears when BroadcastChannel is unavailable.
-    }
-    void synchronize()
+    } catch { /* Other tabs also receive storage events. */ }
+    void start()
   }
   return () => { listeners.delete(listener) }
 }
@@ -262,10 +320,15 @@ const getSnapshot = () => snapshot
 
 export function useSheetSession() {
   const session = useSyncExternalStore(subscribe, getSnapshot)
-  const openedGeneration = session.generation
+  const { generation } = session
   const setState = useCallback((update: SetStateAction<SheetState>) => {
-    // An async import started before a clear can still hold the old setter.
-    if (openedGeneration === generation) updateSheet(update)
-  }, [openedGeneration])
-  return { ...session, setState, clearSession }
+    if (generation === snapshot.generation) updateSheet(update)
+  }, [generation])
+  const unlock = useCallback((passphrase: string, remember: boolean, imported?: SheetState) =>
+    openSession(generation, passphrase, remember, imported), [generation])
+  function prepareExport(): ExportRequest | undefined {
+    if (!active || snapshot.status !== 'open' || generation !== snapshot.generation) return
+    return { action: 'export', state: snapshot.state, key: active.key, salt: fromBase64(active.salt) }
+  }
+  return { ...session, setState, clearSession, lockSession, unlock, prepareExport, canEncrypt: Boolean(active) }
 }

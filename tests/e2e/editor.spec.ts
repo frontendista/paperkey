@@ -1,9 +1,10 @@
+import { openSheet } from './open-sheet'
 import { expect, test } from '@playwright/test'
 
 test.use({ locale: 'en-US' })
 
 test('switches entry formats by keyboard and saves only the active format', async ({ page, context }) => {
-  await page.goto('/')
+  await openSheet(page)
   const codesFormat = page.getByRole('radio', { name: 'Backup codes', exact: true })
   const singleFormat = page.getByRole('radio', { name: 'Code', exact: true })
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
@@ -62,7 +63,7 @@ test('switches entry formats by keyboard and saves only the active format', asyn
 
 for (const key of ['Tab', 'Enter']) {
   test(`${key} follows the account form order for a custom service`, async ({ page }) => {
-    await page.goto('/')
+    await openSheet(page)
     const service = page.getByRole('combobox', { name: 'Service name' })
     const identifier = page.getByRole('textbox', { name: 'Account identifier' })
     const website = page.getByRole('textbox', { name: 'Website' })
@@ -89,7 +90,7 @@ for (const key of ['Tab', 'Enter']) {
 for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']]) {
   test(`submits from every account detail field with ${modifier}+Enter`, async ({ page }) => {
     await page.addInitScript(platform => Object.defineProperty(navigator, 'platform', { value: platform }), platform)
-    await page.goto('/')
+    await openSheet(page)
     const shortcut = `${modifier}+Enter`
     const service = page.getByRole('combobox', { name: 'Service name', exact: true })
     await page.getByRole('textbox', { name: 'Recovery codes' }).fill('TEST-CODE')
@@ -111,7 +112,7 @@ for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']])
 
   test(`submits from the recovery codes field with ${modifier}+Enter`, async ({ page }) => {
     await page.addInitScript(platform => Object.defineProperty(navigator, 'platform', { value: platform }), platform)
-    await page.goto('/')
+    await openSheet(page)
     const service = page.getByRole('combobox', { name: 'Service name' })
     const codes = page.getByRole('textbox', { name: 'Recovery codes' })
     const add = page.getByRole('button', { name: 'Add account', exact: true })
@@ -141,7 +142,7 @@ for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']])
 }
 
 test('shows subdued placeholders and full-contrast entered text in both themes', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const editor = page.getByRole('region', { name: 'Add an account' })
   const service = editor.getByRole('combobox', { name: 'Service name', exact: true })
   await service.fill('Example service')
@@ -175,7 +176,7 @@ test('shows subdued placeholders and full-contrast entered text in both themes',
 
 test('pastes a provider list from the clipboard and keeps ambiguous lines intact', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.goto('/')
+  await openSheet(page)
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
   await codes.focus()
   await page.evaluate(() => navigator.clipboard.writeText('GitHub recovery codes\n1. 0012-0034\n2. 0000 4567\n  free  form  '))
@@ -184,7 +185,7 @@ test('pastes a provider list from the clipboard and keeps ambiguous lines intact
 })
 
 test('finds services by name, domain and alias and fills the draft without submitting it', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const service = page.getByRole('combobox', { name: 'Service name', exact: true })
   const list = page.getByRole('listbox')
   const github = list.getByRole('option', { name: 'GitHub', exact: true })
@@ -240,7 +241,7 @@ test('finds services by name, domain and alias and fills the draft without submi
 })
 
 test('validates, edits and removes accounts without changing other rows', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const service = page.getByRole('combobox', { name: 'Service name', exact: true })
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
   const add = page.getByRole('button', { name: 'Add account', exact: true })
@@ -287,7 +288,7 @@ test('validates, edits and removes accounts without changing other rows', async 
 })
 
 test('keeps a new draft when the user cancels an edit or a clear', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const service = page.getByRole('combobox', { name: 'Service name', exact: true })
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
   await service.fill('Demo')
@@ -309,7 +310,7 @@ test('keeps a new draft when the user cancels an edit or a clear', async ({ page
 
 test('keeps the account details and actions on one line as the list width changes', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 650 })
-  await page.goto('/')
+  await openSheet(page)
   const service = 'Example service'
   const identifier = 'alexander@example.test'
   const name = `${service} · ${identifier}`
@@ -370,7 +371,7 @@ test('keeps the account details and actions on one line as the list width change
 
 test('fits a narrow screen in Czech with large account names', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 650 })
-  await page.goto('/')
+  await openSheet(page)
   await page.getByRole('combobox', { name: 'Language' }).click()
   await page.getByRole('option', { name: 'Čeština' }).click()
   const serviceInput = page.getByRole('combobox', { name: 'Název služby', exact: true })

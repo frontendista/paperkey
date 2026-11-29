@@ -1,9 +1,10 @@
+import { openSheet } from './open-sheet'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFixturePixels, holdFavicon, iconURL, interceptExternal, sendIcon } from './favicon-provider'
 
 test.use({ locale: 'en-US' })
 
-const sheetKey = 'backup-code-printer.sheet.v1'
+const sheetKey = 'backup-code-printer.sheet.v2'
 const service = (page: Page) => page.getByRole('combobox', { name: 'Service name', exact: true })
 const website = (page: Page) => page.getByRole('textbox', { name: /website/i })
 const codes = (page: Page) => page.getByRole('textbox', { name: 'Recovery codes' })
@@ -18,13 +19,13 @@ async function addAccount(page: Page, name: string, code: string, site?: string)
 }
 
 async function settleSession(page: Page) {
-  await page.evaluate(key => navigator.locks.request(key, () => {}), sheetKey)
+  await page.evaluate(key => navigator.locks.request(key, () => {}), 'backup-code-printer.sheet.v1')
 }
 
 test('looks up only the saved hostname and keeps the icon in the encrypted sheet after reload', async ({ page, baseURL }) => {
   const requests = await interceptExternal(page, baseURL!)
   await page.context().addCookies([{ name: 'provider-session', value: 'private-provider-cookie', url: 'https://icon.horse', secure: true, sameSite: 'None' }])
-  await page.goto('/?draft=private-referrer')
+  await openSheet(page, '/?draft=private-referrer')
   const host = 'vault.paperkey-demo.com'
   const input = 'https://VAULT.PAPERKEY-DEMO.COM:8443/private-path?token=secret-query#private-fragment'
   await page.clock.install()
@@ -71,7 +72,7 @@ test('an optional website supplies the icon for a custom name and reuses the sav
   const newHost = 'new.paperkey-demo.com'
   const requests = await interceptExternal(page, baseURL!, route =>
     sendIcon(route, route.request().url() === iconURL(newHost) ? 'github.com' : 'google.com'))
-  await page.goto('/')
+  await openSheet(page)
   const host = 'ledger.paperkey-demo.org'
   await addAccount(page, host, 'FIRST-ACCOUNT')
   const first = accounts(page).filter({ hasText: host })
@@ -103,7 +104,7 @@ test('an optional website supplies the icon for a custom name and reuses the sav
 
 test('catalog names, ambiguous text, credentials and private hosts never leave the browser', async ({ page, baseURL }) => {
   const requests = await interceptExternal(page, baseURL!)
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page, 'GitHub', 'CATALOG')
   await expect(accounts(page).locator('img')).toHaveAttribute('src', /^data:image\/png;base64,/)
   const local = [
@@ -127,7 +128,7 @@ test('catalog names, ambiguous text, credentials and private hosts never leave t
 
 test('saves a custom domain offline and retries the favicon lookup on the next online save', async ({ page, context, baseURL }) => {
   const requests = await interceptExternal(page, baseURL!)
-  await page.goto('/')
+  await openSheet(page)
   await expect(service(page)).toBeEditable()
   await context.setOffline(true)
   expect(await page.evaluate(() => navigator.onLine)).toBe(false)
@@ -156,7 +157,7 @@ test('a missing or unreadable PNG keeps the account, recovery codes and fallback
       body: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     })
   })
-  await page.goto('/')
+  await openSheet(page)
   const hosts = ['missing.paperkey-demo.com', 'invalid.paperkey-demo.org']
   for (const [index, host] of hosts.entries()) {
     const response = page.waitForResponse(iconURL(host))
@@ -180,12 +181,12 @@ test('a missing or unreadable PNG keeps the account, recovery codes and fallback
 test('a late favicon keeps the identifier and recovery codes saved in another tab', async ({ page, context, baseURL }) => {
   const host = 'shared.paperkey-demo.org'
   const provider = await holdFavicon(page, baseURL!)
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page, host, 'ORIGINAL-CODE')
   await expect.poll(() => provider.requests).toEqual([iconURL(host)])
   const peer = await context.newPage()
   await interceptExternal(peer, baseURL!, route => route.abort())
-  await peer.goto('/')
+  await openSheet(peer)
   await accounts(peer).getByRole('button', { name: `Edit ${host}` }).click()
   await peer.getByRole('textbox', { name: 'Account identifier' }).fill('updated@sample.org')
   await codes(peer).fill('UPDATED-CODE')
@@ -222,7 +223,7 @@ for (const action of ['remove', 'clear'] as const) {
   test(`a late favicon response cannot restore content after ${action}`, async ({ page, baseURL }) => {
     const host = 'pending.paperkey-demo.org'
     const { requests, release } = await holdFavicon(page, baseURL!)
-    await page.goto('/')
+    await openSheet(page)
     try {
       await addAccount(page, 'Keep account', 'KEEP-1234')
       await addAccount(page, host, 'REMOVE-5678')
@@ -242,14 +243,15 @@ for (const action of ['remove', 'clear'] as const) {
     await settleSession(page)
     if (action === 'remove') page.once('dialog', dialog => dialog.accept())
     await page.reload()
-    await expect(service(page)).toBeEditable()
     if (action === 'remove') {
+      await expect(service(page)).toBeEditable()
       await expect(accounts(page)).toHaveCount(1)
       await expect(accounts(page)).toContainText('Keep account')
       await expect(accounts(page).locator('img')).toHaveCount(0)
       await expect(sheet(page)).toContainText('KEEP-1234')
       await expect(sheet(page)).not.toContainText('REMOVE-5678')
     } else {
+      await expect(page.getByRole('dialog', { name: 'Protect your sheet' })).toBeVisible()
       await expect(accounts(page)).toHaveCount(0)
       await expect(sheet(page)).toHaveCount(0)
       expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBeNull()

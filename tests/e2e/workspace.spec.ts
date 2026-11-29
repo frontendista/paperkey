@@ -1,3 +1,4 @@
+import { openSheet } from './open-sheet'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 test.use({ locale: 'en-US' })
@@ -32,7 +33,7 @@ function top(locator: Locator) {
 
 test('aligns optional labels with field errors and restores the label after correction', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 840 })
-  await page.goto('/')
+  await openSheet(page)
   await page.getByRole('combobox', { name: 'Language' }).click()
   await page.getByRole('option', { name: 'Čeština' }).click()
   const editor = page.getByRole('region', { name: 'Přidat účet' })
@@ -70,7 +71,7 @@ test('aligns optional labels with field errors and restores the label after corr
 })
 
 test('disables overscroll on both axes for the page, nested scroll areas, and dialogs', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await expect(page.locator('html')).toHaveCSS('overscroll-behavior', 'none')
   const editor = page.getByRole('region', { name: 'Add an account' })
   await expect(editor.locator('form')).toHaveCSS('overscroll-behavior', 'none')
@@ -83,7 +84,7 @@ test('disables overscroll on both axes for the page, nested scroll areas, and di
 })
 
 test('fills the editor height with the textarea and keeps controls still during validation', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await page.getByRole('combobox', { name: 'Language' }).click()
   await page.getByRole('option', { name: 'Čeština' }).click()
   const editor = page.getByRole('region', { name: 'Přidat účet' })
@@ -130,7 +131,7 @@ test('fills the editor height with the textarea and keeps controls still during 
 })
 
 test('centers the empty account state below its header and shows only the sample sheet in the preview', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const accounts = page.getByRole('region', { name: 'Accounts on sheet' })
   const preview = page.getByRole('region', { name: 'Sheet preview' })
   await expect(preview.getByText('Add an account to fill your sheet.')).toHaveCount(0)
@@ -153,7 +154,7 @@ test('centers the empty account state below its header and shows only the sample
 })
 
 async function addTestAccounts(page: Page) {
-  await page.goto('/')
+  await openSheet(page)
   for (const service of ['First account', 'Second account']) {
     await page.getByRole('combobox', { name: 'Service name', exact: true }).fill(service)
     await page.getByRole('textbox', { name: 'Recovery codes' }).fill('TEST-1234')
@@ -311,7 +312,7 @@ test.describe('touch input', () => {
 
 test('keeps the three wide-screen panels and header actions in place while each panel scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/')
+  await openSheet(page)
 
   const banner = page.getByRole('banner')
   const actions = ['Print', 'More print options', 'Delete sheet'].map(name => banner.getByRole('button', { name, exact: true }))
@@ -374,7 +375,7 @@ test('keeps the three wide-screen panels and header actions in place while each 
 
 test('switches between narrow-screen views and keeps the unsaved draft', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 })
-  await page.goto('/')
+  await openSheet(page)
   const switcher = page.getByRole('radiogroup', { name: 'Workspace' })
   await expectWorkspaceFrame(page)
   const views = [

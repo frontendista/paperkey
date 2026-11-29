@@ -1,3 +1,4 @@
+import { openSheet } from './open-sheet'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PDFDocument, PDFHexString, PDFName, PDFString, beginText, endText, moveText, setFontAndSize, showText } from 'pdf-lib'
@@ -16,7 +17,7 @@ async function upload(page: Page, name: string, buffer: Buffer) {
 
 test('previews desktop file types before drop, including files with a hidden name', async ({ page, browserName }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Desktop file drag emulation uses the Chromium protocol.')
-  await page.goto('/')
+  await openSheet(page)
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
   await codes.fill('existing-0001')
   const box = (await codes.boundingBox())!
@@ -41,7 +42,7 @@ test('previews desktop file types before drop, including files with a hidden nam
 })
 
 test('appends dropped files in order and keeps the draft on a mixed drop', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
   await codes.fill('existing-0001')
   await expect(page.getByRole('tablist')).toHaveCount(0)
@@ -57,7 +58,7 @@ test('appends dropped files in order and keeps the draft on a mixed drop', async
 })
 
 test('opens the file picker by keyboard from the text area', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
   await codes.fill('typed-0001')
   await codes.press('Tab')
@@ -76,7 +77,7 @@ test('opens the file picker by keyboard from the text area', async ({ page }) =>
 test('imports a numbered TXT list and keeps the editable original characters', async ({ page, context }) => {
   const requests: string[] = []
   context.on('request', request => requests.push(request.url()))
-  await page.goto('/')
+  await openSheet(page)
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
   await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('Example provider')
   await page.getByRole('textbox', { name: 'Account identifier' }).fill('user@example.test')
@@ -141,7 +142,7 @@ test('reads multiple PDF pages locally and keeps spaces inside drawn text', asyn
   third.node.setFontDictionary(PDFName.of('Example'), font)
   third.pushOperators(beginText(), setFontAndSize('Example', 12), moveText(35, 600),
     showText(PDFHexString.of('303030312d82a0')), endText())
-  await page.goto('/')
+  await openSheet(page)
   await upload(page, 'synthetic.pdf', Buffer.from(await doc.save()))
   await expect(page.getByRole('textbox', { name: 'Recovery codes' }))
     .toHaveValue('0001 2034\nx!02-.:?\n  a   b  \nAB-000012\nXY-003491\n0001-あ')
@@ -152,7 +153,7 @@ test('reads multiple PDF pages locally and keeps spaces inside drawn text', asyn
 
 test('explains invalid files and keeps the current draft', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 840 })
-  await page.goto('/')
+  await openSheet(page)
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
   await codes.fill('draft-00001')
   const chooseFile = page.getByRole('button', { name: /^choose (a|another) file$/i })
@@ -181,7 +182,7 @@ test('detects a scanned page after a text page and localizes the error', async (
   doc.addPage().drawText('first-page-0001')
   const pixel = await doc.embedPng('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC1sAAAAASUVORK5CYII=')
   doc.addPage().drawImage(pixel, { x: 0, y: 0, width: 100, height: 100 })
-  await page.goto('/')
+  await openSheet(page)
   await upload(page, 'scan.pdf', Buffer.from(await doc.save()))
   await expect(page.getByRole('alert')).toContainText('no readable text')
   await page.getByRole('combobox', { name: 'Language' }).click()
@@ -208,7 +209,7 @@ test('identifies a password-protected PDF', async ({ page }) => {
     O: PDFHexString.of('b808eec1af4f505d267712f756ae10835a6150f5a117296d549b2d07ec2d2c00'),
     U: PDFHexString.of('e1cc5f22d94c24999b7dc64e1db94e5d4cecaa9a0db5177893392ab31e77f8ac'),
   }))
-  await page.goto('/')
+  await openSheet(page)
   await upload(page, 'locked.pdf', Buffer.from(await doc.save({ useObjectStreams: false })))
   await expect(page.getByRole('alert')).toContainText('requires a password')
 })
@@ -216,7 +217,7 @@ test('identifies a password-protected PDF', async ({ page }) => {
 test('rejects PDFs over the page limit', async ({ page }) => {
   const doc = await PDFDocument.create()
   for (let i = 0; i < 101; i++) doc.addPage()
-  await page.goto('/')
+  await openSheet(page)
   await upload(page, 'many-pages.pdf', Buffer.from(await doc.save()))
   await expect(page.getByRole('alert')).toContainText('too large')
 })
@@ -228,7 +229,7 @@ test('limits extracted PDF text even when the file compresses well', async ({ pa
   for (let i = 0; i < 501; i++) sheet.drawText(text, { x: 20, y: 1800 - 3 * i, size: 2 })
   const buffer = Buffer.from(await doc.save())
   expect(buffer.length).toBeLessThan(5 * 1024 * 1024)
-  await page.goto('/')
+  await openSheet(page)
   await upload(page, 'compressed.pdf', buffer)
   await expect(page.getByRole('alert')).toContainText('too large')
 })

@@ -1,7 +1,8 @@
+import { openSheet } from './open-sheet'
 import { expect, test } from '@playwright/test'
 
 test('UI-SDK selects the entry format and redacts the value and its label', { tag: '@dev-agent' }, async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await expect(page.getByRole('radio', { name: 'Backup codes' })).toBeChecked()
   const agent = await page.evaluateHandle(async url => {
     const { createAgent } = await import(url) as typeof import('./agent')
@@ -29,7 +30,7 @@ test('UI-SDK selects the entry format and redacts the value and its label', { ta
 
 test('UI-SDK exposes editor and print actions and redacts service names and recovery codes', { tag: '@dev-agent' }, async ({ page }) => {
   const fixture = '/tests/e2e/agent.ts'
-  await page.goto('/')
+  await openSheet(page)
   await expect(page.getByRole('textbox', { name: 'Recovery codes' })).toBeEditable()
   const agent = await page.evaluateHandle(async url => {
     const { createAgent } = await import(url) as typeof import('./agent')

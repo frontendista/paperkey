@@ -1,3 +1,4 @@
+import { openSheet } from './open-sheet'
 import { expect, test, type Locator } from '@playwright/test'
 import shared from '../../src/features/backup-codes/catalog/global.json' with { type: 'json' }
 import british from '../../src/features/backup-codes/catalog/en.json' with { type: 'json' }
@@ -80,7 +81,7 @@ async function expectDomainAlignment(list: Locator, examples: [string, string][]
 }
 
 test('selects the last service with the pointer after scrolling', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const service = page.getByRole('combobox', { name: 'Service name' })
   await page.getByRole('button', { name: 'Show services' }).click()
   const list = page.getByRole('listbox')
@@ -98,7 +99,7 @@ test('selects the last service with the pointer after scrolling', async ({ page 
 })
 
 test('keeps the active option in view when arrow keys cross virtual windows', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const service = page.getByRole('combobox', { name: 'Service name' })
   await page.getByRole('button', { name: 'Show services' }).click()
   const list = page.getByRole('listbox')
@@ -129,7 +130,7 @@ test('keeps the active option in view when arrow keys cross virtual windows', as
 })
 
 test('returns to the first result when the filter changes or clears', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const service = page.getByRole('combobox', { name: 'Service name' })
   await page.getByRole('button', { name: 'Show services' }).click()
   const list = page.getByRole('listbox')
@@ -159,7 +160,7 @@ test('returns to the first result when the filter changes or clears', async ({ p
 
 test('shows the catalog domains in both languages and keeps saved icons offline', async ({ page, context }) => {
   await page.setViewportSize({ width: 375, height: 760 })
-  await page.goto('/')
+  await openSheet(page)
   const picker = page.getByRole('button', { name: 'Show services' })
   await expect(picker).toBeVisible()
   const remote: string[] = []

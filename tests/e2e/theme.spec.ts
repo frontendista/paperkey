@@ -1,3 +1,4 @@
+import { enterSheet, openSheet } from './open-sheet'
 import { expect, test, type Page } from '@playwright/test'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'
@@ -9,7 +10,7 @@ function themeToggle(page: Page, name = 'Dark theme') {
 }
 
 test('starts dark on a light OS and keeps the toggle state when the language changes', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const english = themeToggle(page)
   const banner = page.getByRole('banner')
   await expect(english).toBeInViewport()
@@ -32,13 +33,13 @@ test('starts dark on a light OS and keeps the toggle state when the language cha
 })
 
 test('remembers the theme on reload and synchronizes changes between tabs', async ({ page, context }) => {
-  await page.goto('/')
+  await openSheet(page)
   await themeToggle(page).click()
   await page.reload()
   await expect(themeToggle(page)).toHaveAttribute('aria-pressed', 'false')
 
   const other = await context.newPage()
-  await other.goto('/')
+  await openSheet(other)
   await expect(themeToggle(other)).toHaveAttribute('aria-pressed', 'false')
   await themeToggle(other).click()
   await expect(themeToggle(page)).toHaveAttribute('aria-pressed', 'true')
@@ -54,13 +55,14 @@ test('can change the theme for the current page when local storage is blocked', 
       get() { throw new DOMException('Storage is blocked', 'SecurityError') },
     })
   })
-  await page.goto('/')
+  await openSheet(page)
   const toggle = themeToggle(page)
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByRole('banner')).toHaveCSS('color-scheme', 'light')
   await page.reload()
+  await enterSheet(page)
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   expect(errors).toEqual([])
 })
@@ -94,7 +96,7 @@ async function expectPrintedPaper(page: Page, code: string) {
 
 for (const theme of ['dark', 'light']) {
   test(`keeps the preview and native print sheet on white paper in the ${theme} theme`, async ({ page }) => {
-    await page.goto('/')
+    await openSheet(page)
     if (theme === 'light') await themeToggle(page).click()
     await expect(themeToggle(page)).toHaveAttribute('aria-pressed', String(theme === 'dark'))
     const code = 'TEST-PAPER-0001'
@@ -111,7 +113,7 @@ for (const theme of ['dark', 'light']) {
 }
 
 test('UI-SDK can toggle the toolbar theme', { tag: '@dev-agent' }, async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const toggle = themeToggle(page)
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   const action = await page.evaluate(async url => {

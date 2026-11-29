@@ -1,3 +1,4 @@
+import { openSheet } from './open-sheet'
 import { expect, test, type Page } from '@playwright/test'
 import { getDocument, type PDFDocumentProxy, type PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'
@@ -78,7 +79,7 @@ function svgBounds(nodes: Element[]) {
 }
 
 test('prints a labeled single value at full width alongside backup codes in the preview and PDF', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page, 'GitHub', '', ['0001-0002', '0003-0004'])
   await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('1Password')
   await page.getByRole('radio', { name: 'Code', exact: true }).click()
@@ -137,7 +138,7 @@ test('prints a labeled single value at full width alongside backup codes in the 
 })
 
 test('counts backup codes and single codes separately in English and Czech', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page, 'GitHub', '', ['1', '2', '3', '4', '5'])
   await addAccount(page, 'Google', '', ['6', '7', '8', '9'])
   for (const name of ['Proton', '1Password']) {
@@ -157,7 +158,7 @@ test('counts backup codes and single codes separately in English and Czech', asy
 })
 
 test('keeps an unlabeled code centered in a complete frame on every printed page', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('Offline archive')
   await page.getByRole('radio', { name: 'Code', exact: true }).click()
   const value = 'ABC-019'.repeat(850)
@@ -185,7 +186,7 @@ test('keeps an unlabeled code centered in a complete frame on every printed page
 })
 
 test('opens print options by keyboard, returns focus on Escape and keeps Print primary after a PDF download', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page, 'Keyboard test', 'user@example.test', ['TEST-0001'])
   const print = page.getByRole('button', { name: 'Print', exact: true })
   const options = page.getByRole('button', { name: 'More print options', exact: true })
@@ -217,7 +218,7 @@ test('opens print options by keyboard, returns focus on Escape and keeps Print p
 })
 
 test('fits eight ten-code accounts on a single A4 sheet with four 12 pt columns', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const codes: string[] = []
   for (let account = 1; account <= 8; account++) {
     const values = Array.from({ length: 10 }, (_, i) => `Ex${account}-${String(i).padStart(4, '0')}`)
@@ -302,14 +303,14 @@ async function checkFaviconInOutput(page: Page, service: string, identifier?: st
 }
 
 test('renders the service favicon beside its name in the preview and both PDFs', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page, 'Google', '', ['PRINT-1234'])
   await checkFaviconInOutput(page, 'Google')
 })
 
 test('renders the cached custom favicon in the downloaded PDF and the browser printout', async ({ page, baseURL }) => {
   const requests = await interceptExternal(page, baseURL!)
-  await page.goto('/')
+  await openSheet(page)
   const host = 'print.paperkey-demo.com'
   await addAccount(page, host, 'demo@example.test', ['PRINT-5678'])
   await checkFaviconInOutput(page, host, 'demo@example.test')
@@ -318,7 +319,7 @@ test('renders the cached custom favicon in the downloaded PDF and the browser pr
 
 test('prints every page, repeats account headers and keeps long codes complete', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-28T23:30:00Z'))
-  await page.goto('/')
+  await openSheet(page)
   const service = 'Synthetic archive'
   const account = 'archive-test@example.test'
   const usual = Array.from({ length: 180 }, (_, i) => `QA-${String(i).padStart(5, '0')}`)
@@ -363,7 +364,7 @@ test('prints every page, repeats account headers and keeps long codes complete',
 })
 
 test('gives wider codes three columns, two columns or a full row', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const groups = [
     ['A'.repeat(18), 'B'.repeat(18), 'C'.repeat(18)],
     ['D'.repeat(27), 'E'.repeat(27)],
@@ -392,7 +393,7 @@ test('downloads Czech and mixed-script text using only local assets', async ({ p
     } else await route.continue()
   })
   await page.clock.install({ time: new Date('2026-11-28T22:59:00Z') })
-  await page.goto('/')
+  await openSheet(page)
   const codes = ['QA-ŘÍŠE', 'qwerty-DEMO-23', '日本語-試験', 'Δοκιμή-512', 'Код-204', 'A  0-lI']
   await addAccount(page, 'Příliš žluťoučký', marker, codes)
   await expect(page.getByRole('group', { name: 'Recovery codes, Page 1 / 1' })).toContainText('Generated 28 November 2026 at 23:59')
@@ -417,7 +418,7 @@ test('downloads Czech and mixed-script text using only local assets', async ({ p
 
 test('wraps long labels and codes within the A4 preview on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
-  await page.goto('/')
+  await openSheet(page)
   const service = 'Ukázka'.repeat(20)
   const account = 'account-segment-'.repeat(13) + '@example.test'
   const code = 'XY42-Z9'.repeat(35)

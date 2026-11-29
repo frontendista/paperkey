@@ -1,8 +1,10 @@
+import { iterations, passwordKey } from './crypto'
 import { isSingleLine, type Account, type Draft, type SheetState } from '../types'
 import { customFaviconHost, isCustomFavicon, normalizeStoredFavicon } from '../custom-favicon'
 
+export type ExportRequest = { action: 'export'; key: CryptoKey; salt: Uint8Array<ArrayBuffer>; state: SheetState }
 export type BackupRequest =
-  | { action: 'export'; passphrase: string; state: SheetState }
+  | ExportRequest
   | { action: 'restore'; passphrase: string; file: File }
 
 export type BackupError = 'backupInvalid' | 'backupUnsupported' | 'backupLocked' | 'backupTooLarge' | 'backupFailed'
@@ -16,7 +18,6 @@ const magic = encoder.encode('PKEY')
 const version = 1
 // The three IDs select gzip, PBKDF2-HMAC-SHA-256, and AES-256-GCM with a 128-bit tag.
 const algorithms = [1, 1, 1]
-const iterations = 600_000
 const headerSize = 40
 const saltOffset = 12
 const ivOffset = 28
@@ -27,34 +28,28 @@ class BackupFailure extends Error {
   constructor(readonly code: BackupError) { super(code) }
 }
 
-function newHeader() {
+function newHeader(salt: Uint8Array<ArrayBuffer>) {
+  if (salt.byteLength !== ivOffset - saltOffset) throw new BackupFailure('backupFailed')
   const header = new Uint8Array(headerSize)
   header.set(magic)
   header[4] = version
   header.set(algorithms, 5)
   new DataView(header.buffer).setUint32(8, iterations)
-  crypto.getRandomValues(header.subarray(saltOffset, ivOffset))
+  header.set(salt, saltOffset)
   crypto.getRandomValues(header.subarray(ivOffset))
   return header
 }
 
-async function cipher(passphrase: string, header: Uint8Array<ArrayBuffer>, usage: 'encrypt' | 'decrypt') {
-  const material = await crypto.subtle.importKey('raw', encoder.encode(passphrase), 'PBKDF2', false, ['deriveKey'])
-  const key = await crypto.subtle.deriveKey({
-    name: 'PBKDF2', hash: 'SHA-256', iterations: new DataView(header.buffer, header.byteOffset).getUint32(8),
-    salt: header.subarray(saltOffset, ivOffset),
-  }, material, { name: 'AES-GCM', length: 256 }, false, [usage])
-  const params = { name: 'AES-GCM', iv: header.subarray(ivOffset), additionalData: header, tagLength: 128 }
-  return { key, params }
+function cipherParams(header: Uint8Array<ArrayBuffer>) {
+  return { name: 'AES-GCM', iv: header.subarray(ivOffset), additionalData: header, tagLength: 128 }
 }
 
-async function exportBackup(state: SheetState, passphrase: string) {
+async function exportBackup({ state, key, salt }: ExportRequest) {
   const payload = new Blob([JSON.stringify(state)])
   if (payload.size > maxPayloadSize) throw new BackupFailure('backupTooLarge')
   const compressed = await new Response(payload.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()
-  const header = newHeader()
-  const { key, params } = await cipher(passphrase, header, 'encrypt')
-  const ciphertext = await crypto.subtle.encrypt(params, key, compressed)
+  const header = newHeader(salt)
+  const ciphertext = await crypto.subtle.encrypt(cipherParams(header), key, compressed)
   return new Blob([header, ciphertext], { type: 'application/octet-stream' })
 }
 
@@ -126,10 +121,10 @@ async function restoreBackup(file: File, passphrase: string) {
   }
   // Check the work factor before using it. An unauthenticated file controls these bytes.
   if (new DataView(header.buffer).getUint32(8) !== iterations) throw new BackupFailure('backupInvalid')
-  const { key, params } = await cipher(passphrase, header, 'decrypt')
+  const key = await passwordKey(passphrase, header.subarray(saltOffset, ivOffset))
   let compressed: ArrayBuffer
   try {
-    compressed = await crypto.subtle.decrypt(params, key, bytes.subarray(headerSize))
+    compressed = await crypto.subtle.decrypt(cipherParams(header), key, bytes.subarray(headerSize))
   } catch {
     throw new BackupFailure('backupLocked')
   }
@@ -140,7 +135,7 @@ self.onmessage = async ({ data }: MessageEvent<BackupRequest>) => {
   let result: BackupResult
   try {
     result = data.action === 'export'
-      ? { action: 'export', file: await exportBackup(data.state, data.passphrase) }
+      ? { action: 'export', file: await exportBackup(data) }
       : { action: 'restore', state: await restoreBackup(data.file, data.passphrase) }
   } catch (error) {
     result = { action: 'error', error: error instanceof BackupFailure ? error.code : 'backupFailed' }

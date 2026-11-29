@@ -1,9 +1,10 @@
+import { openSheet } from './open-sheet'
 import { expect, test } from '@playwright/test'
 
 test.use({ locale: 'en-US' })
 
 test('aligns the language selector with the header buttons at both toolbar sizes', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const banner = page.getByRole('banner')
   const brand = banner.getByRole('heading', { name: 'Paperkey' })
   const theme = banner.getByRole('button', { name: 'Dark theme' })
@@ -32,7 +33,7 @@ test('aligns the language selector with the header buttons at both toolbar sizes
 })
 
 test('shows session status only inside the privacy dialog', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const banner = page.getByRole('banner')
   const privacy = banner.getByRole('button', { name: 'Privacy' })
   const dialog = page.getByRole('dialog', { name: 'Privacy' })
@@ -54,7 +55,7 @@ test('shows session status only inside the privacy dialog', async ({ page }) => 
 })
 
 test('shows the clear tooltip on hover and keyboard focus and asks before clearing', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const clear = page.getByRole('banner').getByRole('button', { name: 'Delete sheet' })
   const tooltip = page.getByRole('tooltip', { name: 'Delete sheet' })
   const dialog = page.getByRole('alertdialog', { name: 'Delete this sheet?' })
@@ -100,14 +101,12 @@ test('shows the clear tooltip on hover and keyboard focus and asks before cleari
 
   await clear.press('Space')
   await dialog.getByRole('button', { name: 'Delete sheet' }).press('Enter')
-  await expect(service).toHaveValue('')
   await expect(dialog).toBeHidden()
-  await expect(clear).toBeDisabled()
-  await expect(clear).toBeFocused()
+  await expect(page.getByRole('dialog', { name: 'Protect your sheet' })).toBeVisible()
 })
 
 test('UI-SDK can open privacy and requests approval before it clears the session', { tag: '@dev-agent' }, async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const service = page.getByRole('combobox', { name: 'Service name', exact: true })
   await service.fill('Draft to keep')
   const controls = await page.evaluateHandle(async url => {
@@ -132,5 +131,5 @@ test('UI-SDK can open privacy and requests approval before it clears the session
   expect(refusal.error?.message).toContain('This removes all entries from this sheet. It also clears anything you have typed in the form.')
   await expect(service).toHaveValue('Draft to keep')
   expect((await controls.evaluate(api => api.clear(true))).ok).toBe(true)
-  await expect(service).toHaveValue('')
+  await expect(page.getByRole('dialog', { name: 'Protect your sheet' })).toBeVisible()
 })

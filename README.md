@@ -23,17 +23,21 @@ The workspace starts in dark mode. Use the sun or moon button in the header to s
 
 ## Recover a saved sheet
 
-You can check the save status under the information button, **Privacy**. Once the sheet is saved, you can reload the page or close the tab and return to the same address in the same browser profile. The saved data includes unfinished edits. Open tabs at the same address share the same sheet.
+On your first visit, choose and confirm a long, unique passphrase to start an empty sheet. To start with a saved list, drop a `.paperkey` file anywhere on the opening card or select **Import backup** to choose one. Then enter the backup’s passphrase. The same passphrase protects the imported sheet in this browser. Paperkey saves the accounts and unfinished edits in local storage. The encrypted sheet stays in this browser profile across visits. If there is a sheet from the previous version, Paperkey asks you to protect it with a passphrase. It removes the old copy after it saves the new one.
 
-If the sheet contains saved entries, closing or reloading the tab requests the browser's leave confirmation. Choose to stay to continue editing. Once the browser starts a download for the current sheet in this tab, the warning stays off until the saved accounts change. The browser decides whether to show the prompt. Some mobile browsers can close the app without showing it.
+Enter the passphrase to unlock the sheet. Independently opened tabs each ask for it and share edits after you unlock them. **Keep this tab unlocked on reload** is off by default. Select it to reopen the sheet when you reload the same tab. A browser can also restore a tab session after a restart or copy it when you duplicate a tab. Use **Privacy → Lock this tab** to end access in the current tab.
 
-The browser encrypts the sheet with AES-256-GCM. It derives the key from a session cookie and a separate random value in local storage. The static host can receive the cookie on requests. Recovery codes, account identifiers, and the separate key value stay in the browser. If storage is unavailable, the app shows a warning. In that mode, keep the tab open until you print or download.
+The browser derives the sheet key with PBKDF2-HMAC-SHA-256, 600,000 iterations, and a random 16-byte salt. Each save uses AES-256-GCM with a fresh 12-byte IV. Encrypted backups use the unlocked sheet key and include its salt so you can restore them in another browser.
 
-A browser can restore session cookies after a restart. Closing the last window cannot guarantee removal. **Delete sheet** removes the stored sheet and key material and clears other open copies of the app. Files that you imported, downloaded PDFs, and print jobs remain under your control.
+When you select the checkbox, session storage holds the wrapped sheet key. IndexedDB holds a non-extractable AES-GCM wrapping key for that sheet and browser session. A random session cookie binds the wrapped key to the browser session. Paperkey never writes the passphrase to browser storage. A copy of web storage alone cannot unlock the sheet. Code running in an unlocked page can still read the codes or capture a passphrase as you type it.
+
+Check the save status under **Privacy**. If browser storage is unavailable, you can work in the current tab. The passphrase you choose when starting the sheet protects its encrypted backup downloads. Print or download your sheet before you leave. The browser can ask for confirmation when you close a tab with saved accounts. A PDF or backup download in that tab clears the warning until the accounts change.
+
+**Delete sheet** removes the saved sheet and clears open copies. If you forget the passphrase, you can delete the encrypted sheet from the unlock dialog and start again. Keep a printed copy or an encrypted backup with a known passphrase if you need to recover the codes.
 
 ## Encrypted backups
 
-Open the **Backups** menu in the header and select **Export backup**, or press **Ctrl+S** (**⌘+S** on macOS). Enter and confirm a passphrase, then select **Download encrypted backup**. The `.paperkey` file includes the accounts in sheet order, their recovery codes or single values, and the current draft, including unfinished edits. Keep the passphrase. Paperkey needs it to open the file.
+Open the **Backups** menu in the header and select **Export backup**, or press **Ctrl+S** (**⌘+S** on macOS). The encrypted download starts immediately. The `.paperkey` file includes the accounts in sheet order, their recovery codes or single values, and the current draft, including unfinished edits. Use the sheet’s passphrase to open the file. Older backups use the passphrase you chose when you exported them.
 
 To restore a sheet from a backup, open **Backups** and select **Import backup**. Choose the file and enter its passphrase. Select **Replace sheet** to replace all accounts and the draft. Paperkey checks the entire backup before applying it. A failed restore leaves your current sheet intact.
 
@@ -51,7 +55,7 @@ A dedicated web worker reads and writes the file, compresses and decompresses th
 | 28 | 12 | Random IV |
 | 40 | Remaining bytes | Encrypted gzip data followed by the 16-byte authentication tag |
 
-Each export generates a fresh salt and IV. AES-GCM authenticates the full 40-byte header as additional data.
+Each export includes the sheet’s 16-byte salt and generates a fresh 12-byte IV. AES-GCM authenticates the full 40-byte header as additional data.
 
 ## Local development
 

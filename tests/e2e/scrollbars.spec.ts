@@ -1,3 +1,4 @@
+import { openSheet } from './open-sheet'
 import { expect, test } from '@playwright/test'
 
 test.use({
@@ -7,7 +8,7 @@ test.use({
 })
 
 test('drags the editor scrollbar to reveal the submit button', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const editor = page.getByRole('region', { name: 'Add an account' })
   const submit = editor.getByRole('button', { name: 'Add account', exact: true })
   await expect(submit).not.toBeInViewport()
@@ -26,7 +27,7 @@ test('drags the editor scrollbar to reveal the submit button', async ({ page }) 
 })
 
 test('matches the scrollbar thumb to the theme and uses system scrollbars in forced colors', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
   await codes.fill(Array.from({ length: 40 }, (_, i) => `TEST-${i}`).join('\n'))
   for (const theme of ['dark', 'light']) {

@@ -1,8 +1,9 @@
+import { openSheet } from './open-sheet'
 import { expect, test } from '@playwright/test'
 
 test('prints the empty sheet heading and hides workspace navigation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
+  await openSheet(page)
   const controls = ['Language', 'Workspace', 'Sheet actions'].map(label => page.getByLabel(label, { exact: true }))
   for (const control of controls) await expect(control).toBeVisible()
   await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeDisabled()

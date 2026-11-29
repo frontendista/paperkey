@@ -1,3 +1,4 @@
+import { enterSheet, openSheet } from './open-sheet'
 import { expect, test, type Dialog, type Page } from '@playwright/test'
 import { holdFavicon, iconURL } from './favicon-provider'
 
@@ -38,7 +39,7 @@ async function reloadSheet(page: Page, expectPrompt: boolean) {
 }
 
 test('keeps the sheet dialog hidden while an accepted reload waits for the next document', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page)
   await page.evaluate(() => {
     document.addEventListener('focusin', event => {
@@ -58,7 +59,7 @@ test('keeps the sheet dialog hidden while an accepted reload waits for the next 
 })
 
 test('prompts on close only after adding codes and preserves the sheet on Stay and Leave', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await reloadSheet(page, false)
   await service(page).fill('Draft service')
   await codes(page).fill('EXAMPLE-DRAFT')
@@ -75,7 +76,7 @@ test('prompts on close only after adding codes and preserves the sheet on Stay a
 })
 
 test('keeps the guard until the user confirms sheet deletion', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page)
   await service(page).fill('Another draft')
   await stayOnPage(page)
@@ -97,6 +98,7 @@ test('keeps the guard until the user confirms sheet deletion', async ({ page }) 
   await remove.click()
   await confirm.click()
   await expect(alert).toBeHidden()
+  await enterSheet(page)
   await expect(service(page)).toHaveValue('')
   await expect(page.getByRole('button', { name: 'Edit Test account' })).toHaveCount(0)
   await reloadSheet(page, false)
@@ -105,8 +107,8 @@ test('keeps the guard until the user confirms sheet deletion', async ({ page }) 
 
 test('keeps the Czech editor available when the user cancels history navigation', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
-  await page.goto('/?previous')
-  await page.goto('/')
+  await openSheet(page, '/?previous')
+  await openSheet(page)
   await page.getByRole('button', { name: 'Dark theme' }).click()
   await addAccount(page)
   await page.getByRole('combobox', { name: 'Language' }).click()
@@ -135,7 +137,7 @@ test('keeps the Czech editor available when the user cancels history navigation'
 })
 
 test('keeps the guard after a failed PDF download and releases it after a retry', async ({ page }) => {
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page)
   await page.evaluate(() => {
     const createURL = URL.createObjectURL
@@ -165,7 +167,7 @@ test('keeps the guard after a failed PDF download and releases it after a retry'
 test('a late custom favicon keeps the leave prompt off after the user downloads the PDF', async ({ page, baseURL }) => {
   const host = 'download.paperkey-demo.com'
   const provider = await holdFavicon(page, baseURL!)
-  await page.goto('/')
+  await openSheet(page)
   try {
     await addAccount(page, host)
     await expect.poll(() => provider.requests).toEqual([iconURL(host)])
@@ -183,10 +185,10 @@ test('a late custom favicon keeps the leave prompt off after the user downloads 
 })
 
 test('a menu download survives draft changes from another tab and a saved edit arms the guard again', async ({ page, context }) => {
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page)
   const peer = await context.newPage()
-  await peer.goto('/')
+  await openSheet(peer)
   const edit = peer.getByRole('button', { name: 'Edit Test account' })
   await expect(edit).toBeVisible()
   async function downloadFromMenu() {
@@ -211,15 +213,16 @@ test('a menu download survives draft changes from another tab and a saved edit a
   await stayOnPage(page)
   await peer.getByRole('button', { name: 'Delete sheet' }).click()
   await peer.getByRole('alertdialog', { name: 'Delete this sheet?' }).getByRole('button', { name: 'Delete sheet' }).click()
+  await enterSheet(page)
   await expect(page.getByText('No accounts added yet')).toBeVisible()
   await reloadSheet(page, false)
 })
 
 test('an older PDF finishing after a new account arrives keeps the current sheet guarded', async ({ page, context }) => {
-  await page.goto('/')
+  await openSheet(page)
   await addAccount(page)
   const peer = await context.newPage()
-  await peer.goto('/')
+  await openSheet(peer)
   await expect(peer.getByRole('button', { name: 'Edit Test account' })).toBeVisible()
 
   let release!: () => void
