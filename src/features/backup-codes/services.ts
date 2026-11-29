@@ -1,28 +1,46 @@
-export const serviceSuggestions: { value: string; keywords: string[] }[] = [
-  { value: 'Google', keywords: ['google.com', 'Gmail', 'gmail.com', 'YouTube', 'youtube.com'] },
-  { value: 'GitHub', keywords: ['github.com'] },
-  { value: 'Microsoft', keywords: ['microsoft.com', 'Outlook', 'outlook.com', 'hotmail.com', 'live.com', 'Xbox'] },
-  { value: 'Apple', keywords: ['apple.com', 'Apple ID', 'iCloud', 'icloud.com'] },
-  { value: 'Instagram', keywords: ['instagram.com', 'Insta'] },
-  { value: 'Facebook', keywords: ['facebook.com', 'Messenger', 'messenger.com'] },
-  { value: 'Discord', keywords: ['discord.com', 'discordapp.com'] },
-  { value: 'X', keywords: ['x.com', 'Twitter', 'twitter.com'] },
-  { value: 'Reddit', keywords: ['reddit.com'] },
-  { value: 'Snapchat', keywords: ['snapchat.com'] },
-  { value: 'Steam', keywords: ['steampowered.com', 'steamcommunity.com', 'Steam Guard'] },
-  { value: 'PlayStation', keywords: ['playstation.com', 'PlayStation Network', 'PSN'] },
-  { value: 'Nintendo', keywords: ['nintendo.com', 'Nintendo Switch'] },
-  { value: 'Dropbox', keywords: ['dropbox.com'] },
-  { value: 'Slack', keywords: ['slack.com'] },
-  { value: 'Proton', keywords: ['proton.me', 'Proton Mail', 'protonmail.com', 'pm.me'] },
-  { value: 'Mozilla', keywords: ['mozilla.org', 'Firefox', 'accounts.firefox.com'] },
-  { value: '1Password', keywords: ['1password.com'] },
-  { value: 'Bitwarden', keywords: ['bitwarden.com', 'bitwarden.eu'] },
-  { value: 'GitLab', keywords: ['gitlab.com'] },
-  { value: 'Cloudflare', keywords: ['cloudflare.com'] },
-  { value: 'Atlassian', keywords: ['atlassian.com', 'atlassian.net', 'Jira', 'Confluence', 'Trello', 'trello.com'] },
-  { value: 'WordPress.com', keywords: ['wordpress.com', 'WordPress'] },
-  { value: 'PrusaAccount', keywords: ['prusa3d.com', 'Prusa Account', 'Printables', 'printables.com'] },
-  { value: 'npm', keywords: ['npmjs.com'] },
-  { value: 'PyPI', keywords: ['pypi.org', 'Python Package Index'] },
-]
+import globalCatalog from './catalog/global.json'
+import czechCatalog from './catalog/cs.json'
+import britishCatalog from './catalog/en.json'
+import icons from './catalog/favicons.json'
+
+interface ServiceEntry {
+  name: string
+  domain: string
+  aliases?: string[]
+}
+
+const favicons: Record<string, string> = icons
+
+function suggestions(entries: ServiceEntry[]) {
+  return entries.map(({ name, domain, aliases = [] }) => ({
+    value: name,
+    keywords: [domain, ...aliases],
+    favicon: favicons[domain],
+  }))
+}
+
+const shared = suggestions(globalCatalog)
+const czech = suggestions(czechCatalog)
+const british = suggestions(britishCatalog)
+
+function forRegion(regional: typeof shared) {
+  return [...shared.slice(0, 4), ...regional, ...shared.slice(4)]
+}
+
+const catalogs = { cs: forRegion(czech), en: forRegion(british) }
+
+export function serviceSuggestions(language?: string) {
+  return language === 'cs' ? catalogs.cs : catalogs.en
+}
+
+// Saved accounts keep their icon when the user changes language.
+const iconByName = new Map<string, string>()
+const services = [...shared, ...czech, ...british]
+for (const service of services) {
+  for (const keyword of service.keywords) iconByName.set(keyword.toLowerCase(), service.favicon)
+}
+for (const service of services) iconByName.set(service.value.toLowerCase(), service.favicon)
+
+export function serviceFavicon(name: string) {
+  return iconByName.get(name.trim().toLowerCase())
+}

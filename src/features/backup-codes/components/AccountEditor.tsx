@@ -4,7 +4,7 @@ import { Check, ChevronDown, ClipboardList, IdCard, Plus, Upload } from 'lucide-
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Autocomplete, AutocompleteContent, AutocompleteEmpty, AutocompleteInput,
-  AutocompleteItem, AutocompleteTrigger,
+  AutocompleteItem, AutocompleteItemIcon, AutocompleteTrigger,
 } from '@ui-sdk/react/autocomplete'
 import { Button } from '@ui-sdk/react/button'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
@@ -17,8 +17,9 @@ import { useTranslation } from 'react-i18next'
 import { tv } from 'tailwind-variants/lite'
 import { button, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
 import { extractCodes } from '../import/text'
-import { serviceSuggestions } from '../services'
+import { serviceFavicon, serviceSuggestions } from '../services'
 import type { Draft } from '../types'
+import { ServiceIcon } from './ServiceIcon'
 
 const label = 'block text-sm/5 font-[550]'
 const control = tv({
@@ -49,7 +50,8 @@ interface Props {
 }
 
 export function AccountEditor({ draft, change, append, save, cancel, readFile, describeError }: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const services = serviceSuggestions(i18n.resolvedLanguage)
   const [tab, setTab] = useState('paste')
   const [attempted, setAttempted] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -118,7 +120,10 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
           <Autocomplete name="service" required value={draft.service} onValueChange={service => change({ service })}
             announcement={event => event.type === 'results' ? t('serviceMatches', { count: event.count }) : null}>
             <div className="relative mt-1.5">
-              <AutocompleteInput className={cn(control({ kind: 'input' }), 'pe-10')} ref={serviceInput}
+              <span className="pointer-events-none absolute inset-y-0 start-3 flex items-center">
+                <ServiceIcon src={serviceFavicon(draft.service)} />
+              </span>
+              <AutocompleteInput className={cn(control({ kind: 'input' }), 'ps-10 pe-10')} ref={serviceInput}
                 data-agent-secret autoComplete="off" spellCheck={false} placeholder={t('serviceExample')}
                 aria-invalid={noService} aria-describedby={noService ? 'service-error' : undefined} />
               <AutocompleteTrigger aria-label={t('showServices')}
@@ -129,8 +134,11 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
             <AutocompleteContent align="start" sideOffset={4} collisionPadding={8}
               className="max-h-[min(15rem,var(--available-height))] w-(--anchor-width) overflow-y-auto overscroll-contain rounded-md border border-line bg-raised p-1 text-ink shadow-md print:hidden">
               <AutocompleteEmpty className="hidden px-2 py-1.5 text-sm text-muted data-empty:block">{t('customServiceHint')}</AutocompleteEmpty>
-              {serviceSuggestions.map(({ value, keywords }) => <AutocompleteItem key={value} value={value} keywords={keywords}
-                className="flex min-h-8 items-center rounded px-2 py-1 text-sm data-highlighted:bg-accent/10">{value}</AutocompleteItem>)}
+              {services.map(({ value, keywords, favicon }) => <AutocompleteItem key={value} value={value} keywords={keywords}
+                className="flex min-h-8 items-center gap-2 rounded px-2 py-1 text-sm data-highlighted:bg-accent/10">
+                <AutocompleteItemIcon><ServiceIcon src={favicon} /></AutocompleteItemIcon>
+                {value}
+              </AutocompleteItem>)}
             </AutocompleteContent>
           </Autocomplete>
           {noService && <p id="service-error" className={errorMessage} role="alert">{t('serviceRequired')}</p>}
