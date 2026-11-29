@@ -1,0 +1,948 @@
+[
+  {
+    "name": "Google",
+    "domain": "google.com",
+    "aliases": [
+      "Gmail",
+      "gmail.com",
+      "YouTube",
+      "youtube.com",
+      "Google Drive",
+      "Google Workspace",
+      "Google Cloud"
+    ]
+  },
+  {
+    "name": "GitHub",
+    "domain": "github.com"
+  },
+  {
+    "name": "Microsoft",
+    "domain": "microsoft.com",
+    "aliases": [
+      "Outlook",
+      "outlook.com",
+      "hotmail.com",
+      "live.com",
+      "Xbox",
+      "Microsoft 365",
+      "OneDrive",
+      "Microsoft Teams",
+      "Minecraft"
+    ]
+  },
+  {
+    "name": "Apple",
+    "domain": "apple.com",
+    "aliases": [
+      "Apple ID",
+      "iCloud",
+      "icloud.com",
+      "Apple Account"
+    ]
+  },
+  {
+    "name": "Instagram",
+    "domain": "instagram.com",
+    "aliases": [
+      "Insta",
+      "Threads",
+      "threads.com",
+      "threads.net"
+    ]
+  },
+  {
+    "name": "Facebook",
+    "domain": "facebook.com",
+    "aliases": [
+      "Messenger",
+      "messenger.com"
+    ]
+  },
+  {
+    "name": "Discord",
+    "domain": "discord.com",
+    "aliases": [
+      "discordapp.com"
+    ]
+  },
+  {
+    "name": "X",
+    "domain": "x.com",
+    "aliases": [
+      "Twitter",
+      "twitter.com"
+    ]
+  },
+  {
+    "name": "Reddit",
+    "domain": "reddit.com"
+  },
+  {
+    "name": "Snapchat",
+    "domain": "snapchat.com"
+  },
+  {
+    "name": "Steam",
+    "domain": "steampowered.com",
+    "aliases": [
+      "steamcommunity.com",
+      "Steam Guard"
+    ]
+  },
+  {
+    "name": "PlayStation",
+    "domain": "playstation.com",
+    "aliases": [
+      "PlayStation Network",
+      "PSN"
+    ]
+  },
+  {
+    "name": "Nintendo",
+    "domain": "nintendo.com",
+    "aliases": [
+      "Nintendo Switch"
+    ]
+  },
+  {
+    "name": "Dropbox",
+    "domain": "dropbox.com"
+  },
+  {
+    "name": "Slack",
+    "domain": "slack.com"
+  },
+  {
+    "name": "Proton",
+    "domain": "proton.me",
+    "aliases": [
+      "Proton Mail",
+      "protonmail.com",
+      "pm.me",
+      "Proton Drive",
+      "Proton VPN",
+      "protonvpn.com",
+      "Proton Pass"
+    ]
+  },
+  {
+    "name": "Mozilla",
+    "domain": "mozilla.org",
+    "aliases": [
+      "Firefox",
+      "accounts.firefox.com"
+    ]
+  },
+  {
+    "name": "1Password",
+    "domain": "1password.com"
+  },
+  {
+    "name": "Bitwarden",
+    "domain": "bitwarden.com",
+    "aliases": [
+      "bitwarden.eu"
+    ]
+  },
+  {
+    "name": "GitLab",
+    "domain": "gitlab.com"
+  },
+  {
+    "name": "Cloudflare",
+    "domain": "cloudflare.com"
+  },
+  {
+    "name": "Atlassian",
+    "domain": "atlassian.com",
+    "aliases": [
+      "atlassian.net",
+      "Jira",
+      "Confluence",
+      "Trello",
+      "trello.com",
+      "Bitbucket",
+      "bitbucket.org"
+    ]
+  },
+  {
+    "name": "WordPress.com",
+    "domain": "wordpress.com",
+    "aliases": [
+      "WordPress"
+    ]
+  },
+  {
+    "name": "npm",
+    "domain": "npmjs.com"
+  },
+  {
+    "name": "PyPI",
+    "domain": "pypi.org",
+    "aliases": [
+      "Python Package Index"
+    ]
+  },
+  {
+    "name": "LinkedIn",
+    "domain": "linkedin.com"
+  },
+  {
+    "name": "Amazon",
+    "domain": "amazon.com",
+    "aliases": [
+      "Amazon Prime",
+      "Prime Video",
+      "Kindle",
+      "Audible"
+    ]
+  },
+  {
+    "name": "Wikipedia",
+    "domain": "wikipedia.org",
+    "aliases": [
+      "Wikimedia",
+      "Wikimedia Commons",
+      "Wikidata",
+      "wikimedia.org"
+    ]
+  },
+  {
+    "name": "Pinterest",
+    "domain": "pinterest.com"
+  },
+  {
+    "name": "Adobe",
+    "domain": "adobe.com",
+    "aliases": [
+      "Adobe Creative Cloud",
+      "Behance",
+      "behance.net"
+    ]
+  },
+  {
+    "name": "TikTok",
+    "domain": "tiktok.com"
+  },
+  {
+    "name": "Gandi",
+    "domain": "gandi.net"
+  },
+  {
+    "name": "Yahoo",
+    "domain": "yahoo.com"
+  },
+  {
+    "name": "Epic Games",
+    "domain": "epicgames.com"
+  },
+  {
+    "name": "Opera",
+    "domain": "opera.com"
+  },
+  {
+    "name": "Roblox",
+    "domain": "roblox.com"
+  },
+  {
+    "name": "Vimeo",
+    "domain": "vimeo.com"
+  },
+  {
+    "name": "Intuit",
+    "domain": "intuit.com",
+    "aliases": [
+      "QuickBooks",
+      "TurboTax"
+    ]
+  },
+  {
+    "name": "Sentry",
+    "domain": "sentry.io"
+  },
+  {
+    "name": "Ubiquiti",
+    "domain": "ui.com",
+    "aliases": [
+      "UniFi",
+      "ubnt.com"
+    ]
+  },
+  {
+    "name": "Samsung",
+    "domain": "samsung.com",
+    "aliases": [
+      "Samsung Account",
+      "SmartThings"
+    ]
+  },
+  {
+    "name": "OpenAI",
+    "domain": "openai.com",
+    "aliases": [
+      "ChatGPT",
+      "chatgpt.com"
+    ]
+  },
+  {
+    "name": "Tumblr",
+    "domain": "tumblr.com"
+  },
+  {
+    "name": "Shopify",
+    "domain": "shopify.com"
+  },
+  {
+    "name": "PayPal",
+    "domain": "paypal.com"
+  },
+  {
+    "name": "SoundCloud",
+    "domain": "soundcloud.com"
+  },
+  {
+    "name": "eBay",
+    "domain": "ebay.com"
+  },
+  {
+    "name": "GoDaddy",
+    "domain": "godaddy.com"
+  },
+  {
+    "name": "Namecheap",
+    "domain": "namecheap.com"
+  },
+  {
+    "name": "Stripe",
+    "domain": "stripe.com",
+    "aliases": [
+      "Stripe Dashboard"
+    ]
+  },
+  {
+    "name": "Twitch",
+    "domain": "twitch.tv"
+  },
+  {
+    "name": "Salesforce",
+    "domain": "salesforce.com"
+  },
+  {
+    "name": "SourceForge",
+    "domain": "sourceforge.net"
+  },
+  {
+    "name": "HubSpot",
+    "domain": "hubspot.com"
+  },
+  {
+    "name": "Linktree",
+    "domain": "linktr.ee"
+  },
+  {
+    "name": "Canva",
+    "domain": "canva.com"
+  },
+  {
+    "name": "Datadog",
+    "domain": "datadoghq.com"
+  },
+  {
+    "name": "Zendesk",
+    "domain": "zendesk.com"
+  },
+  {
+    "name": "Booking.com",
+    "domain": "booking.com"
+  },
+  {
+    "name": "Grammarly",
+    "domain": "grammarly.com"
+  },
+  {
+    "name": "Etsy",
+    "domain": "etsy.com"
+  },
+  {
+    "name": "Autodesk",
+    "domain": "autodesk.com"
+  },
+  {
+    "name": "NVIDIA",
+    "domain": "nvidia.com",
+    "aliases": [
+      "GeForce",
+      "geforce.com"
+    ]
+  },
+  {
+    "name": "Electronic Arts",
+    "domain": "ea.com",
+    "aliases": [
+      "EA",
+      "Origin",
+      "EA Sports"
+    ]
+  },
+  {
+    "name": "TradingView",
+    "domain": "tradingview.com"
+  },
+  {
+    "name": "Substack",
+    "domain": "substack.com"
+  },
+  {
+    "name": "TeamViewer",
+    "domain": "teamviewer.com"
+  },
+  {
+    "name": "Klaviyo",
+    "domain": "klaviyo.com"
+  },
+  {
+    "name": "Docker",
+    "domain": "docker.com"
+  },
+  {
+    "name": "ESET HOME",
+    "domain": "eset.com"
+  },
+  {
+    "name": "Fandom",
+    "domain": "fandom.com"
+  },
+  {
+    "name": "DeviantArt",
+    "domain": "deviantart.com"
+  },
+  {
+    "name": "Squarespace",
+    "domain": "squarespace.com"
+  },
+  {
+    "name": "Wix",
+    "domain": "wix.com"
+  },
+  {
+    "name": "DigitalOcean",
+    "domain": "digitalocean.com",
+    "aliases": [
+      "Digital Ocean"
+    ]
+  },
+  {
+    "name": "Box",
+    "domain": "box.com",
+    "aliases": [
+      "Box Cloud"
+    ]
+  },
+  {
+    "name": "Jotform",
+    "domain": "jotform.com"
+  },
+  {
+    "name": "Binance",
+    "domain": "binance.com"
+  },
+  {
+    "name": "Red Hat",
+    "domain": "redhat.com",
+    "aliases": [
+      "Red Hat Customer Portal"
+    ]
+  },
+  {
+    "name": "Uber",
+    "domain": "uber.com",
+    "aliases": [
+      "Uber Eats",
+      "ubereats.com"
+    ]
+  },
+  {
+    "name": "itch.io",
+    "domain": "itch.io"
+  },
+  {
+    "name": "DeepL",
+    "domain": "deepl.com"
+  },
+  {
+    "name": "Zoho",
+    "domain": "zoho.com"
+  },
+  {
+    "name": "Cloudinary",
+    "domain": "cloudinary.com"
+  },
+  {
+    "name": "Discogs",
+    "domain": "discogs.com"
+  },
+  {
+    "name": "Zoom",
+    "domain": "zoom.com",
+    "aliases": [
+      "zoom.us"
+    ]
+  },
+  {
+    "name": "Figma",
+    "domain": "figma.com"
+  },
+  {
+    "name": "JetBrains",
+    "domain": "jetbrains.com"
+  },
+  {
+    "name": "Nexus Mods",
+    "domain": "nexusmods.com"
+  },
+  {
+    "name": "Patreon",
+    "domain": "patreon.com"
+  },
+  {
+    "name": "Twilio",
+    "domain": "twilio.com"
+  },
+  {
+    "name": "Porkbun",
+    "domain": "porkbun.com"
+  },
+  {
+    "name": "Hugging Face",
+    "domain": "huggingface.co"
+  },
+  {
+    "name": "Intercom",
+    "domain": "intercom.com"
+  },
+  {
+    "name": "OVHcloud",
+    "domain": "ovhcloud.com",
+    "aliases": [
+      "OVH",
+      "ovh.com"
+    ]
+  },
+  {
+    "name": "Battle.net",
+    "domain": "battle.net",
+    "aliases": [
+      "Blizzard",
+      "blizzard.com",
+      "World of Warcraft"
+    ]
+  },
+  {
+    "name": "Tesla",
+    "domain": "tesla.com",
+    "aliases": [
+      "Tesla Account"
+    ]
+  },
+  {
+    "name": "Kickstarter",
+    "domain": "kickstarter.com"
+  },
+  {
+    "name": "Coursera",
+    "domain": "coursera.org"
+  },
+  {
+    "name": "Notion",
+    "domain": "notion.com",
+    "aliases": [
+      "notion.so"
+    ]
+  },
+  {
+    "name": "Coinbase",
+    "domain": "coinbase.com"
+  },
+  {
+    "name": "Synology",
+    "domain": "synology.com",
+    "aliases": [
+      "Synology Account"
+    ]
+  },
+  {
+    "name": "Surfshark",
+    "domain": "surfshark.com"
+  },
+  {
+    "name": "Bitdefender",
+    "domain": "bitdefender.com",
+    "aliases": [
+      "Bitdefender Central"
+    ]
+  },
+  {
+    "name": "Elastic Cloud",
+    "domain": "elastic.co",
+    "aliases": [
+      "Elasticsearch"
+    ]
+  },
+  {
+    "name": "Hostinger",
+    "domain": "hostinger.com"
+  },
+  {
+    "name": "ORCID",
+    "domain": "orcid.org",
+    "aliases": [
+      "ORCID iD"
+    ]
+  },
+  {
+    "name": "Mapbox",
+    "domain": "mapbox.com"
+  },
+  {
+    "name": "Plex",
+    "domain": "plex.tv"
+  },
+  {
+    "name": "Kraken",
+    "domain": "kraken.com"
+  },
+  {
+    "name": "Hetzner",
+    "domain": "hetzner.com"
+  },
+  {
+    "name": "MongoDB",
+    "domain": "mongodb.com"
+  },
+  {
+    "name": "Square",
+    "domain": "squareup.com",
+    "aliases": [
+      "Square Dashboard"
+    ]
+  },
+  {
+    "name": "JumpCloud",
+    "domain": "jumpcloud.com"
+  },
+  {
+    "name": "Unity",
+    "domain": "unity.com",
+    "aliases": [
+      "Unity ID"
+    ]
+  },
+  {
+    "name": "Asana",
+    "domain": "asana.com"
+  },
+  {
+    "name": "Miro",
+    "domain": "miro.com"
+  },
+  {
+    "name": "WeTransfer",
+    "domain": "wetransfer.com"
+  },
+  {
+    "name": "Upwork",
+    "domain": "upwork.com"
+  },
+  {
+    "name": "Rockstar Games",
+    "domain": "rockstargames.com",
+    "aliases": [
+      "Rockstar Social Club"
+    ]
+  },
+  {
+    "name": "Evernote",
+    "domain": "evernote.com"
+  },
+  {
+    "name": "Mastodon.social",
+    "domain": "mastodon.social",
+    "aliases": [
+      "Mastodon"
+    ]
+  },
+  {
+    "name": "Drupal.org",
+    "domain": "drupal.org"
+  },
+  {
+    "name": "Ko-fi",
+    "domain": "ko-fi.com"
+  },
+  {
+    "name": "Webflow",
+    "domain": "webflow.com"
+  },
+  {
+    "name": "DNSimple",
+    "domain": "dnsimple.com"
+  },
+  {
+    "name": "Airtable",
+    "domain": "airtable.com"
+  },
+  {
+    "name": "ClickUp",
+    "domain": "clickup.com"
+  },
+  {
+    "name": "Vercel",
+    "domain": "vercel.com"
+  },
+  {
+    "name": "Zapier",
+    "domain": "zapier.com"
+  },
+  {
+    "name": "Ubisoft",
+    "domain": "ubisoft.com",
+    "aliases": [
+      "Ubisoft Connect",
+      "Uplay"
+    ]
+  },
+  {
+    "name": "Envato",
+    "domain": "envato.com"
+  },
+  {
+    "name": "Backblaze",
+    "domain": "backblaze.com",
+    "aliases": [
+      "Backblaze B2"
+    ]
+  },
+  {
+    "name": "Docusign",
+    "domain": "docusign.com"
+  },
+  {
+    "name": "monday.com",
+    "domain": "monday.com"
+  },
+  {
+    "name": "GOG",
+    "domain": "gog.com",
+    "aliases": [
+      "GOG Galaxy",
+      "Good Old Games"
+    ]
+  },
+  {
+    "name": "Postman",
+    "domain": "postman.com"
+  },
+  {
+    "name": "Modrinth",
+    "domain": "modrinth.com"
+  },
+  {
+    "name": "Codeberg",
+    "domain": "codeberg.org"
+  },
+  {
+    "name": "MyAnimeList",
+    "domain": "myanimelist.net"
+  },
+  {
+    "name": "Arduino",
+    "domain": "arduino.cc"
+  },
+  {
+    "name": "Xero",
+    "domain": "xero.com"
+  },
+  {
+    "name": "Feedly",
+    "domain": "feedly.com"
+  },
+  {
+    "name": "Activision",
+    "domain": "activision.com",
+    "aliases": [
+      "Call of Duty"
+    ]
+  },
+  {
+    "name": "Razer",
+    "domain": "razer.com",
+    "aliases": [
+      "Razer ID"
+    ]
+  },
+  {
+    "name": "Netlify",
+    "domain": "netlify.com"
+  },
+  {
+    "name": "QNAP",
+    "domain": "qnap.com"
+  },
+  {
+    "name": "Todoist",
+    "domain": "todoist.com"
+  },
+  {
+    "name": "500px",
+    "domain": "500px.com"
+  },
+  {
+    "name": "MailerLite",
+    "domain": "mailerlite.com"
+  },
+  {
+    "name": "Wargaming",
+    "domain": "wargaming.net",
+    "aliases": [
+      "World of Tanks",
+      "World of Warships"
+    ]
+  },
+  {
+    "name": "Buffer",
+    "domain": "buffer.com"
+  },
+  {
+    "name": "pCloud",
+    "domain": "pcloud.com"
+  },
+  {
+    "name": "Packagist",
+    "domain": "packagist.org"
+  },
+  {
+    "name": "Obsidian",
+    "domain": "obsidian.md",
+    "aliases": [
+      "Obsidian Sync"
+    ]
+  },
+  {
+    "name": "Dashlane",
+    "domain": "dashlane.com"
+  },
+  {
+    "name": "n8n",
+    "domain": "n8n.io"
+  },
+  {
+    "name": "Expo",
+    "domain": "expo.dev"
+  },
+  {
+    "name": "Heroku",
+    "domain": "heroku.com"
+  },
+  {
+    "name": "Basecamp",
+    "domain": "basecamp.com"
+  },
+  {
+    "name": "Contentful",
+    "domain": "contentful.com"
+  },
+  {
+    "name": "Vivaldi",
+    "domain": "vivaldi.com"
+  },
+  {
+    "name": "TickTick",
+    "domain": "ticktick.com"
+  },
+  {
+    "name": "Kahoot!",
+    "domain": "kahoot.com"
+  },
+  {
+    "name": "Sync.com",
+    "domain": "sync.com"
+  },
+  {
+    "name": "Humble Bundle",
+    "domain": "humblebundle.com"
+  },
+  {
+    "name": "Fastly",
+    "domain": "fastly.com"
+  },
+  {
+    "name": "Keeper",
+    "domain": "keepersecurity.com"
+  },
+  {
+    "name": "Fastmail",
+    "domain": "fastmail.com"
+  },
+  {
+    "name": "RubyGems",
+    "domain": "rubygems.org"
+  },
+  {
+    "name": "Standard Notes",
+    "domain": "standardnotes.com"
+  },
+  {
+    "name": "HackerOne",
+    "domain": "hackerone.com"
+  },
+  {
+    "name": "Render",
+    "domain": "render.com"
+  },
+  {
+    "name": "Withings",
+    "domain": "withings.com"
+  },
+  {
+    "name": "Sketch",
+    "domain": "sketch.com"
+  },
+  {
+    "name": "Nord Account",
+    "domain": "nordaccount.com",
+    "aliases": [
+      "NordVPN",
+      "nordvpn.com",
+      "NordPass",
+      "nordpass.com",
+      "NordLocker"
+    ]
+  },
+  {
+    "name": "Tuta",
+    "domain": "tuta.com",
+    "aliases": [
+      "Tutanota",
+      "tutanota.com"
+    ]
+  },
+  {
+    "name": "YNAB",
+    "domain": "ynab.com",
+    "aliases": [
+      "You Need a Budget"
+    ]
+  },
+  {
+    "name": "MEGA",
+    "domain": "mega.io",
+    "aliases": [
+      "mega.nz"
+    ]
+  },
+  {
+    "name": "Hack The Box",
+    "domain": "hackthebox.com"
+  }
+]
