@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { ConfirmButton } from '../../../components/ui/ConfirmButton'
 import { countPill, iconButton, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
 import type { Account } from '../types'
+import { AccountName } from './AccountName'
 
 const accountTitle = 'text-sm/normal font-[540]'
 const accountDetail = 'block text-[13px] text-muted'
@@ -30,12 +31,9 @@ export function AccountList({ accounts, editingId, hasDraft, edit, remove }: Pro
     {accounts.length ? <ul className={scrollArea}>{accounts.map(account => {
       const name = [account.service, account.identifier].filter(Boolean).join(' · ')
       const editLabel = t('edit', {name})
-      return <li key={account.id} className="flex items-center gap-1.75 border-t border-line px-panel-x py-4 first:border-t-0">
-        <div className="min-w-0 flex-1 wrap-anywhere">
-          <strong className={accountTitle}>{account.service}</strong>
-          {account.identifier && <span className={accountDetail}>{account.identifier}</span>}
-          <span className="mt-0.75 block font-mono text-[11px]/[1.45] text-muted">{t('codeCount', {count: account.codes.length})}</span>
-        </div>
+      return <li key={account.id} className="flex items-center gap-1 px-panel-x py-1">
+        <AccountName service={account.service} identifier={account.identifier} name={name} />
+        <span className="mx-1 shrink-0 font-mono text-[11px]/normal whitespace-nowrap text-muted">{t('codeCount', {count: account.codes.length})}</span>
         {hasDraft && editingId !== account.id
           ? <ConfirmButton label={editLabel} className={iconButton} title={t('discardTitle')} description={t('discardMessage')} confirm={t('discard')} onConfirm={() => edit(account)}><Pencil size={16} /></ConfirmButton>
           : <Button aria-label={editLabel} disabled={editingId === account.id} className={iconButton} onClick={() => edit(account)}><Pencil size={16} /></Button>}
