@@ -14,7 +14,7 @@ test('drags the editor scrollbar to reveal the submit button', async ({ page }) 
 
   const form = editor.locator('form')
   const box = (await form.boundingBox())!
-  const gutter = await form.evaluate(el => el.offsetWidth - el.clientWidth)
+  const gutter = await form.evaluate((el: HTMLFormElement) => el.offsetWidth - el.clientWidth)
   expect(gutter).toBeGreaterThan(0)
   const x = box.x + box.width - gutter / 2
   await page.mouse.move(x, box.y + 10)
