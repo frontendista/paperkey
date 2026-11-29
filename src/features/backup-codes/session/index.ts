@@ -39,8 +39,16 @@ function mergeChanges(base: SheetState, local: SheetState, remote: SheetState): 
     }
     return !next && before.has(account.id) ? [] : [account]
   })
-  for (const account of local.accounts) {
-    if (!before.has(account.id) && !remoteIds.has(account.id)) accounts.push(account)
+  const added = local.accounts.filter(account => !before.has(account.id))
+  for (const account of added) {
+    if (!remoteIds.has(account.id)) accounts.push(account)
+  }
+  const originalOrder = base.accounts.filter(account => after.has(account.id)).concat(added)
+  if (local.accounts.some((account, index) => account.id !== originalOrder[index].id)) {
+    // Apply the local reorder to the merged records. Keep accounts added by another tab at the end.
+    const positions = new Map(local.accounts.map((account, index) => [account.id, index]))
+    const last = positions.size
+    accounts.sort((a, b) => (positions.get(a.id) ?? last) - (positions.get(b.id) ?? last))
   }
   return { accounts, draft: base.draft === local.draft ? remote.draft : local.draft }
 }

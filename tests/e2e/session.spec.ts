@@ -21,6 +21,15 @@ async function settled(page: Page) {
   await page.evaluate(key => navigator.locks.request(key, () => {}), sheetKey)
 }
 
+async function holdWrites(page: Page) {
+  await page.evaluate(key => new Promise<void>(acquired => {
+    void navigator.locks.request(key, () => new Promise<void>(release => {
+      window.addEventListener('release-lock', () => release(), { once: true })
+      acquired()
+    }))
+  }), sheetKey)
+}
+
 async function addAccount(page: Page, name: string) {
   await service(page).fill(name)
   await codes(page).fill('SYNTHETIC-' + name)
@@ -164,17 +173,62 @@ test('preserves separate accounts when two tabs save concurrently', async ({ pag
   await other.goto('/')
   await expect(service(page)).toBeEditable()
   await expect(service(other)).toBeEditable()
-  await page.evaluate(key => new Promise<void>(acquired => {
-    void navigator.locks.request(key, () => new Promise<void>(release => {
-      window.addEventListener('release-lock', () => release(), { once: true })
-      acquired()
-    }))
-  }), sheetKey)
+  await holdWrites(page)
   await Promise.all([addAccount(page, 'Synthetic A'), addAccount(other, 'Synthetic B')])
   await page.evaluate(() => window.dispatchEvent(new Event('release-lock')))
   for (const tab of [page, other]) {
     await expect(tab.getByRole('button', { name: /^Edit Synthetic A/ })).toBeVisible()
     await expect(tab.getByRole('button', { name: /^Edit Synthetic B/ })).toBeVisible()
+  }
+})
+
+test('saves the dragged account order in the sheet and keeps the active edit on reload', async ({ page }) => {
+  await page.goto('/')
+  const names = ['Account A', 'Account B', 'Account C']
+  for (const name of names) await addAccount(page, name)
+  await page.getByRole('button', { name: 'Edit Account A' }).click()
+  await codes(page).fill('UNSAVED-EDIT')
+
+  const handle = (name: string) => page.getByRole('button', { name: 'Reorder ' + name })
+  await handle('Account A').dragTo(handle('Account C'), { steps: 12 })
+  const expected = ['Account B', 'Account C', 'Account A']
+  const list = page.getByRole('region', { name: 'Accounts on sheet' })
+  const preview = page.getByRole('region', { name: 'Sheet preview' })
+  await expect(list.locator('li strong')).toHaveText(expected)
+  await expect(preview.locator('text').filter({ hasText: /^Account [ABC]$/ })).toHaveText(expected)
+  await expect(page.locator('[data-print-document] text').filter({ hasText: /^Account [ABC]$/ })).toHaveText(expected)
+  await settled(page)
+  await reloadPopulatedSheet(page)
+  await expect(list.locator('li strong')).toHaveText(expected)
+  await expect(service(page)).toHaveValue('Account A')
+  await expect(codes(page)).toHaveValue('UNSAVED-EDIT')
+  await expect(list.getByRole('button', { name: 'Edit Account A' })).toBeDisabled()
+})
+
+test('merges a keyboard reorder with an account added concurrently in another tab', async ({ page, context }) => {
+  await page.goto('/')
+  await addAccount(page, 'Account A')
+  await addAccount(page, 'Account B')
+  await settled(page)
+  const other = await context.newPage()
+  await other.goto('/')
+  const handle = other.getByRole('button', { name: 'Reorder Account B' })
+  await expect(handle).toBeVisible()
+  await holdWrites(page)
+  try {
+    await addAccount(page, 'Account C')
+    await handle.press('Space')
+    await expect(handle).toHaveAttribute('aria-pressed', 'true')
+    await other.keyboard.press('ArrowUp')
+    await expect(other.getByText('Position 1.', { exact: true })).toBeAttached()
+    await other.keyboard.press('Space')
+    await expect(handle).toBeFocused()
+  } finally {
+    await page.evaluate(() => window.dispatchEvent(new Event('release-lock')))
+  }
+  for (const tab of [page, other]) {
+    await expect(tab.getByRole('region', { name: 'Accounts on sheet' }).locator('li strong'))
+      .toHaveText(['Account B', 'Account A', 'Account C'])
   }
 })
 

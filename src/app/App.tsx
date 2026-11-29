@@ -126,6 +126,16 @@ export default function App() {
     if (draft.editingId === id) resetEditor()
     setNotice('removed')
   }
+  function reorder(id: string, to: number) {
+    setState(current => {
+      const from = current.accounts.findIndex(account => account.id === id)
+      if (from < 0 || from === to || !current.accounts[to]) return current
+      const accounts = [...current.accounts]
+      const [moved] = accounts.splice(from, 1)
+      accounts.splice(to, 0, moved)
+      return { ...current, accounts }
+    })
+  }
   function clear() {
     faviconRequests.cancelAll()
     clearSession()
@@ -186,7 +196,7 @@ export default function App() {
           <SheetPanel accountCount={accounts.length} codeCount={codeCount} pageCount={pages.length} pageIndex={pageIndex} setPage={setPage}>
             {pages[pageIndex] && <SheetPreview page={pages[pageIndex]} />}
           </SheetPanel>
-          <AccountList accounts={accounts} editingId={draft.editingId} hasDraft={hasDraft} edit={edit} remove={remove} />
+          <AccountList accounts={accounts} editingId={draft.editingId} hasDraft={hasDraft} edit={edit} remove={remove} reorder={reorder} />
         </div>
         <p className="sr-only" role="status">{notice && t(notice)}</p>
       </main>

@@ -208,6 +208,7 @@ test('keeps the account details and actions on one line as the list width change
   await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('Solo')
   await page.getByRole('textbox', { name: 'Recovery codes' }).fill('CODE-2')
   await add.click()
+  await expect(page.getByRole('button', { name: 'Reorder Solo', includeHidden: true })).toBeHidden()
   await page.getByRole('combobox', { name: 'Service name', exact: true }).fill(service)
   await page.getByRole('textbox', { name: 'Account identifier' }).fill(identifier)
   await page.getByRole('textbox', { name: 'Recovery codes' }).fill(secret)
@@ -225,7 +226,7 @@ test('keeps the account details and actions on one line as the list width change
 
   await page.setViewportSize({ width: 320, height: 650 })
   await expect(solo.getByRole('button', { name: 'Edit Solo', exact: true })).toBeInViewport()
-  await expect(solo.getByRole('button')).toHaveCount(2)
+  await expect(solo.getByRole('button')).toHaveCount(3)
   await edit.focus()
   const fields = [row.getByText(service, { exact: true }), row.getByText(identifier, { exact: true }), row.getByText('1 code'), edit, remove]
   const rowBox = (await row.boundingBox())!
@@ -239,6 +240,8 @@ test('keeps the account details and actions on one line as the list width change
     previousRight = box.x + box.width
   }
   await solo.getByRole('button', { name: 'Remove Solo', exact: true }).focus()
+  await page.keyboard.press('Tab')
+  await expect(row.getByRole('button', { name: `Reorder ${name}`, exact: true })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(trigger).toBeFocused()
   await expect(tooltip).toHaveText(name)

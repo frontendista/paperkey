@@ -148,7 +148,7 @@ async function addTestAccounts(page: Page) {
 }
 
 function actionVisibility(row: Locator) {
-  return row.getByRole('button').evaluateAll(buttons =>
+  return row.locator('.account-row-actions').getByRole('button').evaluateAll(buttons =>
     buttons.map(button => button.checkVisibility({ opacityProperty: true })),
   )
 }
@@ -178,7 +178,7 @@ test('reveals the actions inside the hovered or keyboard-focused account row', a
   const first = rows.first()
   const second = rows.last()
   const highlight = () => first.evaluate(row => getComputedStyle(row, '::before').opacity)
-  const positions = () => first.getByText('1 code', { exact: true }).or(first.getByRole('button'))
+  const positions = () => first.getByText('1 code', { exact: true }).or(first.locator('.account-row-actions button'))
     .evaluateAll(elements => elements.map(element => element.getBoundingClientRect().x))
 
   await expect.poll(() => actionVisibility(first)).toEqual([false, false])
@@ -202,6 +202,8 @@ test('reveals the actions inside the hovered or keyboard-focused account row', a
   await expect.poll(positions).toEqual(idlePositions)
   await first.getByRole('button', { name: 'Remove First account' }).focus()
   await page.keyboard.press('Tab')
+  await expect(second.getByRole('button', { name: 'Reorder Second account' })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(second.getByRole('button', { name: 'Edit Second account' })).toBeFocused()
   await expect.poll(() => actionVisibility(second)).toEqual([true, true])
   await page.keyboard.press('Enter')
@@ -213,6 +215,56 @@ test('reveals the actions inside the hovered or keyboard-focused account row', a
   expect(await first.evaluate(row => row.getAnimations({ subtree: true }).length)).toBe(0)
 })
 
+test('keeps the list padding visible when an account is dragged past any edge', async ({ page }) => {
+  await addTestAccounts(page)
+  const list = page.getByRole('region', { name: 'Accounts on sheet' }).getByRole('list')
+  const handle = list.getByRole('button', { name: 'Reorder First account' })
+  const grip = (await handle.boundingBox())!
+  const rows = list.getByRole('listitem')
+  const first = (await rows.first().boundingBox())!
+  const last = (await rows.last().boundingBox())!
+  const right = first.x + first.width
+  const bottom = last.y + last.height
+  const dragged = page.locator('.account-row[data-dnd-dragging]')
+  const x = grip.x + grip.width / 2
+  const y = grip.y + grip.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y + 6)
+  await expect(dragged).toBeVisible()
+
+  await page.mouse.move(first.x - 80, first.y - 40, { steps: 8 })
+  await expect.poll(() => top(dragged)).toBeCloseTo(first.y, 0)
+  expect((await dragged.boundingBox())!.x).toBeCloseTo(first.x, 0)
+
+  await page.mouse.move(right, bottom + 60, { steps: 12 })
+  await expect.poll(async () => {
+    const row = (await dragged.boundingBox())!
+    return row.y + row.height
+  }).toBeCloseTo(bottom, 0)
+  const row = (await dragged.boundingBox())!
+  expect(row.x + row.width).toBeCloseTo(right, 0)
+
+  await page.mouse.move(x, last.y + last.height / 2, { steps: 8 })
+  await page.mouse.up()
+  await expect(list.locator('li strong')).toHaveText(['Second account', 'First account'])
+})
+
+test('Escape cancels a keyboard reorder and keeps focus on the handle', async ({ page }) => {
+  await addTestAccounts(page)
+  const list = page.getByRole('region', { name: 'Accounts on sheet' })
+  const handle = list.getByRole('button', { name: 'Reorder First account' })
+  await expect(handle).toHaveAccessibleDescription(/Press Space to pick up/)
+  await handle.press('Space')
+  await expect(handle).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByText('Position 2.', { exact: true })).toBeAttached()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Reorder canceled.', { exact: true })).toBeAttached()
+  await expect(list.locator('li strong')).toHaveText(['First account', 'Second account'])
+  await expect(handle).toBeFocused()
+})
+
 test.describe('touch input', () => {
   test.use({ hasTouch: true })
 
@@ -222,6 +274,24 @@ test.describe('touch input', () => {
     await expect.poll(() => actionVisibility(row)).toEqual([true, true])
     await row.getByRole('button', { name: 'Remove First account' }).tap()
     await expect(page.getByRole('alertdialog')).toBeVisible()
+  })
+
+  test('reorders accounts with a touch drag on a narrow screen', async ({ page, context }) => {
+    await page.setViewportSize({ width: 375, height: 667 })
+    await addTestAccounts(page)
+    await page.getByRole('radio', { name: 'Accounts', exact: true }).tap()
+    const list = page.getByRole('region', { name: 'Accounts on sheet' })
+    const start = (await list.getByRole('button', { name: 'Reorder First account' }).boundingBox())!
+    const end = (await list.getByRole('button', { name: 'Reorder Second account' }).boundingBox())!
+    const session = await context.newCDPSession(page)
+    const x = start.x + start.width / 2
+    const y = start.y + start.height / 2
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + 6 }] })
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: end.y + end.height / 2 }] })
+    await expect(page.getByText('Position 2.', { exact: true })).toBeAttached()
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await expect(list.locator('li strong')).toHaveText(['Second account', 'First account'])
   })
 })
 
