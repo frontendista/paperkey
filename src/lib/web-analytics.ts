@@ -1,11 +1,12 @@
-import type { CaptureResult } from 'posthog-js/dist/module.slim.no-external'
+import posthog, { type CaptureResult } from 'posthog-js/dist/module.slim.no-external'
+import { AnalyticsExtensions } from 'posthog-js/dist/extension-bundles'
+import 'posthog-js/dist/web-vitals'
 import { languageFromPath, siteUrl } from './i18n/pages'
 
 const liveSite = location.origin === new URL(siteUrl).origin
 const token = import.meta.env.VITE_POSTHOG_PROJECT_TOKEN ??
   (liveSite ? import.meta.env.VITE_POSTHOG_LIVE_PROJECT_TOKEN : undefined)
 const proxyPath = import.meta.env.VITE_POSTHOG_PROXY_PATH
-export const webAnalyticsEnabled = Boolean(import.meta.env.PROD && token && proxyPath?.startsWith('/'))
 
 const trafficProperties = new Set([
   'token', 'distinct_id', '$device_id', '$session_id', '$window_id', '$process_person_profile',
@@ -13,20 +14,29 @@ const trafficProperties = new Set([
   '$browser', '$browser_version', '$os', '$os_version', '$device_type', '$screen_width', '$screen_height',
 ])
 
-function httpReferrer(value: unknown) {
+const webVitalValues = ['$web_vitals_LCP_value', '$web_vitals_INP_value', '$web_vitals_CLS_value', '$web_vitals_FCP_value']
+
+function httpUrl(value: unknown) {
   if (typeof value !== 'string' || !URL.canParse(value)) return
   const url = new URL(value)
   if (url.protocol === 'https:' || url.protocol === 'http:') return url
 }
 
 function trafficEvent({ event, uuid, timestamp, properties }: CaptureResult): CaptureResult | null {
-  if (event !== '$pageview' && event !== '$pageleave') return null
-  const language = languageFromPath(properties.$pathname)
-  if (!language) return null
+  if (event !== '$pageview' && event !== '$pageleave' && event !== '$web_vitals') return null
+  // The SDK can flush a measurement after the visitor changes language.
+  const pathname = event === '$web_vitals' ? httpUrl(properties.$current_url)?.pathname : properties.$pathname
+  const language = languageFromPath(pathname) ?? languageFromPath(properties.$pathname)
+  if (!language && event !== '$web_vitals') return null
 
   // SDK attribution can include raw URLs, campaign values, and nested person properties.
   const safe = Object.fromEntries(Object.entries(properties).filter(([key]) => trafficProperties.has(key)))
-  safe.$pathname = `/${language}`
+  if (event === '$web_vitals') {
+    for (const key of webVitalValues) {
+      if (Number.isFinite(properties[key])) safe[key] = properties[key]
+    }
+  }
+  safe.$pathname = language ? `/${language}` : '/'
   safe.$host = location.host
   safe.$current_url = location.origin + safe.$pathname
   const entry = languageFromPath(properties.$session_entry_pathname)
@@ -36,10 +46,10 @@ function trafficEvent({ event, uuid, timestamp, properties }: CaptureResult): Ca
   }
   const previous = languageFromPath(properties.$prev_pageview_pathname)
   if (previous) safe.$prev_pageview_pathname = `/${previous}`
-  const referrer = httpReferrer(document.referrer)
+  const referrer = httpUrl(document.referrer)
   safe.$referrer = referrer?.origin ?? '$direct'
   safe.$referring_domain = referrer?.hostname ?? '$direct'
-  const entryReferrer = httpReferrer(properties.$session_entry_referrer)
+  const entryReferrer = httpUrl(properties.$session_entry_referrer)
   safe.$session_entry_referrer = entryReferrer?.origin ?? '$direct'
   safe.$session_entry_referring_domain = entryReferrer?.hostname ?? '$direct'
   return { event, uuid, timestamp, properties: safe }
@@ -58,9 +68,12 @@ function analyticsPersistence() {
   }
 }
 
-async function loadClient() {
-  const { default: posthog } = await import('posthog-js/dist/module.slim.no-external')
+function loadClient() {
+  if (!import.meta.env.PROD || !token || !proxyPath?.startsWith('/')) return
   return posthog.init(token, {
+    __extensionClasses: { webVitalsAutocapture: AnalyticsExtensions.webVitalsAutocapture },
+    capture_exceptions: false,
+    capture_performance: { web_vitals: true, web_vitals_attribution: false },
     api_host: location.origin,
     rewriteRequestPath(url) {
       if (url.pathname === '/e/') url.pathname = proxyPath
@@ -82,13 +95,4 @@ async function loadClient() {
   })
 }
 
-let client: ReturnType<typeof loadClient> | undefined
-
-export function capturePageview(pathname: string) {
-  const language = languageFromPath(pathname)
-  if (!language) return
-  client ??= loadClient()
-  void client.then(posthog => posthog.capture('$pageview', { $pathname: `/${language}` })).catch(() => {
-    // A blocked analytics chunk must not interrupt the workspace.
-  })
-}
+export const analyticsClient = loadClient()

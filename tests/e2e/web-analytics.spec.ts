@@ -89,14 +89,19 @@ function eventsIn({ body, path, headers }: typeof requests[number], marker: stri
   expect(headers.referer).toBeUndefined()
   const json = body[0] === 0x1f ? gunzipSync(body).toString() : body.toString()
   expect(json).not.toContain(marker)
-  const { api_key, batch } = JSON.parse(json)
-  expect(api_key).toBe(token)
-  return batch
+  const payload = JSON.parse(json)
+  if (Array.isArray(payload.batch)) {
+    expect(payload.api_key).toBe(token)
+    return payload.batch
+  }
+  expect(payload.properties.token).toBe(token)
+  return [payload]
 }
 
 test('sends only standard page traffic and recognizes a returning browser', async ({ page, context }) => {
   const marker = 'private-analytics-fixture'
   const events = () => requests.flatMap(request => eventsIn(request, marker))
+  const pageEvents = () => events().filter(e => e.event !== '$web_vitals')
   const unexpected: string[] = []
   await context.setExtraHTTPHeaders({ authorization: 'Bearer private-test-credential' })
   await context.route(url => url.origin !== origin, async route => {
@@ -110,8 +115,8 @@ test('sends only standard page traffic and recognizes a returning browser', asyn
   expect(browserRequest.url()).toBe(origin + '/folio')
   expect(await browserRequest.headerValue('cookie')).toContain(`ph_${token}_posthog`)
   await expect(page).toHaveURL(/\/en\?utm_source=/)
-  await expect.poll(() => events().map(e => e.event)).toEqual(['$pageview'])
-  const first = events()[0].properties
+  await expect.poll(() => pageEvents().map(e => e.event)).toEqual(['$pageview'])
+  const first = pageEvents()[0].properties
   expect(first).toMatchObject({
     token, $pathname: '/en', $current_url: origin + '/en', $referrer: origin,
     $session_entry_url: origin + '/en', $session_entry_referrer: origin,
@@ -127,10 +132,14 @@ test('sends only standard page traffic and recognizes a returning browser', asyn
   await page.getByRole('combobox', { name: 'Service name', exact: true }).fill(marker)
   await page.getByRole('textbox', { name: 'Account identifier' }).fill(marker)
   await page.getByRole('textbox', { name: 'Recovery codes' }).fill(marker)
+  await page.evaluate(marker => {
+    window.reportError(new Error(marker))
+    void Promise.reject(new TypeError(marker))
+  }, marker)
   await page.getByRole('button', { name: 'Add account', exact: true }).click()
   await page.getByRole('combobox', { name: 'Language', exact: true }).click()
   await page.getByRole('option', { name: 'Čeština' }).click()
-  await expect.poll(() => events().map(e => e.properties.$pathname)).toEqual(['/en', '/cs'])
+  await expect.poll(() => pageEvents().map(e => e.properties.$pathname)).toEqual(['/en', '/cs'])
   await page.getByRole('button', { name: 'Soukromí', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Soukromí' })).not.toContainText('PostHog')
   page.on('dialog', dialog => dialog.accept())
@@ -138,8 +147,51 @@ test('sends only standard page traffic and recognizes a returning browser', asyn
   await expect.poll(() => events().filter(e => e.event === '$pageview')).toHaveLength(3)
   await expect.poll(() => events().filter(e => e.event === '$pageleave')).toHaveLength(1)
   expect(events().every(e => e.properties.distinct_id === first.distinct_id)).toBe(true)
-  expect(events()).toHaveLength(4)
+  expect(pageEvents()).toHaveLength(4)
   expect(unexpected).toEqual([])
+})
+
+test('sends numeric Web Vitals through the proxy without private page data', async ({ page }) => {
+  const marker = 'private-vitals-fixture'
+  const posts: string[] = []
+  page.on('request', request => {
+    if (request.method() === 'POST') posts.push(request.url())
+  })
+  await page.goto(`${origin}/en?source=${marker}#${marker}`)
+  await expect.poll(() => requests.flatMap(request => eventsIn(request, marker)).map(e => e.event))
+    .toContain('$pageview')
+  await page.getByRole('textbox', { name: 'Account identifier' }).fill(marker)
+  // Make one interaction long enough for Chromium to report an Event Timing entry.
+  await page.evaluate(() => document.addEventListener('click', () => {
+    const start = performance.now()
+    while (performance.now() - start < 150) { /* simulate a slow handler */ }
+  }, { once: true }))
+  await page.getByRole('button', { name: 'Privacy', exact: true }).click()
+  await page.evaluate(() => new Promise<void>(resolve => {
+    const observer = new PerformanceObserver(list => {
+      if (list.getEntriesByName('click').length) {
+        observer.disconnect()
+        requestIdleCallback(() => resolve())
+      }
+    })
+    observer.observe({ type: 'event', buffered: true })
+  }))
+  await page.goto('about:blank')
+
+  const vitals = () => requests.flatMap(request => eventsIn(request, marker)).filter(e => e.event === '$web_vitals')
+  const metricValues = () => Object.assign({}, ...vitals().map(e => e.properties))
+  await expect.poll(metricValues).toMatchObject({
+    $web_vitals_LCP_value: expect.any(Number), $web_vitals_INP_value: expect.any(Number),
+    $web_vitals_CLS_value: expect.any(Number), $web_vitals_FCP_value: expect.any(Number),
+  })
+  for (const { properties } of vitals()) {
+    expect(properties.$current_url).toBe(origin + '/en')
+    expect(properties.$pathname).toBe('/en')
+    for (const key of Object.keys(properties).filter(key => key.startsWith('$web_vitals_'))) {
+      expect(key).toMatch(/^\$web_vitals_(LCP|INP|CLS|FCP)_value$/)
+    }
+  }
+  expect(new Set(posts)).toEqual(new Set([origin + '/folio']))
 })
 
 test('prints when all analytics requests fail', async ({ page, context }) => {

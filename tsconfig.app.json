@@ -4,6 +4,7 @@
     "tsBuildInfoFile": "./node_modules/.cache/tsconfig.app.tsbuildinfo",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["vite/client"],
+    "paths": { "posthog-js": ["./node_modules/posthog-js/dist/module.slim.no-external"] },
     "jsx": "react-jsx"
   },
   "include": ["src"]

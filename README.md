@@ -122,7 +122,9 @@ Vite loads the public project token (`VITE_POSTHOG_LIVE_PROJECT_TOKEN`) and the 
 
 The live token applies only to `paperkey.frontendista.cz`. To enable a separate EU project on another Vercel deployment, set `VITE_POSTHOG_PROJECT_TOKEN` before building. For a project in another region, also update the proxy destination.
 
-The configured site sends standard pageview and page exit events to the PostHog Web Analytics dashboard. PostHog uses a first-party cookie to recognize returning browsers. If local storage is blocked, analytics uses memory for that visit. URL data is limited to the language page and referring site. The app excludes sheet contents, form entries, query strings, and URL fragments. Analytics stays off during development.
+The configured site sends standard pageview, page exit, and Web Vitals events to PostHog. The Web Vitals dashboard shows LCP, INP, CLS, and FCP when the browser reports them. Paperkey sends numeric measurements without element selectors or resource URLs.
+
+PostHog uses a first-party cookie to recognize returning browsers. If local storage is blocked, analytics uses memory for that visit. URL data is limited to the language page and referring site. The app excludes sheet contents, form entries, query strings, and URL fragments. Analytics stays off during development.
 
 ## Vercel
 
