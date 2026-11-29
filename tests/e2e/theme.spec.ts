@@ -98,7 +98,7 @@ for (const theme of ['dark', 'light']) {
     if (theme === 'light') await themeToggle(page).click()
     await expect(themeToggle(page)).toHaveAttribute('aria-pressed', String(theme === 'dark'))
     const code = 'TEST-PAPER-0001'
-    await page.getByRole('textbox', { name: 'Service name' }).fill('Paper test service')
+    await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('Paper test service')
     await page.getByRole('textbox', { name: 'Recovery codes' }).fill(code)
     await page.getByRole('button', { name: 'Add account', exact: true }).click()
 

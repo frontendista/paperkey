@@ -17,7 +17,7 @@ test('imports a numbered TXT list and keeps the editable original characters', a
   context.on('request', request => requests.push(request.url()))
   await page.goto('/')
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
-  await page.getByRole('textbox', { name: 'Service name' }).fill('Example provider')
+  await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('Example provider')
   await page.getByRole('textbox', { name: 'Account identifier' }).fill('user@example.test')
   const rows = [
     'GitHub recovery codes',

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 test.use({ locale: 'en-US' })
 
 const sheetKey = 'backup-code-printer.sheet.v1'
-const service = (page: Page) => page.getByRole('textbox', { name: 'Service name' })
+const service = (page: Page) => page.getByRole('combobox', { name: 'Service name', exact: true })
 const identifier = (page: Page) => page.getByRole('textbox', { name: 'Account identifier' })
 const codes = (page: Page) => page.getByRole('textbox', { name: 'Recovery codes' })
 
@@ -48,13 +48,15 @@ test('recovers the saved account and its unsaved edits on reload and a fresh tab
   await page.goto('/')
   await addAccount(page, 'Synthetic service')
   await page.getByRole('button', { name: /^Edit Synthetic service/ }).click()
+  const renamedService = 'Custom draft service'
+  await service(page).fill(renamedService)
   await identifier(page).fill('synthetic@example.invalid')
   await codes(page).fill('FAKE-DRAFT-ONE\nFAKE-DRAFT-TWO')
   await expect(codes(page)).toHaveValue('FAKE-DRAFT-ONE\nFAKE-DRAFT-TWO')
   await settled(page)
 
   const storage = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, document.cookie]))
-  for (const value of ['Synthetic service', 'synthetic@example.invalid', 'SYNTHETIC-', 'FAKE-DRAFT-']) {
+  for (const value of ['Synthetic service', renamedService, 'synthetic@example.invalid', 'SYNTHETIC-', 'FAKE-DRAFT-']) {
     expect(storage).not.toContain(value)
   }
   const key = (await context.cookies()).find(cookie => cookie.name.includes('bcp-session-'))
@@ -63,16 +65,19 @@ test('recovers the saved account and its unsaved edits on reload and a fresh tab
   expect(await page.evaluate(key => localStorage.getItem(key), sheetKey)).toBeTruthy()
 
   await reloadPopulatedSheet(page)
+  await expect(service(page)).toHaveValue(renamedService)
+  await expect(page.getByRole('button', { name: /^Edit Synthetic service/ })).toBeVisible()
   await expect(codes(page)).toHaveValue('FAKE-DRAFT-ONE\nFAKE-DRAFT-TWO')
   await page.close()
   const revisit = await context.newPage()
   await revisit.goto('/')
-  await expect(service(revisit)).toHaveValue('Synthetic service')
+  await expect(service(revisit)).toHaveValue(renamedService)
   await expect(identifier(revisit)).toHaveValue('synthetic@example.invalid')
   await expect(codes(revisit)).toHaveValue('FAKE-DRAFT-ONE\nFAKE-DRAFT-TWO')
   await revisit.getByRole('button', { name: 'Save changes' }).click()
-  await expect(revisit.getByRole('button', { name: /Edit Synthetic service/ })).toHaveCount(1)
-  await revisit.getByRole('button', { name: /Edit Synthetic service/ }).click()
+  await expect(revisit.getByRole('button', { name: /^Edit Synthetic service/ })).toHaveCount(0)
+  await revisit.getByRole('button', { name: `Edit ${renamedService} · synthetic@example.invalid`, exact: true }).click()
+  await expect(service(revisit)).toHaveValue(renamedService)
   await expect(codes(revisit)).toHaveValue('FAKE-DRAFT-ONE\nFAKE-DRAFT-TWO')
 })
 

@@ -42,7 +42,7 @@ test('centers the empty account state below its header and shows only the sample
 test('separates saved account rows with a visible background and a gap in both themes', async ({ page }) => {
   await page.goto('/')
   for (const service of ['First account', 'Second account']) {
-    await page.getByRole('textbox', { name: 'Service name' }).fill(service)
+    await page.getByRole('combobox', { name: 'Service name', exact: true }).fill(service)
     await page.getByRole('textbox', { name: 'Recovery codes' }).fill('TEST-1234')
     await page.getByRole('button', { name: 'Add account', exact: true }).click()
   }
@@ -73,7 +73,7 @@ test('keeps the three wide-screen panels and header actions in place while each 
   const editor = page.getByRole('region', { name: 'Add an account' })
   const preview = page.getByRole('region', { name: 'Sheet preview' })
   const accounts = page.getByRole('region', { name: 'Accounts on sheet' })
-  const service = editor.getByRole('textbox', { name: 'Service name' })
+  const service = editor.getByRole('combobox', { name: 'Service name', exact: true })
   const rows = accounts.getByRole('listitem')
   for (let index = 1; index <= 12; index++) {
     await service.fill(`Test service ${index}`)
@@ -148,7 +148,7 @@ test('switches between narrow-screen views and keeps the unsaved draft', async (
   }
 
   await expectView('Editor')
-  const service = page.getByRole('textbox', { name: 'Service name' })
+  const service = page.getByRole('combobox', { name: 'Service name', exact: true })
   const identifier = page.getByRole('textbox', { name: 'Account identifier' })
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
   await service.fill('Unsaved test service')

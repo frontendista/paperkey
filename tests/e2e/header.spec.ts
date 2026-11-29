@@ -43,7 +43,7 @@ test('shows session status only inside the privacy dialog', async ({ page }) => 
   await expect(dialog).toBeHidden()
   await expect(privacy).toBeFocused()
 
-  await page.getByRole('textbox', { name: 'Service name' }).fill('Draft service')
+  await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('Draft service')
   await privacy.click()
   await expect(dialog.getByRole('status')).toHaveText('Session saved')
   await page.keyboard.press('Escape')
@@ -56,7 +56,7 @@ test('shows the clear tooltip on hover and keyboard focus and asks before cleari
   const clear = page.getByRole('banner').getByRole('button', { name: 'Clear session' })
   const tooltip = page.getByRole('tooltip', { name: 'Clear session' })
   const dialog = page.getByRole('alertdialog', { name: 'Clear this session?' })
-  const service = page.getByRole('textbox', { name: 'Service name' })
+  const service = page.getByRole('combobox', { name: 'Service name', exact: true })
   await expect(clear).toHaveText('')
   await expect(clear).toBeDisabled()
   for (const name of ['Clear session', 'Print', 'More print options']) {
@@ -105,7 +105,7 @@ test('shows the clear tooltip on hover and keyboard focus and asks before cleari
 
 test('UI-SDK can open privacy and requests approval before it clears the session', { tag: '@dev-agent' }, async ({ page }) => {
   await page.goto('/')
-  const service = page.getByRole('textbox', { name: 'Service name' })
+  const service = page.getByRole('combobox', { name: 'Service name', exact: true })
   await service.fill('Draft to keep')
   const controls = await page.evaluateHandle(async url => {
     const { createAgent } = await import(url) as typeof import('./agent')

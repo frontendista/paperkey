@@ -2,7 +2,7 @@ import { expect, test, type Dialog, type Page } from '@playwright/test'
 
 test.use({ locale: 'en-US' })
 
-const service = (page: Page) => page.getByRole('textbox', { name: 'Service name' })
+const service = (page: Page) => page.getByRole('combobox', { name: 'Service name', exact: true })
 const codes = (page: Page) => page.getByRole('textbox', { name: 'Recovery codes' })
 const leaveDialog = (page: Page) => page.getByRole('dialog', { name: 'Download this sheet before leaving?' })
 

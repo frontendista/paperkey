@@ -51,6 +51,29 @@ test('shows the browser language and remembers a selection on a 280 px screen', 
   await expect(page).toHaveTitle('Backup Code Printer')
 })
 
+test('opens the Czech service list and keeps typed text on Escape and Tab', async ({ page }) => {
+  await page.goto('/')
+  const service = page.getByRole('combobox', { name: 'Název služby', exact: true })
+  const list = page.getByRole('listbox')
+  await page.getByRole('button', { name: 'Zobrazit služby', exact: true }).click()
+  await expect(list).toBeVisible()
+  await service.fill('Git')
+  await expect(list.getByRole('option', { name: 'GitHub', exact: true })).toBeVisible()
+  await service.press('ArrowDown')
+  await service.press('Escape')
+  await expect(list).toBeHidden()
+  await expect(service).toBeFocused()
+  await expect(service).toHaveValue('Git')
+
+  await service.fill('Gmai')
+  await expect(list.getByRole('option', { name: 'Google', exact: true })).toBeVisible()
+  await service.press('ArrowDown')
+  await service.press('Tab')
+  await expect(list).toBeHidden()
+  await expect(page.getByRole('textbox', { name: 'Označení účtu' })).toBeFocused()
+  await expect(service).toHaveValue('Gmai')
+})
+
 test.describe('when the browser language is unsupported', () => {
   test.use({ locale: 'fr-FR' })
 

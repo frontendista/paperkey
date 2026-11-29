@@ -5,7 +5,7 @@ import type { TextItem } from 'pdfjs-dist/types/src/display/api'
 test.use({ locale: 'en-US' })
 
 async function addAccount(page: Page, service: string, identifier: string, codes: string[]) {
-  await page.getByRole('textbox', { name: 'Service name' }).fill(service)
+  await page.getByRole('combobox', { name: 'Service name', exact: true }).fill(service)
   await page.getByRole('textbox', { name: 'Account identifier' }).fill(identifier)
   await page.getByRole('textbox', { name: 'Recovery codes' }).fill(codes.join('\n'))
   await page.getByRole('button', { name: 'Add account', exact: true }).click()
