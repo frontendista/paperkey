@@ -68,6 +68,7 @@
   "backupCodes": "Záložní kódy",
   "singleValue": "Kód",
   "valueLabel": "Popisek",
+  "valueLabelExample": "Např. klíč pro obnovení",
   "value": "Hodnota",
   "valueRequired": "Zadejte hodnotu.",
   "oneLineRequired": "Text se nevložil. Vložte jeden řádek.",

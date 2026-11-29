@@ -65,6 +65,7 @@
   "backupCodes": "Backup codes",
   "singleValue": "Code",
   "valueLabel": "Label",
+  "valueLabelExample": "e.g. Recovery key",
   "value": "Value",
   "valueRequired": "Enter a value.",
   "oneLineRequired": "Paste skipped. Use a single line.",

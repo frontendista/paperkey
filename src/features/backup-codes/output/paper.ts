@@ -20,6 +20,7 @@ const mono = '"Recovery Mono", monospace'
 
 export const styles = {
   label: { size: 8, weight: 400, family: mono, ink: '#505851' },
+  legend: { size: 10, weight: 400, family: sans, ink: '#505851' },
   service: { size: 12, weight: 700, family: sans, ink: '#202720' },
   account: { size: 12, weight: 400, family: sans, ink: '#202720' },
   code: { size: 12, weight: 400, family: mono, ink: '#202720' },
@@ -44,6 +45,7 @@ export interface LineItem {
   y2: number
   stroke: number
   color: string
+  dash?: number[]
 }
 
 export interface Checkbox {

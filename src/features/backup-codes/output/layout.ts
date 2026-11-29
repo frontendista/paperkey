@@ -14,18 +14,32 @@ const codeStep = 16
 const rowSpace = 4
 const codeInset = 18
 const columnGap = 12
+const frameInset = 15
+const framePadding = 10
+const legendGap = 4
+const minFrameHeight = 2 * framePadding + codeStep
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 
 function divider(y: number): LineItem {
   return { kind: 'line', x: left, y, x2: right, y2: y, stroke: 0.6, color: '#b9bfb9' }
 }
 
+function frameBorder(top: number, bottom: number, legend?: TextItem): LineItem[] {
+  const edge = (x: number, y: number, x2: number, y2: number): LineItem => ({
+    kind: 'line', x, y, x2, y2, stroke: 0.75, color: '#808980', dash: [4, 3],
+  })
+  const sides = [edge(left, top, left, bottom), edge(left, bottom, right, bottom), edge(right, top, right, bottom)]
+  if (!legend) return [...sides, edge(left, top, right, top)]
+  return [...sides, edge(left, top, legend.x - legendGap, top), edge(legend.x + legend.width + legendGap, top, right, top)]
+}
+
 function paperText() {
   const context = document.createElement('canvas').getContext('2d')!
-  const measure = (text: string, style: TextStyle) => {
+  const metrics = (text: string, style: TextStyle) => {
     context.font = fontString(style)
-    return context.measureText(text).width
+    return context.measureText(text)
   }
+  const measure = (text: string, style: TextStyle) => metrics(text, style).width
   const textItem = (style: TextStyle, text: string, x: number, y: number, maxWidth = right - x): TextItem => ({
     kind: 'text', style, text, x, y, width: Math.min(measure(text, style), maxWidth),
   })
@@ -69,14 +83,28 @@ function paperText() {
     }
     return rows
   }
-  return { textItem, measure, wrap, wrapHeading }
+  function frameRows(value: string, label?: string) {
+    const width = right - left - 2 * frameInset
+    function rows(text: string, style: 'legend' | 'code'): TextItem[] {
+      return wrap(text, style, width, true).map(line => {
+        const bounds = metrics(line, style)
+        const lineWidth = Math.min(bounds.width, width)
+        const x = style === 'legend' ? left + frameInset : (left + right - lineWidth) / 2
+        // Paper renderers use baselines. Measure the ink to center it on the row.
+        const y = (bounds.actualBoundingBoxAscent - bounds.actualBoundingBoxDescent) / 2
+        return { kind: 'text', style, text: line, x, y, width: lineWidth }
+      })
+    }
+    return [...(label ? rows(label, 'legend') : []), ...rows(value, 'code')]
+  }
+  return { textItem, measure, wrap, wrapHeading, frameRows }
 }
 
 export function paginateAccounts(accounts: Account[], language: Language): PaperItem[][] {
   const groups = accounts.filter(account => account.format === 'single' ? account.value.trim() : account.codes.length > 0)
   if (groups.length === 0) return []
 
-  const { textItem, measure, wrap, wrapHeading } = paperText()
+  const { textItem, measure, wrap, wrapHeading, frameRows } = paperText()
   const labels = wording[language]
   const pages: PaperItem[][] = [[]]
   let items = pages[0]
@@ -92,10 +120,16 @@ export function paginateAccounts(accounts: Account[], language: Language): Paper
     const favicon = accountFavicon(group)
     const headingX = left + (favicon ? faviconSize + 4 : 0)
     const headerLines = wrapHeading(group.service, group.identifier.trim(), headingX)
-    const valueLabel = group.format === 'single' && group.label ? wrap(group.label, 'account', right - left, true) : []
-    const maxHeaderLines = Math.floor((bodyBottom - bodyTop - continuationStep - headerGap) / headerStep)
-    const firstBlockHeight = Math.min(headerLines.length, maxHeaderLines) * headerStep + headerGap + valueLabel.length * codeStep
-    if (y + firstBlockHeight > bodyBottom && items.length > 0) nextPage()
+    const framed = group.format === 'single' ? frameRows(group.value, group.label) : []
+    const minBody = framed.length ? minFrameHeight : 0
+    const gapAfterHeader = framed.length ? 0 : headerGap
+    const pageRoom = bodyBottom - bodyTop
+    const maxHeaderLines = Math.floor((pageRoom - continuationStep - gapAfterHeader - minBody) / headerStep)
+    const headerHeight = Math.min(headerLines.length, maxHeaderLines) * headerStep + gapAfterHeader
+    const bodyRows = framed.length - (framed[0]?.style === 'legend' ? 1 : 0)
+    const frameHeight = framed.length ? 2 * framePadding + bodyRows * codeStep : 0
+    const firstBody = headerHeight + frameHeight <= pageRoom ? frameHeight : minBody
+    if (y + headerHeight + firstBody > bodyBottom && items.length > 0) nextPage()
 
     function header(start: number, count: number, continued: boolean) {
       if (continued) {
@@ -106,8 +140,8 @@ export function paginateAccounts(accounts: Account[], language: Language): Paper
       headerLines.slice(start, start + count).forEach((line, row) => {
         for (const part of line) items.push({ ...part, y: y + row * headerStep })
       })
-      y += count * headerStep + headerGap
-      items.push(divider(y - codeStep))
+      y += count * headerStep + gapAfterHeader
+      if (group.format !== 'single') items.push(divider(y - codeStep))
     }
 
     // Very long account labels can fill a page by themselves.
@@ -123,17 +157,23 @@ export function paginateAccounts(accounts: Account[], language: Language): Paper
     }
 
     if (group.format === 'single') {
-      for (const line of valueLabel) {
-        if (y > bodyBottom) continueGroup()
-        items.push(textItem('account', line, left, y))
-        y += codeStep
+      for (let index = 0; index < framed.length;) {
+        if (index > 0) continueGroup()
+        const top = y
+        const legend = framed[index].style === 'legend' ? framed[index] : undefined
+        const bodyStart = legend ? index + 1 : index
+        const capacity = Math.floor((bodyBottom - top - 2 * framePadding) / codeStep)
+        const rows = framed.slice(bodyStart, bodyStart + capacity)
+        const bottom = top + 2 * framePadding + rows.length * codeStep
+        items.push(...frameBorder(top, bottom, legend))
+        if (legend) items.push({ ...legend, y: top + legend.y })
+        rows.forEach((row, line) => {
+          const center = top + framePadding + (line + 0.5) * codeStep
+          items.push({ ...row, y: center + row.y })
+        })
+        index = bodyStart + rows.length
+        y = bottom + headerStep + headerGap
       }
-      for (const line of wrap(group.value, 'code', right - left, true)) {
-        if (y > bodyBottom) continueGroup()
-        items.push(textItem('code', line, left, y))
-        y += codeStep
-      }
-      y += rowSpace + 8
       continue
     }
 

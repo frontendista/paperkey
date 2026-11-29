@@ -107,7 +107,7 @@ export async function savePdf(pages: SheetPage[]) {
       } else if (item.kind === 'line') {
         page.drawLine({
           start: { x: item.x, y }, end: { x: item.x2, y: paper.height - item.y2 },
-          thickness: item.stroke, color: color(item.color),
+          thickness: item.stroke, color: color(item.color), dashArray: item.dash,
         })
       } else if (item.kind === 'checkbox') {
         page.drawRectangle({

@@ -70,6 +70,13 @@ async function readPdf(bytes: Buffer, printedCode?: string) {
   }
 }
 
+function svgBounds(nodes: Element[]) {
+  return nodes.map(node => {
+    const { x, y, width, height } = (node as SVGGraphicsElement).getBBox()
+    return { x, y, width, height }
+  })
+}
+
 test('prints a labeled single value at full width alongside backup codes in the preview and PDF', async ({ page }) => {
   await page.goto('/')
   await addAccount(page, 'GitHub', '', ['0001-0002', '0003-0004'])
@@ -81,22 +88,80 @@ test('prints a labeled single value at full width alongside backup codes in the 
   await page.getByRole('button', { name: 'Add account', exact: true }).click()
   const sheet = page.getByRole('group', { name: 'Recovery sheet, Page 1 / 1', exact: true })
   const rows = sheet.locator('text').filter({ hasText: /^[0aB59=-]+$/ })
+  let borderBottom = 0
   for (const media of ['screen', 'print'] as const) {
     await page.emulateMedia({ media })
     await expect(sheet.locator('rect')).toHaveCount(2)
     expect(await rows.count()).toBeGreaterThan(1)
     expect((await rows.allTextContents()).join('')).toBe(value)
-    const label = sheet.getByText('Secret Key')
-    expect(Number(await label.getAttribute('y'))).toBeLessThan(Number(await rows.first().getAttribute('y')))
+    const edges = await sheet.locator('line[stroke-dasharray]').evaluateAll(lines => lines.map(node => {
+      const line = node as SVGLineElement
+      return { x1: line.x1.baseVal.value, x2: line.x2.baseVal.value, y1: line.y1.baseVal.value, y2: line.y2.baseVal.value }
+    }))
+    const top = Math.min(...edges.map(edge => edge.y1))
+    const bottom = Math.max(...edges.map(edge => edge.y2))
+    borderBottom = bottom
+    const [beforeLabel, afterLabel] = edges.filter(edge => edge.y1 === top && edge.y2 === top)
+    const [label] = await sheet.getByText('Secret Key').evaluateAll(svgBounds)
+    expect(beforeLabel.x1).toBe(36)
+    expect(beforeLabel.x2).toBeLessThan(label.x)
+    expect(afterLabel.x1).toBeGreaterThan(label.x + label.width)
+    expect(afterLabel.x2).toBeCloseTo(595.28 - 36, 2)
+    expect(Math.abs(label.y + label.height / 2 - top)).toBeLessThan(2)
+    const boxes = await rows.evaluateAll(svgBounds)
+    const textCenter = (boxes[0].y + boxes.at(-1)!.y + boxes.at(-1)!.height) / 2
+    expect(Math.abs(textCenter - (top + bottom) / 2)).toBeLessThan(2)
+    for (const box of boxes) expect(box.x + box.width / 2).toBeCloseTo(595.28 / 2, 1)
     for (const row of await rows.all()) {
       await expect(row).toHaveAttribute('font-size', '12')
-      await expect(row).toHaveAttribute('x', '36')
     }
   }
   await page.emulateMedia({ media: 'screen' })
-  const [pdf] = await readPdf(await downloadPdf(page, 'More print options', 'Download PDF', 'recovery-sheet.pdf'))
+  const bytes = await downloadPdf(page, 'More print options', 'Download PDF', 'recovery-sheet.pdf')
+  const [pdf] = await readPdf(bytes)
   expect(pdf).toEqual(expect.arrayContaining(['GitHub', '0001-0002', '0003-0004', '1Password', 'Secret Key']))
   expect(pdf.filter(text => /^[0aB59=-]+$/.test(text)).join('')).toBe(value)
+  const task = getDocument({ data: new Uint8Array(bytes), verbosity: 0 })
+  try {
+    const doc = await task.promise
+    const scale = 4
+    const { context } = await renderPage(doc, await doc.getPage(1), scale)
+    const { data } = context.getImageData(36 * scale, Math.round(borderBottom * scale), 14 * scale, 1)
+    const ink = (x: number) => data[x * scale * 4]
+    expect(ink(2)).toBeLessThan(200)
+    expect(ink(5)).toBeGreaterThan(245)
+    expect(ink(9)).toBeLessThan(200)
+  } finally {
+    await task.destroy()
+  }
+})
+
+test('keeps an unlabeled code centered in a complete frame on every printed page', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('Offline archive')
+  await page.getByRole('radio', { name: 'Code', exact: true }).click()
+  const value = 'ABC-019'.repeat(850)
+  await page.getByRole('textbox', { name: 'Value', exact: true }).fill(value)
+  await page.getByRole('button', { name: 'Add account', exact: true }).click()
+  await page.emulateMedia({ media: 'print' })
+  const sheets = page.getByRole('group', { name: /Recovery sheet, Page/ })
+  expect(await sheets.count()).toBeGreaterThan(1)
+  const printed = []
+  for (const sheet of await sheets.all()) {
+    await expect(sheet.locator('line[stroke-dasharray]')).toHaveCount(4)
+    const edges = await sheet.locator('line[stroke-dasharray]').evaluateAll(svgBounds)
+    const horizontal = edges.filter(box => box.height === 0)
+    expect(horizontal).toHaveLength(2)
+    for (const edge of horizontal) {
+      expect(edge.x).toBe(36)
+      expect(edge.width).toBeCloseTo(595.28 - 72, 2)
+      expect(edge.y).toBeLessThan(791)
+    }
+    const rows = sheet.locator('text').filter({ hasText: /^[ABC019-]+$/ })
+    for (const box of await rows.evaluateAll(svgBounds)) expect(box.x + box.width / 2).toBeCloseTo(595.28 / 2, 1)
+    printed.push(...await rows.allTextContents())
+  }
+  expect(printed.join('')).toBe(value)
 })
 
 test('opens print options by keyboard, returns focus on Escape and keeps Print primary after a PDF download', async ({ page }) => {

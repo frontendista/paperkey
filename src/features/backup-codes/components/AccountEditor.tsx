@@ -199,7 +199,7 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
           <FieldHeading id="value-label-hint" hint={t('optional')}>
             <FieldLabel className={label}>{t('valueLabel')}</FieldLabel>
           </FieldHeading>
-          <Input className={cn(control({ kind: 'input' }), 'mt-1.5')} value={draft.label ?? ''}
+          <Input className={cn(control({ kind: 'input' }), 'mt-1.5')} value={draft.label ?? ''} placeholder={t('valueLabelExample')}
             aria-describedby="value-label-hint" onValueChange={(label, details) => {
               if (isSingleLine(label)) change({ label })
               else details.cancel()
@@ -210,7 +210,7 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
             <FieldLabel className={label}>{t('value')}</FieldLabel>
           </FieldHeading>
           <Input ref={valueInput} className={cn(control({ kind: 'input' }), 'mt-1.5 font-mono [font-variant-ligatures:none]')}
-            required value={value} spellCheck={false} autoCapitalize="none" autoCorrect="off" autoComplete="off"
+            required value={value} placeholder="ABCD-1234-EFGH-5678" spellCheck={false} autoCapitalize="none" autoCorrect="off" autoComplete="off"
             aria-invalid={invalidValue} aria-describedby={invalidValue ? 'value-error' : undefined}
             onKeyDown={submitOnShortcut} onPaste={event => {
               if (isSingleLine(event.clipboardData.getData('text/plain'))) return
