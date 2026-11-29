@@ -2,6 +2,37 @@ import { expect, test } from '@playwright/test'
 
 test.use({ locale: 'en-US' })
 
+for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']]) {
+  test(`submits from the recovery codes field with ${modifier}+Enter`, async ({ page }) => {
+    await page.addInitScript(platform => Object.defineProperty(navigator, 'platform', { value: platform }), platform)
+    await page.goto('/')
+    const service = page.getByRole('combobox', { name: 'Service name' })
+    const codes = page.getByRole('textbox', { name: 'Recovery codes' })
+    const add = page.getByRole('button', { name: 'Add account', exact: true })
+    const edit = page.getByRole('button', { name: 'Edit GitHub', exact: true })
+    const shortcut = `${modifier}+Enter`
+    await expect(add).toHaveAttribute('aria-keyshortcuts', shortcut)
+    await codes.press(shortcut)
+    await expect(service).toBeFocused()
+    await expect(service).toHaveAttribute('aria-invalid', 'true')
+    await service.fill('GitHub')
+    await codes.fill('FIRST')
+    await codes.press('End')
+    await codes.press('Enter')
+    await expect(codes).toHaveValue('FIRST\n')
+    await expect(edit).toHaveCount(0)
+    await codes.pressSequentially('SECOND')
+    await codes.press(shortcut)
+    await edit.click()
+    await expect(codes).toHaveValue('FIRST\nSECOND')
+    await codes.fill('UPDATED')
+    await codes.press(shortcut)
+    await expect(edit).toHaveCount(1)
+    await edit.click()
+    await expect(codes).toHaveValue('UPDATED')
+  })
+}
+
 test('shows subdued placeholders and full-contrast entered text in both themes', async ({ page }) => {
   await page.goto('/')
   const editor = page.getByRole('region', { name: 'Add an account' })

@@ -2,10 +2,12 @@
 
 import { Check, ChevronDown, IdCard, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { matchesShortcut } from '@ui-sdk/core/shortcuts'
 import { AutocompleteInput, AutocompleteTrigger } from '@ui-sdk/react/autocomplete'
 import { Button } from '@ui-sdk/react/button'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
+import { useShortcutHint } from '@ui-sdk/react/shortcuts'
 import { Textarea } from '@ui-sdk/react/textarea'
 import { FileInput, FileInputTrigger } from '@ui-sdk/react/file-input'
 import { cn } from 'cn'
@@ -31,6 +33,7 @@ const control = tv({
   },
 })
 const fieldMessage = 'mt-1.75 text-xs/normal'
+const submitShortcut = 'mod+enter'
 
 function FieldHeading({ children, id, message, invalid, hint }: {
   children: ReactNode
@@ -61,6 +64,7 @@ interface Props {
 
 export function AccountEditor({ draft, icon, change, append, save, cancel, readFile }: Props) {
   const { t, i18n } = useTranslation()
+  const shortcutHint = useShortcutHint(submitShortcut)
   const [attempted, setAttempted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [imported, setImported] = useState(false)
@@ -174,6 +178,11 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
           <Textarea id="recovery-codes" ref={codesInput} name="recovery-codes" data-agent-secret value={draft.text} required aria-labelledby="codes-label"
             aria-describedby={noCodes ? 'codes-error' : 'codes-hint'} aria-invalid={noCodes} spellCheck={false} autoCorrect="off"
             autoCapitalize="none" autoComplete="off" className={control({ kind: 'codes' })} rows={4} placeholder={t('codesPlaceholder')}
+            onKeyDown={event => {
+              if (event.defaultPrevented || event.nativeEvent.isComposing || !matchesShortcut(event.nativeEvent, submitShortcut)) return
+              event.preventDefault()
+              if (!event.repeat) event.currentTarget.form?.requestSubmit()
+            }}
             onPaste={event => {
               const input = event.currentTarget
               if (input.selectionStart !== 0 || input.selectionEnd !== input.value.length) return
@@ -199,7 +208,15 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
         </p>
       </FileInput>
       <div className="mt-4.5 flex items-center gap-2.25">
-        <Button type="submit" disabled={busy} className={button({ tone: 'dark' })}>{draft.editingId ? <Check size={16} /> : <Plus size={16} />}{t(draft.editingId ? 'save' : 'add')}</Button>
+        <Button type="submit" disabled={busy} aria-keyshortcuts={shortcutHint.ariaKeyshortcuts}
+          className={button({ tone: 'dark', class: 'flex-1 flex-wrap' })}>
+          <span className="inline-flex items-center gap-2">
+            {draft.editingId ? <Check size={16} /> : <Plus size={16} />}{t(draft.editingId ? 'save' : 'add')}
+          </span>
+          <kbd aria-hidden="true" className="rounded border border-current/30 px-1 font-sans text-[11px] font-normal">
+            {shortcutHint.text}
+          </kbd>
+        </Button>
         {draft.editingId && <Button className={button()} onClick={cancel}>{t('cancel')}</Button>}
       </div>
     </form>

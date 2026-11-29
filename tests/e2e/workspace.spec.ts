@@ -88,6 +88,10 @@ test('fills the editor height with the textarea and keeps controls still during 
     await page.setViewportSize({ width, height: 920 })
     expect((await codes.boundingBox())!.height - initialHeight).toBeCloseTo(180, 0)
     await expect(add).toBeInViewport({ ratio: 1 })
+    const addBox = (await add.boundingBox())!
+    const codesBox = (await codes.boundingBox())!
+    expect(addBox.x).toBeCloseTo(codesBox.x, 0)
+    expect(addBox.width).toBeCloseTo(codesBox.width, 0)
 
     const before = await bounds()
     await add.click()
