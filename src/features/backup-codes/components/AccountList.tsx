@@ -40,7 +40,7 @@ export function AccountList({ accounts, editingId, hasDraft, edit, remove }: Pro
         <ConfirmButton label={t('remove', {name})} className={iconButton} title={t('removeTitle')} description={t('removeMessage', {name})}
           confirm={t('removeAction')} onConfirm={() => remove(account.id)}><Trash2 size={16} /></ConfirmButton>
       </li>
-    })}</ul> : <div className={cn(scrollArea, 'flex items-center gap-2.75 px-panel-x py-4')}>
+    })}</ul> : <div className={cn(scrollArea, 'flex flex-1 flex-col items-center justify-center-safe gap-2.75 px-panel-x py-4 text-center')}>
       <div className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-subtle text-muted">
         <Layers size={19} />
       </div>

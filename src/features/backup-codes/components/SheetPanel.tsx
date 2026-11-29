@@ -65,14 +65,14 @@ export function SheetPanel({ children, accountCount, codeCount, pageCount, pageI
     </header>
     <div
       className={cn(scrollArea,
-        'flex flex-1 flex-col items-center justify-center-safe gap-[23px] px-[18px] py-6 [container-type:size] *:flex-none',
+        'flex flex-1 flex-col items-center justify-center-safe px-[18px] py-6 [container-type:size] *:flex-none',
         'bg-preview bg-[radial-gradient(var(--color-grid-dot)_0.75px,transparent_.85px)] bg-size-[8px_8px]',
       )}
       role="group" aria-labelledby="sheet-title" tabIndex={0}
     >
       {children
         ? <div className="w-[min(100%,max(240px,calc((100cqh_-_2px)*210/297)))] border border-zinc-300 bg-white shadow-[0_2px_8px_#00000020]">{children}</div>
-        : <><PaperTemplate /><p className="bg-preview px-1.5 text-[13px] font-[450] text-muted">{t('previewEmpty')}</p></>}
+        : <PaperTemplate />}
     </div>
     <footer className="flex min-h-10 flex-none items-center justify-between gap-2 border-t border-line px-3.5 py-[9px] font-mono text-[11px] leading-[1.5] text-muted">
       <div className="inline-flex items-center gap-1.5">

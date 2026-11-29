@@ -16,6 +16,29 @@ function top(locator: Locator) {
   return locator.evaluate(element => element.getBoundingClientRect().top)
 }
 
+test('centers the empty account state below its header and shows only the sample sheet in the preview', async ({ page }) => {
+  await page.goto('/')
+  const accounts = page.getByRole('region', { name: 'Accounts on sheet' })
+  const preview = page.getByRole('region', { name: 'Sheet preview' })
+  await expect(preview.getByText('Add an account to fill your sheet.')).toHaveCount(0)
+  await expect(preview.getByText('Layout preview')).toBeVisible()
+
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 720 })
+    if (width === 320) await page.getByRole('radio', { name: 'Accounts', exact: true }).click()
+    const panel = (await accounts.boundingBox())!
+    const header = (await accounts.locator('header').boundingBox())!
+    const icon = (await accounts.locator('svg').last().locator('..').boundingBox())!
+    const text = (await accounts.getByText('Accounts you add will appear here.').boundingBox())!
+    const centerX = header.x + header.width / 2
+    expect(icon.x + icon.width / 2).toBeCloseTo(centerX, 0)
+    expect(text.x + text.width / 2).toBeCloseTo(centerX, 0)
+    const topGap = icon.y - (header.y + header.height)
+    const bottomGap = panel.y + panel.height - (text.y + text.height)
+    expect(topGap).toBeCloseTo(bottomGap, 0)
+  }
+})
+
 test('separates saved account rows with a visible background and a gap in both themes', async ({ page }) => {
   await page.goto('/')
   for (const service of ['First account', 'Second account']) {
