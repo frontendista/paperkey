@@ -1,24 +1,23 @@
 import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
+import { useNavigate } from '@tanstack/react-router'
 import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { resources } from '../../lib/i18n'
+import { languages, resources } from '../../lib/i18n/pages'
 import { button } from '../ui/styles'
 
-const languages = [
-  { value: 'en', label: resources.en.translation.languageName },
-  { value: 'cs', label: resources.cs.translation.languageName },
-]
+const options = languages.map(value => ({ value, label: resources[value].translation.languageName }))
 
 export function LanguageSelector() {
+  const navigate = useNavigate()
   const { t, i18n } = useTranslation()
-  const current = languages.find(language => language.value === i18n.resolvedLanguage) ?? languages[0]
+  const current = options.find(language => language.value === i18n.resolvedLanguage) ?? options[0]
 
   return (
     <Select
-      items={languages}
+      items={options}
       value={current.value}
       onValueChange={(language) => {
-        if (language) void i18n.changeLanguage(language)
+        if (language) void navigate({ to: '/$language/', params: { language }, search: true, hash: true })
       }}
     >
       <SelectTrigger
@@ -28,7 +27,7 @@ export function LanguageSelector() {
         <SelectValue />
       </SelectTrigger>
       <SelectContent align="end" sideOffset={6} className="w-max rounded-lg border border-line bg-raised p-1 text-ink shadow-md print:hidden">
-        {languages.map(({ value, label }) => (
+        {options.map(({ value, label }) => (
           <SelectItem key={value} value={value} lang={value} label={label}
             className="flex min-h-9 items-center gap-2 rounded px-2 text-sm data-highlighted:bg-subtle">
             {label}

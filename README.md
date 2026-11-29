@@ -9,7 +9,9 @@ Paperkey makes a printable recovery sheet for multiple accounts. It runs in the 
 3. Check the preview. Select **Print** or use the browser print shortcut. To download the PDF, select the arrow beside **Print**, then **Download PDF**. The A4 sheet has a box for each code. Mark it with a pen after use.
 4. Select the trash button, **Delete sheet**, to remove the draft and accounts from this browser. Keep the printed sheet and any downloaded PDF in a safe place.
 
-The language selector sets the language for the editor and the sheet. It also sets the service suggestions. **English** includes 20 services used in the United Kingdom. **Čeština** includes 20 services used in Czechia, including Seznam.cz. Both lists include the same 180 global services. The browser remembers your choice.
+The language selector sets the language for the editor and the sheet. It also sets the service suggestions. **English** includes 20 services used in the United Kingdom. **Čeština** includes 20 services used in Czechia, including Seznam.cz. Both lists include the same 180 global services.
+
+To share the app in a specific language, select the language and copy the URL. English uses `/en/` and Czech uses `/cs/`. The link opens in that language. Both URLs use the same saved sheet in your browser. The home page at `/` uses your saved language or, on the first visit, your browser language. English is the fallback.
 
 The built-in services and their icons work offline after the app loads. For a custom service, enter its domain as the service name, or give it a name and fill in the optional **Website** field. You can also leave the website empty and use the default icon.
 

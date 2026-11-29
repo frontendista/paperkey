@@ -116,7 +116,8 @@ test('keeps the Czech editor available when the user cancels history navigation'
       expect(native.type()).toBe('beforeunload')
       await native.dismiss()
     }),
-    page.evaluate(() => window.history.back()),
+    // The English and Czech routes share one document. Go back to the previous document to trigger beforeunload.
+    page.evaluate(() => window.history.go(-2)),
   ])
   await expect(page.getByRole('dialog')).toBeHidden()
   const remove = page.getByRole('navigation').getByRole('button', { name: 'Smazat list' })

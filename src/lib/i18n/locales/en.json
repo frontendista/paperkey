@@ -1,5 +1,7 @@
 {
   "appTitle": "Backup Code Printer",
+  "appDescription": "Organize your 2FA backup codes by account. Print a recovery sheet or save it as a PDF. Your codes stay in your browser.",
+  "previewImageAlt": "Paperkey: Print your backup codes. A sample recovery sheet shows masked codes grouped by account.",
   "language": "Language",
   "languageName": "English",
   "darkTheme": "Dark theme",

@@ -1,5 +1,6 @@
 {
   "framework": "vite",
+  "trailingSlash": true,
   "installCommand": "npx --yes \"$(node -p \"require('./package.json').packageManager\")\" install --frozen-lockfile",
   "buildCommand": "node --run build",
   "outputDirectory": "dist"

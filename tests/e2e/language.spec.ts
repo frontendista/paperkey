@@ -9,6 +9,7 @@ test('shows the browser language and remembers a selection on a 280 px screen', 
   const banner = page.getByRole('banner')
   const trigger = banner.getByRole('combobox', { name: 'Jazyk', exact: true })
   await expect(trigger).toHaveText('Čeština')
+  await expect(page).toHaveURL(/\/cs\/$/)
   await expect(trigger).toHaveAccessibleDescription('Čeština')
   await expect(trigger).toBeInViewport({ ratio: 1 })
   const bounds = (await trigger.boundingBox())!
@@ -27,6 +28,7 @@ test('shows the browser language and remembers a selection on a 280 px screen', 
   await expect(checkmark).toHaveCSS('margin-inline-start', '0px')
   expect(await banner.evaluate(header => header.scrollWidth)).toBeLessThanOrEqual(280)
   await english.click()
+  await expect(page).toHaveURL(/\/en\/$/)
   await expect(page.getByRole('listbox')).toBeHidden()
   await expect(page.getByRole('navigation', { name: 'Sheet actions' }).getByRole('button', { name: 'More print options' })).toBeVisible()
 
@@ -35,7 +37,38 @@ test('shows the browser language and remembers a selection on a 280 px screen', 
   await expect(saved).toHaveText('English')
   await expect(saved).toHaveAccessibleDescription('English')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page).toHaveTitle('Backup Code Printer')
+  await expect(page).toHaveTitle('Backup Code Printer | Paperkey')
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /2FA backup codes/)
+})
+
+test('opens shared language URLs and uses the saved choice only on the home page', async ({ page }) => {
+  await page.goto('/en/')
+  await expect(page.getByRole('combobox', { name: 'Language', exact: true })).toHaveText('English')
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/en\/$/)
+  await page.goto('/cs/')
+  await expect(page.getByRole('combobox', { name: 'Jazyk', exact: true })).toHaveText('Čeština')
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/cs\/$/)
+})
+
+test('keeps the draft and metadata in sync when navigating between language URLs', async ({ page }) => {
+  await page.goto('/en/?source=link&tag=a&tag=b&print#sheet')
+  await page.getByRole('textbox', { name: 'Recovery codes' }).fill('EXAMPLE-DRAFT')
+  await page.getByRole('combobox', { name: 'Language', exact: true }).click()
+  await page.getByRole('option', { name: 'Čeština' }).click()
+  await expect(page).toHaveURL(/\/cs\/\?source=link&tag=a&tag=b&print#sheet$/)
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://backup-code-printer.vercel.app/cs/')
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'cs_CZ')
+  await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute('content', /záložní kódy/)
+
+  await page.goBack()
+  await expect(page).toHaveURL(/\/en\/\?source=link&tag=a&tag=b&print#sheet$/)
+  await expect(page.getByRole('textbox', { name: 'Recovery codes' })).toHaveValue('EXAMPLE-DRAFT')
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'en_GB')
+  await page.goForward()
+  await expect(page.getByRole('textbox', { name: 'Záložní kódy' })).toHaveValue('EXAMPLE-DRAFT')
+  await expect(page).toHaveTitle('Tisk záložních kódů | Paperkey')
 })
 
 test('opens the Czech service list and keeps typed text on Escape and Tab', async ({ page }) => {
@@ -94,7 +127,8 @@ test.describe('when the browser language is unsupported', () => {
     await expect(translated).toHaveText('Čeština')
     await expect(page.getByRole('navigation', { name: 'Akce s listem' }).getByRole('button', { name: 'Další možnosti tisku' })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
-    await expect(page).toHaveTitle('Tisk záložních kódů')
+    await expect(page).toHaveTitle('Tisk záložních kódů | Paperkey')
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /záložní kódy/)
   })
 })
 
