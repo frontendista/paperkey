@@ -2,6 +2,20 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 test.use({ locale: 'en-US' })
 
+const pagePadding = 8
+const frameBorder = 1
+const contentInset = pagePadding + frameBorder
+
+async function expectWorkspaceFrame(page: Page) {
+  const frame = page.getByRole('banner').locator('..')
+  const { width, height } = page.viewportSize()!
+  expect(await frame.boundingBox()).toEqual({
+    x: pagePadding, y: pagePadding, width: width - 2 * pagePadding, height: height - 2 * pagePadding,
+  })
+  await expect(frame).toHaveCSS('border-width', `${frameBorder}px`)
+  await expect(frame).toHaveCSS('border-radius', '12px')
+}
+
 async function expectNoPageScroll(page: Page) {
   const root = await page.evaluate(() => ({
     width: document.documentElement.scrollWidth,
@@ -317,6 +331,7 @@ test('keeps the three wide-screen panels and header actions in place while each 
   await expect(rows).toHaveCount(12)
   await page.setViewportSize({ width: 1440, height: 420 })
   await expect(page.getByRole('radio', { name: 'Editor', exact: true })).toBeHidden()
+  await expectWorkspaceFrame(page)
   await expectNoPageScroll(page)
 
   const panels = [editor, preview, accounts]
@@ -325,14 +340,14 @@ test('keeps the three wide-screen panels and header actions in place while each 
     return { left, right, top, bottom }
   })))
   const [editorBox, previewBox, accountsBox] = bounds
-  expect(editorBox.left).toBe(0)
+  expect(editorBox.left).toBe(contentInset)
   expect(editorBox.right).toBe(previewBox.left)
   expect(previewBox.right).toBe(accountsBox.left)
-  expect(accountsBox.right).toBeCloseTo(1440, 1)
+  expect(accountsBox.right).toBeCloseTo(1440 - contentInset, 1)
   const bannerBottom = await banner.evaluate(element => element.getBoundingClientRect().bottom)
   for (const box of bounds) {
     expect(box.top).toBe(bannerBottom)
-    expect(box.bottom).toBe(420)
+    expect(box.bottom).toBe(420 - contentInset)
   }
 
   const headings = panels.map(panel => panel.getByRole('heading', { level: 2 }))
@@ -361,6 +376,7 @@ test('switches between narrow-screen views and keeps the unsaved draft', async (
   await page.setViewportSize({ width: 375, height: 667 })
   await page.goto('/')
   const switcher = page.getByRole('radiogroup', { name: 'Workspace' })
+  await expectWorkspaceFrame(page)
   const views = [
     ['Editor', 'Add an account'],
     ['Preview', 'Sheet preview'],
@@ -374,7 +390,7 @@ test('switches between narrow-screen views and keeps the unsaved draft', async (
         await expect(region.getByRole('heading', { name: panel })).toBeInViewport({ ratio: 1 })
         const bounds = await region.boundingBox()
         const top = await switcher.evaluate(element => element.getBoundingClientRect().bottom)
-        expect(bounds).toEqual({ x: 0, y: top, width: 375, height: 667 - top })
+        expect(bounds).toEqual({ x: contentInset, y: top, width: 375 - 2 * contentInset, height: 667 - top - contentInset })
       } else await expect(region).toBeHidden()
     }
     await expectNoPageScroll(page)

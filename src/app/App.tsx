@@ -165,7 +165,7 @@ export default function App() {
   }
 
   return <>
-    <div className="flex h-dvh flex-col print:hidden">
+    <div className="flex h-full flex-col overflow-clip rounded-xl border border-line bg-surface print:hidden">
       <header className="flex-none border-b border-line bg-surface">
         <div className="grid min-h-16 grid-cols-[1fr_auto_auto] items-center gap-4 px-panel-x max-[40rem]:grid-cols-[1fr_auto] max-[40rem]:gap-2 max-[40rem]:py-[9px] max-[20rem]:gap-x-1 max-[20rem]:px-2">
           <Brand />

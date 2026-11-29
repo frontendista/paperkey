@@ -100,6 +100,12 @@
     @apply min-w-[280px] bg-surface font-sans text-ink print:bg-white print:text-black;
   }
 
+  @media screen {
+    #root {
+      @apply h-dvh bg-subtle p-2;
+    }
+  }
+
   :where(button, [role="menuitem"], [role="option"]) {
     @apply cursor-pointer;
   }
