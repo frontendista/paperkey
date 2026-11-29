@@ -16,6 +16,11 @@ test('UI-SDK exposes editor and print actions and redacts service names and reco
   expect(result.labels).toEqual(expect.arrayContaining(['Service name', 'Account identifier', 'Recovery codes', 'Add account', 'Print', 'More print options']))
   expect(result.success).toBe(true)
   await expect(page.getByRole('textbox', { name: 'Recovery codes' })).toHaveValue('private-test-0000')
+  await page.getByRole('button', { name: 'Show services' }).click()
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await expect(page.getByRole('option', { name: 'MEGA', exact: true })).toHaveCount(0)
+  const matches = await agent.evaluate(bridge => bridge.query({ within: 'Service name', text: 'MEGA' }))
+  expect(matches).toMatchObject([{ items: [{ label: 'MEGA', value: 'MEGA' }] }])
   const service = 'Private test service'
   await page.getByRole('combobox', { name: 'Service name', exact: true }).fill(service)
   const snapshot = await agent.evaluate(bridge => bridge.snapshot())
