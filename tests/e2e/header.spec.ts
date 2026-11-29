@@ -74,6 +74,7 @@ test('shows the clear tooltip on hover and keyboard focus and asks before cleari
   await expect(tooltip).toBeHidden()
   await expect(clear).toBeEnabled()
   await expect(clear).toHaveCSS('cursor', 'pointer')
+  await expect(clear.locator('.lucide-trash-2')).toBeVisible()
   await clear.hover()
   await expect(tooltip).toBeVisible()
   await service.hover()

@@ -5,11 +5,11 @@ import { FileInput, FileInputTrigger } from '@ui-sdk/react/file-input'
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from '@ui-sdk/react/menu'
 import { PasswordInput, PasswordInputControl, PasswordInputToggle, type PasswordInputOptions } from '@ui-sdk/react/password-input'
 import { cn } from 'cn'
-import { Archive, Download, Eye, EyeOff, Upload } from 'lucide-react'
+import { Archive, Download, Eye, EyeOff, TriangleAlert, Upload } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ButtonTooltip } from '../../../components/ui/ButtonTooltip'
-import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle, iconButton, menuContent, menuItem } from '../../../components/ui/styles'
+import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle, dialogWarningIcon, iconButton, menuContent, menuItem } from '../../../components/ui/styles'
 import { downloadFile } from '../../../lib/download'
 import type { BackupError, BackupRequest, BackupResult } from '../backup/backup.worker'
 import type { SheetState } from '../types'
@@ -50,7 +50,10 @@ export function BackupMenu({ ready, canExport, state, onExport, onRestore }: Pro
     <Dialog open={action !== null} onOpenChange={open => { if (!open) close() }}>
       <DialogBackdrop className={dialogBackdrop} />
       <DialogContent className={cn(dialogContent, 'max-h-[calc(100dvh_-_2rem)] overflow-y-auto')}>
-        <DialogTitle className={dialogTitle}>{t(exporting ? 'backupExport' : 'backupImport')}</DialogTitle>
+        <DialogTitle className={dialogTitle}>
+          {action === 'restore' && canExport && <TriangleAlert className={dialogWarningIcon} aria-hidden="true" />}
+          {t(exporting ? 'backupExport' : 'backupImport')}
+        </DialogTitle>
         <DialogDescription className={dialogDescription}>{t(exporting ? 'backupExportHint' : 'backupRestoreHint')}</DialogDescription>
         {action === 'export' && <BackupForm action="export" state={state} onExport={onExport} close={close} />}
         {action === 'restore' && <BackupForm action="restore" onRestore={onRestore} close={close} />}

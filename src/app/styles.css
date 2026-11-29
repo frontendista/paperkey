@@ -18,6 +18,7 @@
   --color-preview: light-dark(#f4f4f5, #151515);
   --color-grid-dot: light-dark(#c8c4c8, #373737);
   --color-error: light-dark(#943420, #ffa695);
+  --color-danger: light-dark(#b4232d, #ff858b);
   --color-warning: light-dark(#7b431d, #f7bb8a);
   --color-accent: lab(60.3028% 101.006 -38.9859);
   --color-accent-strong: light-dark(#a90084, #ff72df);

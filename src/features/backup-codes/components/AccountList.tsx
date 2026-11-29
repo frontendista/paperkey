@@ -44,10 +44,10 @@ export function AccountList({ accounts, editingId, hasDraft, edit, remove }: Pro
         <span className="account-row-count pointer-events-none mx-1 shrink-0 font-mono text-[11px]/normal whitespace-nowrap text-muted">{t('codeCount', {count: account.codes.length})}</span>
         <div className="account-row-actions flex shrink-0 gap-1">
           {hasDraft && editingId !== account.id
-            ? <ConfirmButton label={editLabel} className={iconButton} title={t('discardTitle')} description={t('discardMessage')} confirm={t('discard')} onConfirm={() => edit(account)}><Pencil size={16} /></ConfirmButton>
+            ? <ConfirmButton label={editLabel} icon={<Pencil size={16} aria-hidden="true" />} className={iconButton} title={t('discardTitle')} description={t('discardMessage')} confirm={t('discard')} onConfirm={() => edit(account)} />
             : <Button aria-label={editLabel} disabled={editingId === account.id} className={iconButton} onClick={() => edit(account)}><Pencil size={16} /></Button>}
-          <ConfirmButton label={t('remove', {name})} className={iconButton} title={t('removeTitle')} description={t('removeMessage', {name})}
-            confirm={t('removeAction')} onConfirm={() => remove(account.id)}><Trash2 size={16} /></ConfirmButton>
+          <ConfirmButton label={t('remove', {name})} className={iconButton} icon={<Trash2 size={16} aria-hidden="true" />} title={t('removeTitle')} description={t('removeMessage', {name})}
+            confirm={t('removeAction')} onConfirm={() => remove(account.id)} />
         </div>
       </li>
     })}</ul> : <div className={cn(scrollArea, 'flex flex-1 flex-col items-center justify-center-safe gap-2.75 px-panel-x py-4 text-center')}>

@@ -3,11 +3,11 @@
 import { Button } from '@ui-sdk/react/button'
 import { createDialogController, Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/react/dialog'
 import { cn } from 'cn'
-import { Download, Trash2 } from 'lucide-react'
+import { Download, Trash2, TriangleAlert } from 'lucide-react'
 import { useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmButton } from '../../../components/ui/ConfirmButton'
-import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle } from '../../../components/ui/styles'
+import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle, dialogWarningIcon } from '../../../components/ui/styles'
 
 interface Props {
   guarded: boolean
@@ -44,7 +44,9 @@ export function LeaveSheetGuard({ guarded, onDownload, onClear }: Props) {
   return <Dialog controller={dialog}>
     <DialogBackdrop className={dialogBackdrop} />
     <DialogContent className={cn(dialogContent, 'max-h-[calc(100dvh_-_2rem)] overflow-y-auto')}>
-      <DialogTitle className={dialogTitle}>{t('leaveTitle')}</DialogTitle>
+      <DialogTitle className={dialogTitle}>
+        <TriangleAlert className={dialogWarningIcon} aria-hidden="true" />{t('leaveTitle')}
+      </DialogTitle>
       <DialogDescription className={dialogDescription}>{t('leaveMessage')}</DialogDescription>
       <div className="grid gap-2">
         <DialogClose className={button()}>{t('keepEditing')}</DialogClose>
@@ -53,9 +55,9 @@ export function LeaveSheetGuard({ guarded, onDownload, onClear }: Props) {
             <button {...props}><Download size={16} />{t(pending ? 'downloading' : 'download')}</button>
             {Boolean(error) && <p className="text-sm text-error" role="alert">{t('exportError')}</p>}
           </>} />
-        <ConfirmButton className={button({ tone: 'ghost' })} title={t('deleteSheetTitle')} description={t('clearMessage')}
+        <ConfirmButton className={button({ tone: 'ghost' })} icon={<Trash2 size={15} aria-hidden="true" />} title={t('deleteSheetTitle')} description={t('clearMessage')}
           confirm={t('deleteSheet')} onConfirm={onClear}>
-          <Trash2 size={15} />{t('deleteSheet')}
+          {t('deleteSheet')}
         </ConfirmButton>
       </div>
     </DialogContent>
