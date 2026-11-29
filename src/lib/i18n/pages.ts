@@ -10,13 +10,13 @@ const locales = { en: 'en_GB', cs: 'cs_CZ' }
 const images = { en: 'paperkey-preview.png', cs: 'paperkey-preview-cs.png' }
 
 export function languageFromPath(pathname: string) {
-  return languages.find(language => [`/${language}`, `/${language}/`, `/${language}/index.html`].includes(pathname))
+  return languages.find(language => [`/${language}`, `/${language}/`, `/${language}.html`, `/${language}/index.html`].includes(pathname))
 }
 
 export function pageMetadata(language: Language) {
   const { appTitle, appDescription, previewImageAlt } = resources[language].translation
   const title = `${appTitle} | Paperkey`
-  const canonical = `${siteUrl}${language}/`
+  const canonical = `${siteUrl}${language}`
   const image = siteUrl + images[language]
   const tags = {
     description: appDescription,

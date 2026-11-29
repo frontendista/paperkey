@@ -17,7 +17,7 @@ export function LanguageSelector() {
       items={options}
       value={current.value}
       onValueChange={(language) => {
-        if (language) void navigate({ to: '/$language/', params: { language }, search: true, hash: true })
+        if (language) void navigate({ to: '/$language', params: { language }, search: true, hash: true })
       }}
     >
       <SelectTrigger

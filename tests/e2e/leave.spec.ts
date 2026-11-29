@@ -131,7 +131,7 @@ test('keeps the Czech editor available when the user cancels history navigation'
   await expect(confirm).toBeInViewport({ ratio: 1 })
   await confirmation.getByRole('button', { name: 'Zrušit' }).click()
   await expect(remove).toBeFocused()
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/cs$/)
 })
 
 test('keeps the guard after a failed PDF download and releases it after a retry', async ({ page }) => {

@@ -10,19 +10,20 @@ function renderPage(html: string, language: Language) {
   const head = [
     `<title>${escapeHtml(title)}</title>`,
     `<link rel="canonical" href="${canonical}" />`,
-    ...languages.map(code => `<link rel="alternate" hreflang="${code}" href="${siteUrl}${code}/" />`),
+    ...languages.map(code => `<link rel="alternate" hreflang="${code}" href="${siteUrl}${code}" />`),
     `<link rel="alternate" hreflang="x-default" href="${siteUrl}" />`,
     ...tags.map(({ attribute, key, content }) => `<meta ${attribute}="${key}" content="${escapeHtml(content)}" />`),
   ]
   return html.replace('{{language}}', language).replace('<!-- Localized page metadata -->', () => head.join('\n    '))
 }
 
-// Apply Vercel's directory redirect before Vite falls back to the root HTML.
+// Match Vercel's clean URL redirects in development and preview.
 function redirectLanguagePaths(server: ViteDevServer | PreviewServer) {
   server.middlewares.use((request, response, next) => {
     const { pathname, search } = new URL(request.url ?? '/', siteUrl)
-    if (!languages.some(language => pathname === `/${language}`)) return next()
-    response.writeHead(308, { Location: `${pathname}/${search}` }).end()
+    const language = languageFromPath(pathname)
+    if (!language || pathname === `/${language}`) return next()
+    response.writeHead(308, { Location: `/${language}${search}` }).end()
   })
 }
 
@@ -44,7 +45,7 @@ export function localizedPages(): Plugin {
       const template = index.source
       for (const language of languages) {
         const source = renderPage(template, language)
-        this.emitFile({ type: 'asset', fileName: `${language}/index.html`, source })
+        this.emitFile({ type: 'asset', fileName: `${language}.html`, source })
         if (language === 'en') index.source = source
       }
     },

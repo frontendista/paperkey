@@ -25,7 +25,7 @@ const fallback = createRoute({
   path: '$',
   beforeLoad: () => {
     throw redirect({
-      to: '/$language/',
+      to: '/$language',
       params: { language: i18n.resolvedLanguage === 'cs' ? 'cs' : 'en' },
       search: true, hash: true, replace: true,
     })
@@ -34,7 +34,7 @@ const fallback = createRoute({
 
 export const router = createRouter({
   routeTree: root.addChildren([languagePage, fallback]),
-  trailingSlash: 'always',
+  trailingSlash: 'never',
   // Language changes must preserve incoming query strings, including repeated keys and bare flags.
   parseSearch: raw => ({ raw }),
   stringifySearch: ({ raw }) => raw ?? '',

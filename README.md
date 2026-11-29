@@ -11,7 +11,7 @@ Paperkey makes a printable recovery sheet for multiple accounts. It runs in the 
 
 The language selector sets the language for the editor and the sheet. It also sets the service suggestions. **English** includes 20 services used in the United Kingdom. **Čeština** includes 20 services used in Czechia, including Seznam.cz. Both lists include the same 180 global services.
 
-To share the app in a specific language, select the language and copy the URL. English uses `/en/` and Czech uses `/cs/`. The link opens in that language. Both URLs use the same saved sheet in your browser. The home page at `/` uses your saved language or, on the first visit, your browser language. English is the fallback.
+To share the app in a specific language, select the language and copy the URL. English uses `/en` and Czech uses `/cs`. The link opens in that language. Both URLs use the same saved sheet in your browser. The home page at `/` uses your saved language or, on the first visit, your browser language. English is the fallback.
 
 The built-in services and their icons work offline after the app loads. For a custom service, enter its domain as the service name, or give it a name and fill in the optional **Website** field. You can also leave the website empty and use the default icon.
 

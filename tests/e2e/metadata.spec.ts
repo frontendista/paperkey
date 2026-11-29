@@ -8,25 +8,30 @@ const variants = {
   cs: { title: 'Tisk záložních kódů', description: /záložní kódy/, alt: /Vytiskněte si záložní kódy/, image: '/paperkey-preview-cs.png', locale: 'cs_CZ', alternate: 'en_GB' },
 }
 
-test('redirects a shared URL without its final slash to the localized page', async ({ page, request }) => {
-  const redirect = await request.get('/cs?source=link', { maxRedirects: 0 })
-  expect(redirect.status()).toBe(308)
-  expect(redirect.headers().location).toBe('/cs/?source=link')
-  await page.goto('/cs?source=link')
-  await expect(page).toHaveURL(/\/cs\/\?source=link$/)
-  await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
-  await expect(page).toHaveTitle('Tisk záložních kódů | Paperkey')
-})
+for (const language of ['en', 'cs'] as const) {
+  test(`redirects old ${language} links to the URL without a trailing slash`, async ({ page, request }) => {
+    const query = '?tag=a&tag=b&print'
+    const canonical = `/${language}${query}`
+    for (const suffix of ['/', '/index.html', '.html']) {
+      const redirect = await request.get(`/${language}${suffix}${query}`, { maxRedirects: 0 })
+      expect(redirect.status()).toBe(308)
+      expect(redirect.headers().location).toBe(canonical)
+    }
+    await page.goto(`/${language}/${query}#sheet`)
+    await expect(page).toHaveURL(canonical + '#sheet')
+    await expect(page.locator('html')).toHaveAttribute('lang', language)
+  })
+}
 
-for (const [path, language] of [['/en/', 'en'], ['/cs/', 'cs'], ['/', 'en']] as const) {
+for (const [path, language] of [['/en', 'en'], ['/cs', 'cs'], ['/', 'en']] as const) {
   test(`serves the ${language} link preview at ${path} without JavaScript`, async ({ page, request }) => {
     const response = await page.goto(path)
     expect(response?.status()).toBe(200)
     const variant = variants[language]
-    const canonical = `${site}/${language}/`
+    const canonical = `${site}/${language}`
     await expect(page.locator('html')).toHaveAttribute('lang', language)
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical)
-    for (const [code, href] of [['en', '/en/'], ['cs', '/cs/'], ['x-default', '/']]) {
+    for (const [code, href] of [['en', '/en'], ['cs', '/cs'], ['x-default', '/']]) {
       await expect(page.locator(`link[rel="alternate"][hreflang="${code}"]`)).toHaveAttribute('href', site + href)
     }
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical)
