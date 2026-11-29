@@ -28,10 +28,10 @@ export function AccountList({ accounts, editingId, hasDraft, edit, remove }: Pro
       <h2 id="accounts-title" className={panelTitle}>{t('accounts')}</h2>
       <span className={countPill}>{accounts.length}</span>
     </header>
-    {accounts.length ? <ul className={scrollArea}>{accounts.map(account => {
+    {accounts.length ? <ul className={cn(scrollArea, 'grid grid-cols-1 content-start gap-1.5 p-2')}>{accounts.map(account => {
       const name = [account.service, account.identifier].filter(Boolean).join(' · ')
       const editLabel = t('edit', {name})
-      return <li key={account.id} className="flex items-center gap-1 px-panel-x py-1">
+      return <li key={account.id} className="flex items-center gap-1 rounded-md bg-ink/[0.075] py-1 ps-2.5 pe-1.5">
         <AccountName service={account.service} identifier={account.identifier} name={name} />
         <span className="mx-1 shrink-0 font-mono text-[11px]/normal whitespace-nowrap text-muted">{t('codeCount', {count: account.codes.length})}</span>
         {hasDraft && editingId !== account.id

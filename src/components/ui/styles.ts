@@ -29,7 +29,7 @@ export const button = tv({
   defaultVariants: { tone: 'default', size: 'default' },
 })
 
-export const iconButton = 'inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted pointer-fine:enabled:hover:bg-subtle disabled:text-muted/60'
+export const iconButton = 'inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted pointer-fine:enabled:hover:bg-ink/10 disabled:text-muted/60'
 export const panel = 'flex min-h-0 min-w-0 flex-col bg-surface'
 export const panelHeading = 'flex min-h-[54px] flex-none items-center gap-[9px] border-b border-line px-panel-x py-2.5 max-toolbar:min-h-12 [&>svg]:text-muted'
 export const panelTitle = 'text-[17px] leading-[1.3] font-semibold tracking-[-.035em]'

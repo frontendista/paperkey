@@ -16,6 +16,29 @@ function top(locator: Locator) {
   return locator.evaluate(element => element.getBoundingClientRect().top)
 }
 
+test('separates saved account rows with a visible background and a gap in both themes', async ({ page }) => {
+  await page.goto('/')
+  for (const service of ['First account', 'Second account']) {
+    await page.getByRole('textbox', { name: 'Service name' }).fill(service)
+    await page.getByRole('textbox', { name: 'Recovery codes' }).fill('TEST-1234')
+    await page.getByRole('button', { name: 'Add account', exact: true }).click()
+  }
+  const panel = page.getByRole('region', { name: 'Accounts on sheet' })
+  const rows = panel.getByRole('listitem')
+  await expect(rows).toHaveCount(2)
+  for (const theme of ['dark', 'light']) {
+    if (theme === 'light') await page.getByRole('button', { name: 'Dark theme' }).click()
+    const panelColor = await panel.evaluate(element => getComputedStyle(element).backgroundColor)
+    for (const row of await rows.all()) {
+      await expect(row).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(row).not.toHaveCSS('background-color', panelColor)
+      await expect(row).toHaveCSS('border-bottom-width', '0px')
+    }
+    const first = (await rows.first().boundingBox())!
+    expect(await top(rows.last())).toBeGreaterThan(first.y + first.height)
+  }
+})
+
 test('keeps the three wide-screen panels and header actions in place while each panel scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
