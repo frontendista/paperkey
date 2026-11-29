@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@ui-sdk/react/button'
+import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
 import { useTranslation } from 'react-i18next'
 import { LanguageSelector } from '../components/i18n/LanguageSelector'
 import { Brand, SessionInfo } from '../components/layout/SessionInfo'
@@ -23,6 +24,7 @@ export default function App() {
   const language = i18n.resolvedLanguage === 'cs' ? 'cs' : 'en'
   const { state: { accounts, draft }, setState, clearSession, ready, storageAvailable, saving } = useSheetSession()
   const [editorKey, setEditorKey] = useState(0)
+  const [view, setView] = useState('editor')
   const focusEditor = useRef(false)
   useLayoutEffect(() => {
     if (!focusEditor.current) return
@@ -66,6 +68,7 @@ export default function App() {
     resetEditor(true)
   }
   function edit(account: Account) {
+    setView('editor')
     change({ service: account.service, identifier: account.identifier, text: account.codes.join('\n'), editingId: account.id })
     resetEditor(true)
   }
@@ -83,48 +86,46 @@ export default function App() {
     setNotice('cleared')
     setPage(0)
     setExportError(false)
+    setView('editor')
   }
 
   return <>
     <div className="screen-workspace">
       <header className="app-header"><div className="frame nav-inner">
-        <div className="nav-group"><Brand /><span className="nav-divider" /><span className="workspace-name">{t('workspace')}</span></div>
-        <div className="nav-group"><LanguageSelector /><span className="nav-divider tools-divider" />
+        <Brand />
+        <div className="nav-settings"><LanguageSelector />
           <SessionInfo available={storageAvailable || !ready} saving={saving} saved={hasContent && ready} />
         </div>
+        <nav className="nav-actions" aria-label={t('sheetActions')}>
+          <ConfirmButton className="btn clear-btn" disabled={!hasContent} title={t('clearTitle')} description={t('clearMessage')}
+            confirm={t('clearConfirm')} onConfirm={clear}><Icon name="trash" size={15} />{t('clear')}</ConfirmButton>
+          <Button className="btn" disabled={!accounts.length} onClick={() => window.print()}><Icon name="printer" size={16} />{t('print')}</Button>
+          <Button className="btn btn-accent" disabled={!pages.length} pendingAnnouncement={t('downloading')} onClick={async () => {
+            setExportError(false)
+            try { await downloadSheet(pages) } catch { setExportError(true) }
+          }}><Icon name="download" size={16} /><span className="idle-label">{t('download')}</span><span className="pending-label">{t('downloading')}</span></Button>
+        </nav>
       </div></header>
-      <main className="frame">
-        <div className="hero">
-          <div><h1>{t('appTitle')}</h1><p>{t('intro')}</p></div>
-          <div className="export-actions">
-            <Button className="btn" disabled={!accounts.length} onClick={() => window.print()}><Icon name="printer" size={16} />{t('print')}</Button>
-            <Button className="btn btn-accent" disabled={!pages.length} pendingAnnouncement={t('downloading')} onClick={async () => {
-              setExportError(false)
-              try { await downloadSheet(pages) } catch { setExportError(true) }
-            }}><Icon name="download" size={16} /><span className="idle-label">{t('download')}</span><span className="pending-label">{t('downloading')}</span></Button>
-          </div>
-        </div>
+      <main className="frame workspace" aria-label={t('appTitle')}>
         {ready && !storageAvailable && <p className="notice" role="status">{t('noStorage')}</p>}
         {exportError && <p className="notice" role="alert">{t('exportError')}</p>}
-        <div className="workspace-grid">
-          <div className="editor-column">
-            <fieldset disabled={!ready} className="min-w-0">
-              <AccountEditor key={editorKey + ':' + (draft.editingId || '')} draft={draft} change={change} save={save}
-                cancel={() => { change(blank); resetEditor() }}
-                append={text => setState(current => ({...current, draft: {...current.draft, text: [current.draft.text, text].filter(Boolean).join('\n')}}))}
-                readFile={readCodeFile} describeError={error => getImportError(error, language)} />
-            </fieldset>
-            <AccountList accounts={accounts} editingId={draft.editingId} hasDraft={hasDraft} edit={edit} remove={remove} />
-          </div>
+        <SegmentedControl className="view-switch" aria-label={t('workspace')} value={view} onValueChange={value => { if (value) setView(value) }}>
+          <SegmentedControlItem value="editor"><Icon name="account" size={15} />{t('editorView')}</SegmentedControlItem>
+          <SegmentedControlItem value="preview"><Icon name="inspect" size={15} />{t('previewView')}</SegmentedControlItem>
+          <SegmentedControlItem value="accounts"><Icon name="stack" size={15} />{t('accountsView')}<span className="count-pill" aria-hidden="true">{accounts.length}</span></SegmentedControlItem>
+        </SegmentedControl>
+        <div className="workspace-grid" data-view={view}>
+          <fieldset disabled={!ready} className="editor-pane">
+            <AccountEditor key={editorKey + ':' + (draft.editingId || '')} draft={draft} change={change} save={save}
+              cancel={() => { change(blank); resetEditor() }}
+              append={text => setState(current => ({...current, draft: {...current.draft, text: [current.draft.text, text].filter(Boolean).join('\n')}}))}
+              readFile={readCodeFile} describeError={error => getImportError(error, language)} />
+          </fieldset>
           <SheetPanel accountCount={accounts.length} codeCount={codeCount} pageCount={pages.length} pageIndex={pageIndex} setPage={setPage}>
             {pages[pageIndex] && <SheetPreview page={pages[pageIndex]} />}
           </SheetPanel>
+          <AccountList accounts={accounts} editingId={draft.editingId} hasDraft={hasDraft} edit={edit} remove={remove} />
         </div>
-        <footer className="privacy-strip"><Icon name="shield" size={22} />
-          <div><strong>{t('privateTitle')}</strong><p>{t('privateDetails')}</p></div>
-          {hasContent && <ConfirmButton className="clear-btn" title={t('clearTitle')} description={t('clearMessage')}
-            confirm={t('clearConfirm')} onConfirm={clear}><Icon name="trash" size={14} />{t('clear')}</ConfirmButton>}
-        </footer>
         <p className="sr-only" role="status">{notice && t(notice)}</p>
       </main>
     </div>

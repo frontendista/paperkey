@@ -22,9 +22,11 @@ export function AccountList({ accounts, editingId, hasDraft, edit, remove }: Pro
       const name = [account.service, account.identifier].filter(Boolean).join(' · ')
       const editLabel = t('edit', {name})
       return <li key={account.id}>
-        <div className="account-icon"><Icon name="key" /></div>
-        <div className="account-name"><strong>{account.service}</strong><span>{account.identifier || t('codeCount', {count: account.codes.length})}</span></div>
-        <span className="account-count">{account.identifier && t('codeCount', {count: account.codes.length})}</span>
+        <div className="account-name">
+          <strong>{account.service}</strong>
+          {account.identifier && <span>{account.identifier}</span>}
+          <span className="account-count">{t('codeCount', {count: account.codes.length})}</span>
+        </div>
         {hasDraft && editingId !== account.id
           ? <ConfirmButton label={editLabel} className="icon-button" title={t('discardTitle')} description={t('discardMessage')} confirm={t('discard')} onConfirm={() => edit(account)}><Icon name="pencil" size={16} /></ConfirmButton>
           : <Button aria-label={editLabel} disabled={editingId === account.id} className="icon-button" onClick={() => edit(account)}><Icon name="pencil" size={16} /></Button>}

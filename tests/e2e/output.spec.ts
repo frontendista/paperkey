@@ -173,6 +173,7 @@ test('wraps long labels and codes within the A4 preview on a narrow screen', asy
   const account = 'account-segment-'.repeat(13) + '@example.test'
   const code = 'XY42-Z9'.repeat(35)
   await addAccount(page, service, account, [code, 'Last-1234'])
+  await page.getByRole('radio', { name: 'Preview', exact: true }).click()
   const sheet = page.getByRole('group', { name: 'Recovery codes, Page 1 / 1', exact: true })
   const text = (await sheet.locator('text').allTextContents()).join('')
   expect(text).toContain(service)

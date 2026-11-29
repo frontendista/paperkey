@@ -12,12 +12,12 @@ export function SessionInfo({ available, saving, saved }: { available: boolean; 
     <DialogBackdrop className="dialog-backdrop" />
     <DialogContent className="confirm-dialog">
       <DialogTitle>{t('privacy')}</DialogTitle>
-      <DialogDescription>{t('privacyDetails')}</DialogDescription>
+      <DialogDescription>{t('privateDetails')} {t('privacyDetails')}</DialogDescription>
       <DialogClose className="btn btn-dark">{t('close')}</DialogClose>
     </DialogContent>
   </Dialog>
 }
 
 export function Brand() {
-  return <div className="brand"><span className="brand-mark"><Icon name="printer" size={23} /></span><span>Paperkey</span></div>
+  return <h1 className="brand"><span className="brand-mark"><Icon name="printer" size={23} /></span>Paperkey</h1>
 }

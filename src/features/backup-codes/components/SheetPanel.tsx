@@ -43,7 +43,7 @@ export function SheetPanel({ children, accountCount, codeCount, pageCount, pageI
         </DialogContent>
       </Dialog>}
     </header>
-    <div className={'sheet-canvas' + (children ? ' has-page' : '')}>
+    <div className="sheet-canvas" role="group" aria-labelledby="sheet-title" tabIndex={0}>
       {children ? <div className="live-paper">{children}</div> : <><PaperTemplate /><p className="preview-caption">{t('previewEmpty')}</p></>}
     </div>
     <footer className="preview-footer">

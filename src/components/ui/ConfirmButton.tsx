@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 interface Props {
   children: ReactNode
   label?: string
+  disabled?: boolean
   className: string
   title: string
   description: string
@@ -12,10 +13,10 @@ interface Props {
   onConfirm: () => void
 }
 
-export function ConfirmButton({ children, label, className, title, description, confirm, onConfirm }: Props) {
+export function ConfirmButton({ children, label, disabled, className, title, description, confirm, onConfirm }: Props) {
   const { t } = useTranslation()
   return <AlertDialog>
-    <AlertDialogTrigger aria-label={label} className={className}>{children}</AlertDialogTrigger>
+    <AlertDialogTrigger aria-label={label} disabled={disabled} className={className}>{children}</AlertDialogTrigger>
     <AlertDialogBackdrop className="dialog-backdrop" />
     <AlertDialogContent className="confirm-dialog">
       <AlertDialogTitle>{title}</AlertDialogTitle>
