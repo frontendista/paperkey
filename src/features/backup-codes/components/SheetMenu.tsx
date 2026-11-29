@@ -4,9 +4,8 @@ import { Button } from '@ui-sdk/react/button'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/react/dialog'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuSeparator, MenuTrigger } from '@ui-sdk/react/menu'
-import { useShortcutHint } from '@ui-sdk/react/shortcuts'
 import { cn } from 'cn'
-import { ChevronRight, Download, Ellipsis, Languages, LockKeyhole, Moon, Sun, Trash2, TriangleAlert, Upload } from 'lucide-react'
+import { Download, Ellipsis, Languages, LockKeyhole, Moon, Sun, Trash2, TriangleAlert, Upload } from 'lucide-react'
 import { Fragment, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SheetCommandPalette, type SheetActionGroup } from './SheetCommandPalette'
@@ -21,8 +20,6 @@ import { useBackupWorker } from '../backup/use-backup-worker'
 import type { SheetState } from '../types'
 import { BackupFileField } from './BackupFileField'
 
-const exportShortcut = 'Mod+S'
-
 interface Props {
   hasContent: boolean
   exporting: boolean
@@ -35,7 +32,6 @@ interface Props {
 
 export function SheetMenu({ hasContent, exporting, saving, onDelete, onLock, onExport, onRestore }: Props) {
   const { t } = useTranslation()
-  const exportHint = useShortcutHint(exportShortcut)
   const showShortcutHints = useShowShortcutHints()
   const [menuOpen, setMenuOpen] = useState(false)
   const [dialog, setDialog] = useState<'import' | 'delete' | 'commands' | 'language' | null>(null)
@@ -43,19 +39,19 @@ export function SheetMenu({ hasContent, exporting, saving, onDelete, onLock, onE
   const returnFocus = useRef<HTMLElement | null>(null)
   const paletteOpen = dialog === 'commands' || dialog === 'language'
   const { dark, changeTheme } = useDarkTheme()
-  useHotkey(exportShortcut, event => {
-    if (exporting || event.target instanceof Element && event.target.closest('dialog, [role="dialog"], [role="alertdialog"]')) return
-    setMenuOpen(false)
-    onExport?.()
-  }, { enabled: Boolean(onExport) && !dialog, preventDefault: 'always' })
+
+  function rememberFocus() {
+    returnFocus.current = !menuOpen && document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+      ? document.activeElement : trigger.current
+  }
+
   useHotkey('Mod+K', event => {
     if (paletteOpen) {
       setDialog(null)
       return
     }
     if (event.target instanceof Element && event.target.closest('dialog, [role="dialog"], [role="alertdialog"]')) return
-    returnFocus.current = !menuOpen && document.activeElement instanceof HTMLElement && document.activeElement !== document.body
-      ? document.activeElement : trigger.current
+    rememberFocus()
     setMenuOpen(false)
     setDialog('commands')
   }, { enabled: !dialog || paletteOpen, ignoreInputs: false, preventDefault: 'always' })
@@ -63,27 +59,29 @@ export function SheetMenu({ hasContent, exporting, saving, onDelete, onLock, onE
   const groups: SheetActionGroup[] = [
     { name: 'backup', items: [
       { value: 'export', label: t(exporting ? 'backupEncrypting' : 'backupExport'), icon: Download,
-        disabled: !onExport || exporting, shortcut: exportShortcut, run: onExport },
-      { value: 'import', label: t('backupImport'), icon: Upload, disabled: !crypto.subtle, run: () => setDialog('import') },
+        disabled: !onExport || exporting, shortcut: 'Mod+S', run: onExport },
+      { value: 'import', label: t('backupImport'), icon: Upload, shortcut: 'Mod+O', disabled: !crypto.subtle, run: () => setDialog('import') },
     ] },
     { name: 'appearance', items: [
-      { value: 'theme', label: t(dark ? 'lightTheme' : 'darkTheme'), icon: dark ? Sun : Moon, run: () => changeTheme(!dark) },
-      { value: 'language', label: t('language'), icon: Languages, run: () => setDialog('language') },
+      { value: 'theme', label: t(dark ? 'lightTheme' : 'darkTheme'), icon: dark ? Sun : Moon, shortcut: 'Alt+Shift+D', run: () => changeTheme(!dark) },
+      { value: 'language', label: t('language'), icon: Languages, shortcut: 'Alt+Shift+L', run: () => setDialog('language') },
     ] },
     { name: 'actions', items: [
-      ...(onLock ? [{ value: 'lock', label: t('lockSheet'), icon: LockKeyhole, disabled: saving, run: onLock }] : []),
-      { value: 'delete', label: t('deleteSheet'), icon: Trash2, disabled: !hasContent, run: () => setDialog('delete') },
+      ...(onLock ? [{ value: 'lock', label: t('lockSheet'), icon: LockKeyhole, shortcut: 'Alt+Shift+K', disabled: saving, run: onLock }] : []),
+      { value: 'delete', label: t('deleteSheet'), icon: Trash2, shortcut: 'Alt+Shift+X', disabled: !hasContent, run: () => setDialog('delete') },
     ] },
   ]
+  const actions = groups.flatMap(group => group.items)
 
   function finalFocus() {
     return returnFocus.current?.isConnected ? returnFocus.current : trigger.current
   }
 
   return <>
-    <Menu open={menuOpen} onOpenChange={open => {
-      if (open) returnFocus.current = trigger.current
-      setMenuOpen(open)
+    <Menu items={actions} itemShortcuts={!dialog} open={menuOpen} onOpenChange={setMenuOpen} onAction={value => {
+      rememberFocus()
+      setMenuOpen(false)
+      actions.find(action => action.value === value)?.run?.()
     }}>
       <ButtonTooltip text={t('moreActions')}>
         <MenuTrigger ref={trigger} aria-label={t('moreActions')} aria-busy={exporting || undefined} className={button({ size: 'icon' })}>
@@ -91,14 +89,12 @@ export function SheetMenu({ hasContent, exporting, saving, onDelete, onLock, onE
         </MenuTrigger>
       </ButtonTooltip>
       <MenuContent align="end" sideOffset={6} collisionPadding={8}
-        className={cn(menuContent, 'min-w-52 max-h-(--available-height) overflow-y-auto')}>
+        className={cn(menuContent, 'min-w-52 max-h-(--available-height) overflow-y-auto', !showShortcutHints && '**:data-[slot=menu-shortcut]:hidden')}>
         {groups.map(({ name, items }, index) => <Fragment key={name}>
           {index > 0 && <MenuSeparator className="my-1 h-px bg-line" />}
-          {items.map(({ value, label, icon: Icon, disabled, shortcut, run }) => <MenuItem key={value} value={value} label={label} disabled={disabled} onSelect={run}
-            shortcut={showShortcutHints ? shortcut : undefined} aria-keyshortcuts={shortcut ? exportHint.ariaKeyshortcuts : undefined}
+          {items.map(({ value, label, icon: Icon, disabled, shortcut }) => <MenuItem key={value} value={value} label={label} disabled={disabled} shortcut={shortcut}
             className={cn(menuItem, value === 'delete' && 'text-danger', '*:data-[slot=menu-shortcut]:ms-auto *:data-[slot=menu-shortcut]:text-xs *:data-[slot=menu-shortcut]:text-muted')}>
             <MenuItemIcon><Icon size={16} /></MenuItemIcon>{label}
-            {value === 'language' && <ChevronRight size={14} aria-hidden="true" className="ms-auto text-muted" />}
           </MenuItem>)}
         </Fragment>)}
       </MenuContent>

@@ -1,8 +1,8 @@
 import { Button } from '@ui-sdk/react/button'
-import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandItemIcon, CommandList, CommandPage, createCommandController } from '@ui-sdk/react/command'
+import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandItemIcon, CommandList, CommandPage, CommandShortcut, createCommandController } from '@ui-sdk/react/command'
 import { DialogClose, DialogTitle } from '@ui-sdk/react/dialog'
 import { cn } from 'cn'
-import { ArrowLeft, ChevronRight, Search, X, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Search, X, type LucideIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LanguageMenuItems } from '../../../components/i18n/LanguageMenuItems'
@@ -13,7 +13,7 @@ interface SheetAction {
   label: string
   icon: LucideIcon
   disabled?: boolean
-  shortcut?: string
+  shortcut: string
   run?: () => void
 }
 
@@ -57,12 +57,12 @@ export function SheetCommandPalette({ groups, startInLanguage, onClose }: Props)
       <CommandPage>
         {groups.map(({ name, items }) => <CommandGroup key={name}>
           <CommandGroupLabel className="px-2.5 pt-2 pb-1 text-xs font-medium text-muted">{t(name)}</CommandGroupLabel>
-          {items.map(({ value, label, icon: Icon, disabled, run }) => <CommandItem key={value} value={value} label={label}
-            disabled={disabled} page={value === 'language' ? 'language' : undefined}
+          {items.map(({ value, label, icon: Icon, disabled, shortcut, run }) => <CommandItem key={value} value={value} label={label}
+            disabled={disabled} shortcut={shortcut} page={value === 'language' ? 'language' : undefined}
             onSelect={value === 'language' ? undefined : () => { onClose(); run?.() }}
             className={cn(menuItem, value === 'delete' && 'text-danger')}>
             <CommandItemIcon><Icon size={16} aria-hidden="true" /></CommandItemIcon>{label}
-            {value === 'language' && <ChevronRight size={14} aria-hidden="true" className="ms-auto text-muted" />}
+            <CommandShortcut aria-hidden="true" className="ms-auto shrink-0 text-xs text-muted" />
           </CommandItem>)}
         </CommandGroup>)}
       </CommandPage>

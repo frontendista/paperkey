@@ -51,7 +51,7 @@ test('keeps the ellipsis and split Print button on one row at every toolbar size
   const menu = page.getByRole('menu', { name: 'More actions' })
   await expect(menu).toBeInViewport({ ratio: 1 })
   await expect(menu.getByRole('separator')).toHaveCount(2)
-  await expect(menu.getByRole('menuitem')).toHaveText([/Export backup/, 'Import backup', 'Light theme', 'Language', 'Lock this tab', 'Delete sheet'])
+  await expect(menu.getByRole('menuitem')).toHaveText(['Export backup', 'Import backup', 'Light theme', 'Language', 'Lock this tab', 'Delete sheet'], { useInnerText: true })
 
   await page.setViewportSize({ width: 320, height: 260 })
   await expect(menu).toBeInViewport({ ratio: 1 })

@@ -1,15 +1,85 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { openSheet } from './open-sheet'
 import { sheetMenu } from './sheet-menu'
 
 test.use({ locale: 'en-US' })
 
+function setPlatform(page: Page, platform: string) {
+  return page.addInitScript(platform => {
+    Object.defineProperty(navigator, 'platform', { value: platform })
+    Object.defineProperty(navigator, 'userAgent', { value: `Mozilla/5.0 (${platform})` })
+  }, platform)
+}
+
 for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']]) {
+  test(`shows and runs sheet shortcuts on ${platform}`, async ({ page }) => {
+    await setPlatform(page, platform)
+    await openSheet(page)
+    const mac = modifier === 'Meta'
+    const shortcuts = [
+      ['Export backup', `${modifier}+S`, mac ? '⌘S' : 'Ctrl+S'],
+      ['Import backup', `${modifier}+O`, mac ? '⌘O' : 'Ctrl+O'],
+      ...[['Light theme', 'D'], ['Language', 'L'], ['Lock this tab', 'K'], ['Delete sheet', 'X']]
+        .map(([label, key]) => [label, `Alt+Shift+${key}`, mac ? `⌥⇧${key}` : `Alt+Shift+${key}`]),
+    ]
+    await sheetMenu(page).click()
+    const menu = page.getByRole('menu')
+    for (const [label, keys, hint] of shortcuts) {
+      const item = menu.getByRole('menuitem', { name: label, exact: true })
+      await expect(item).toHaveAttribute('aria-keyshortcuts', keys)
+      await expect(item.locator('[data-slot="menu-shortcut"]')).toContainText(hint)
+    }
+    await page.keyboard.press('Alt+Shift+d')
+    await expect(menu).toBeHidden()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    const codes = page.getByRole('textbox', { name: 'Recovery codes' })
+    await codes.press('Alt+Shift+d')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await codes.press(`${modifier}+o`)
+    const restore = page.getByRole('dialog', { name: 'Import backup' })
+    await expect(restore).toBeVisible()
+    await page.keyboard.press('Alt+Shift+k')
+    await expect(restore).toBeVisible()
+    await restore.getByRole('button', { name: 'Cancel' }).click()
+    await expect(codes).toBeFocused()
+
+    await codes.press('Alt+Shift+l')
+    const language = page.getByRole('dialog', { name: 'Language' })
+    await expect(language.getByRole('combobox')).toBeFocused()
+    await language.getByRole('button', { name: 'Close' }).click()
+    await expect(codes).toBeFocused()
+    await codes.press(`${modifier}+k`)
+    const palette = page.getByRole('dialog', { name: 'Command palette' })
+    for (const [label, keys, hint] of shortcuts) {
+      const item = palette.getByRole('option', { name: label, exact: true })
+      await expect(item).toHaveAttribute('aria-keyshortcuts', keys)
+      await expect(item.locator('[data-slot="command-shortcut"]:last-child')).toContainText(hint)
+    }
+    await page.keyboard.press('Alt+Shift+x')
+    await expect(palette).toBeVisible()
+    await page.keyboard.press('Alt+Shift+l')
+    await expect(language.getByRole('option', { name: 'English' })).toBeVisible()
+    await language.getByRole('button', { name: 'Close' }).click()
+
+    await codes.fill('DRAFT-TO-KEEP')
+    await codes.press(`${modifier}+k`)
+    await palette.getByRole('combobox').fill('language')
+    const [file] = await Promise.all([page.waitForEvent('download'), page.keyboard.press(`${modifier}+s`)])
+    expect(file.suggestedFilename()).toBe('paperkey-backup.paperkey')
+    await expect(palette).toBeHidden()
+    await codes.press(`${modifier}+k`)
+    await page.keyboard.press('Alt+Shift+x')
+    const confirm = page.getByRole('alertdialog', { name: 'Delete this sheet?' })
+    await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(codes).toHaveValue('DRAFT-TO-KEEP')
+    await codes.press(`${modifier}+k`)
+    await page.keyboard.press('Alt+Shift+k')
+    await expect(page.getByRole('dialog', { name: 'Unlock your sheet' })).toBeVisible()
+  })
+
   test(`opens the command palette with ${modifier}+K and returns to the editor`, async ({ page }) => {
-    await page.addInitScript(platform => {
-      Object.defineProperty(navigator, 'platform', { value: platform })
-      Object.defineProperty(navigator, 'userAgent', { value: `Mozilla/5.0 (${platform})` })
-    }, platform)
+    await setPlatform(page, platform)
     await openSheet(page)
     const codes = page.getByRole('textbox', { name: 'Recovery codes' })
     const palette = page.getByRole('dialog', { name: 'Command palette' })
@@ -26,7 +96,10 @@ for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']])
     ].entries()) {
       const group = groups.nth(index)
       await expect(group).toHaveAccessibleName(name)
-      await expect(group.getByRole('option')).toHaveText(options)
+      await expect(group.getByRole('option')).toHaveCount(options.length)
+      for (const [index, label] of options.entries()) {
+        await expect(group.getByRole('option').nth(index)).toHaveAccessibleName(label)
+      }
     }
     await expect(palette.getByRole('option', { name: 'Export backup' })).toBeDisabled()
     await expect(palette.getByRole('option', { name: 'Delete sheet' })).toBeDisabled()

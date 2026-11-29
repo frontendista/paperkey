@@ -11,6 +11,15 @@
 
 Press **⌘K** on macOS or **Ctrl+K** on Windows and Linux to search the actions in the **More actions** menu. Select **Language** in either place to choose **English** or **Čeština**.
 
+| Action | macOS | Windows and Linux |
+| --- | --- | --- |
+| Export backup | ⌘S | Ctrl+S |
+| Import backup | ⌘O | Ctrl+O |
+| Switch theme | ⌥⇧D | Alt+Shift+D |
+| Choose language | ⌥⇧L | Alt+Shift+L |
+| Lock this tab | ⌥⇧K | Alt+Shift+K |
+| Open the delete confirmation | ⌥⇧X | Alt+Shift+X |
+
 The language choice sets the language for the editor and the sheet. It also sets the service suggestions. **English** includes 20 services used in the United Kingdom. **Čeština** includes 20 services used in Czechia, including Seznam.cz. Both lists include the same 180 global services.
 
 To share the app in a specific language, select the language and copy the URL. English uses `/en` and Czech uses `/cs`. The link opens in that language. Both URLs use the same saved sheet in your browser. The home page at `/` uses your saved language or, on the first visit, your browser language. English is the fallback.
