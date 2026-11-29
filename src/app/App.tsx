@@ -91,7 +91,7 @@ export default function App() {
 
   return <>
     <div className="screen-workspace">
-      <header className="app-header"><div className="frame nav-inner">
+      <header className="app-header"><div className="nav-inner">
         <Brand />
         <div className="nav-settings"><LanguageSelector />
           <SessionInfo available={storageAvailable || !ready} saving={saving} saved={hasContent && ready} />
@@ -106,7 +106,7 @@ export default function App() {
           }}><Icon name="download" size={16} /><span className="idle-label">{t('download')}</span><span className="pending-label">{t('downloading')}</span></Button>
         </nav>
       </div></header>
-      <main className="frame workspace" aria-label={t('appTitle')}>
+      <main className="workspace" aria-label={t('appTitle')}>
         {ready && !storageAvailable && <p className="notice" role="status">{t('noStorage')}</p>}
         {exportError && <p className="notice" role="alert">{t('exportError')}</p>}
         <SegmentedControl className="view-switch" aria-label={t('workspace')} value={view} onValueChange={value => { if (value) setView(value) }}>

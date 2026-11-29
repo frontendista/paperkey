@@ -28,9 +28,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 }
 svg { flex-shrink: 0; }
 .screen-workspace { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
-.frame { width: min(1680px, calc(100% - clamp(24px, 4vw, 72px))); margin-inline: auto; }
 .app-header { flex: none; border-bottom: 1px solid var(--line); background: white; }
-.nav-inner { display: grid; grid-template-columns: 1fr auto auto; align-items: center; min-height: 64px; gap: 20px; }
+.nav-inner { display: grid; grid-template-columns: 1fr auto auto; align-items: center; min-height: 64px; gap: 20px; padding-inline: clamp(12px, 1.3vw, 21px); }
 .brand, .nav-settings, .nav-actions, .local-indicator, .language-switch { display: flex; align-items: center; }
 .nav-settings { gap: 18px; }
 .nav-actions { gap: 8px; padding-inline-start: 18px; border-inline-start: 1px solid var(--line); }
@@ -54,11 +53,11 @@ svg { flex-shrink: 0; }
 .btn-accent:is(:disabled, [data-disabled]) { color: #4b5d39; background: #e3f0ca; border-color: #d0dfb9; }
 .icon-button { width: 32px; height: 32px; color: var(--muted); flex-shrink: 0; }
 .icon-button:disabled { color: #9a9e98; }
-.workspace { display: flex; flex: 1; min-height: 0; flex-direction: column; padding-block: clamp(12px, 2vw, 28px); }
-.workspace-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, .9fr); grid-template-rows: minmax(0, 1fr); gap: clamp(12px, 1.2vw, 22px); }
+.workspace { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.workspace-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, .9fr); grid-template-rows: minmax(0, 1fr); }
 .view-switch { display: none; }
 .editor-pane { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
-.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: white; border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 2px 4px #1e290c04; }
+.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: white; }
 .panel-heading { flex: none; display: flex; align-items: center; gap: 9px; min-height: 54px; padding: 10px clamp(12px, 1.3vw, 21px); border-bottom: 1px solid var(--line); }
 .panel-heading > svg { color: #535c50; }
 .panel-heading h2 { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -.035em; }
@@ -130,7 +129,7 @@ svg { flex-shrink: 0; }
 .zoom-bar { position: sticky; top: 0; left: 0; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; min-width: 100%; background: white; border-bottom: 1px solid var(--line); }
 .zoom-bar h2 { font-weight: 600; }
 .zoom-paper { min-width: 595px; }
-.notice { margin-bottom: 14px; color: #7b431d; font-size: 14px; }
+.notice { padding: 8px clamp(12px, 1.3vw, 21px); border-bottom: 1px solid var(--line); color: #7b431d; font-size: 14px; }
 @media (hover: hover) and (pointer: fine) {
   button:not(:disabled):hover { filter: brightness(.96); }
   .icon-button:not(:disabled):hover { background: #f1f4ed; }
@@ -142,12 +141,15 @@ svg { flex-shrink: 0; }
 @media (min-width: 320px) {
   .nav-actions .btn, .entry-tabs button { white-space: nowrap; }
 }
+@media (min-width: 56rem) {
+  .workspace-grid > * + * { border-inline-start: 1px solid var(--line); }
+}
 @media (min-width: 56rem) and (max-width: 64rem) {
   .entry-tabs button { padding-inline: 5px; gap: 4px; }
 }
 @media (max-width: 55.99rem) {
   .workspace-grid { grid-template-columns: minmax(0, 1fr); }
-  .view-switch { display: flex; flex: none; gap: 3px; padding: 3px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 8px; background: #f1f3ee; }
+  .view-switch { display: flex; flex: none; gap: 3px; padding: 3px; border-bottom: 1px solid var(--line); background: #f1f3ee; }
   .view-switch button { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 1; min-height: 34px; border-radius: 5px; font-size: 14px; color: var(--muted); }
   .view-switch [aria-checked="true"] { background: white; color: var(--ink); box-shadow: 0 1px 3px #131c0c22; }
   .workspace-grid:not([data-view="editor"]) > .editor-pane,

@@ -46,9 +46,15 @@ test('keeps the three wide-screen panels and header actions in place while each 
     return { left, right, top, bottom }
   })))
   const [editorBox, previewBox, accountsBox] = bounds
-  expect(editorBox.right).toBeLessThanOrEqual(previewBox.left)
-  expect(previewBox.right).toBeLessThanOrEqual(accountsBox.left)
-  expect(Math.max(...bounds.map(box => box.top))).toBeLessThan(Math.min(...bounds.map(box => box.bottom)))
+  expect(editorBox.left).toBe(0)
+  expect(editorBox.right).toBe(previewBox.left)
+  expect(previewBox.right).toBe(accountsBox.left)
+  expect(accountsBox.right).toBeCloseTo(1440, 1)
+  const bannerBottom = await banner.evaluate(element => element.getBoundingClientRect().bottom)
+  for (const box of bounds) {
+    expect(box.top).toBe(bannerBottom)
+    expect(box.bottom).toBe(420)
+  }
 
   const headings = panels.map(panel => panel.getByRole('heading', { level: 2 }))
   const headingTops = await Promise.all(headings.map(top))
@@ -85,8 +91,12 @@ test('switches between narrow-screen views and keeps the unsaved draft', async (
     for (const [name, panel] of views) {
       await expect(switcher.getByRole('radio', { name, exact: true })).toBeChecked({ checked: name === selected })
       const region = page.getByRole('region', { name: panel })
-      if (name === selected) await expect(region.getByRole('heading', { name: panel })).toBeInViewport({ ratio: 1 })
-      else await expect(region).toBeHidden()
+      if (name === selected) {
+        await expect(region.getByRole('heading', { name: panel })).toBeInViewport({ ratio: 1 })
+        const bounds = await region.boundingBox()
+        const top = await switcher.evaluate(element => element.getBoundingClientRect().bottom)
+        expect(bounds).toEqual({ x: 0, y: top, width: 375, height: 667 - top })
+      } else await expect(region).toBeHidden()
     }
     await expectNoPageScroll(page)
   }
