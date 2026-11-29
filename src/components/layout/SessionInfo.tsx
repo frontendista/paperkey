@@ -1,7 +1,7 @@
+import { Printer } from 'lucide-react'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
-import { Icon } from '../ui/Icon'
 import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle } from '../ui/styles'
 
 export function SessionInfo({ available, saving, saved }: { available: boolean; saving: boolean; saved: boolean }) {
@@ -25,7 +25,7 @@ export function SessionInfo({ available, saving, saved }: { available: boolean; 
 
 export function Brand() {
   return <h1 className="flex items-center gap-2.5 text-[22px] font-[650] tracking-[-.065em] max-compact:text-[19px]">
-    <span className="grid size-[34px] place-items-center rounded-lg bg-[#222820] text-[#e2f7bd] max-compact:size-[29px]"><Icon name="printer" size={23} /></span>
+    <span className="grid size-[34px] place-items-center rounded-lg bg-[#222820] text-[#e2f7bd] max-compact:size-[29px]"><Printer size={23} /></span>
     Paperkey
   </h1>
 }

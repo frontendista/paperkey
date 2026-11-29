@@ -1,9 +1,9 @@
+import { ChevronLeft, ChevronRight, FileText, KeyRound, Maximize, PanelLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
 import { cn } from 'cn'
 import { useTranslation } from 'react-i18next'
-import { Icon } from '../../../components/ui/Icon'
 import { button, dialogBackdrop, iconButton, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
 
 function PaperTemplate() {
@@ -13,7 +13,7 @@ function PaperTemplate() {
     <div className="flex min-h-full w-full -rotate-3 flex-col border border-[#c5ccbd] bg-white px-[21px] pt-5 pb-[13px] shadow-[0_6px_13px_#2d381a15]">
       <div className="flex items-center justify-between">
         <span className="grid size-[29px] place-items-center rounded-[5px] border border-[#cbdab3] bg-[#e2f0c9] text-[#2a3820]">
-          <Icon name="key" size={20} />
+          <KeyRound size={20} />
         </span>
         <span className="font-mono text-[8px] leading-[normal] tracking-[.06em] text-[#65705c] uppercase">{t('template')}</span>
       </div>
@@ -49,10 +49,10 @@ export function SheetPanel({ children, accountCount, codeCount, pageCount, pageI
   const { t } = useTranslation()
   return <section className={cn(panel, 'hidden workspace:flex group-data-[view=preview]/workspace:flex')} aria-labelledby="sheet-title">
     <header className={panelHeading}>
-      <Icon name="inspect" /><h2 id="sheet-title" className={panelTitle}>{t('preview')}</h2>
-      <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs leading-[normal] text-muted"><Icon name="sheet" size={13} />{t('paper')}</span>
+      <PanelLeft size={18} /><h2 id="sheet-title" className={panelTitle}>{t('preview')}</h2>
+      <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs leading-[normal] text-muted"><FileText size={13} />{t('paper')}</span>
       {children && <Dialog>
-        <DialogTrigger className={iconButton} aria-label={t('expand')} title={t('expand')}><Icon name="expand" size={16} /></DialogTrigger>
+        <DialogTrigger className={iconButton} aria-label={t('expand')} title={t('expand')}><Maximize size={16} /></DialogTrigger>
         <DialogBackdrop className={dialogBackdrop} />
         <DialogContent className="fixed inset-[4vh_auto_auto_50%] z-6 max-h-[92dvh] w-[min(94vw,800px)] -translate-x-1/2 overflow-auto rounded-[10px] border border-line bg-white shadow-[0_12px_50px_#17240c2b]">
           <div className="sticky top-0 left-0 flex min-w-full items-center justify-between border-b border-line bg-white px-4 py-2.5">
@@ -79,9 +79,9 @@ export function SheetPanel({ children, accountCount, codeCount, pageCount, pageI
         <span>{t('accountCount', { count: accountCount })}</span><span className="text-[#7e8878]">·</span><span>{t('codeCount', { count: codeCount })}</span>
       </div>
       {pageCount > 0 && <div className="inline-flex items-center gap-1.5">
-        {pageCount > 1 && <Button aria-label={t('previous')} disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)} className={iconButton}><Icon name="left" size={15} /></Button>}
+        {pageCount > 1 && <Button aria-label={t('previous')} disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)} className={iconButton}><ChevronLeft size={15} /></Button>}
         <span>{t('page', { current: pageIndex + 1, total: pageCount })}</span>
-        {pageCount > 1 && <Button aria-label={t('next')} disabled={pageIndex + 1 === pageCount} onClick={() => setPage(pageIndex + 1)} className={iconButton}><Icon name="right" size={15} /></Button>}
+        {pageCount > 1 && <Button aria-label={t('next')} disabled={pageIndex + 1 === pageCount} onClick={() => setPage(pageIndex + 1)} className={iconButton}><ChevronRight size={15} /></Button>}
       </div>}
       {!pageCount && <span>210 × 297 mm</span>}
     </footer>

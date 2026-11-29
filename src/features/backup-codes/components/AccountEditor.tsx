@@ -1,5 +1,6 @@
 'use client'
 
+import { Check, ClipboardList, IdCard, Plus, Upload } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
@@ -10,7 +11,6 @@ import { FileInput, FileInputDropzone, FileInputTrigger } from '@ui-sdk/react/fi
 import { cn } from 'cn'
 import { useTranslation } from 'react-i18next'
 import { tv } from 'tailwind-variants/lite'
-import { Icon } from '../../../components/ui/Icon'
 import { button, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
 import { extractCodes } from '../import/text'
 import type { Draft } from '../types'
@@ -93,7 +93,7 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
 
   return <section className={panel} aria-labelledby="editor-title">
     <header className={panelHeading}>
-      <Icon name="account" />
+      <IdCard size={18} />
       <h2 id="editor-title" className={panelTitle}>{t(draft.editingId ? 'editTitle' : 'addTitle')}</h2>
     </header>
     <form className={cn(scrollArea, 'p-[clamp(14px,1.4vw,22px)]')} autoComplete="off" noValidate onSubmit={event => {
@@ -131,8 +131,8 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
       }}>
         <div className={label} id="codes-label">{t('codes')}</div>
         <TabsList className="mt-2 mb-2.5 flex w-fit gap-0.5 rounded-[7px] border border-[#e3e6df] bg-[#f2f4ef] p-0.75" aria-label={t('entryMethod')}>
-          <TabsTab value="paste" className={entryTab}><Icon name="paste" size={15} />{t('paste')}</TabsTab>
-          <TabsTab value="upload" className={entryTab}><Icon name="upload" size={15} />{t('upload')}</TabsTab>
+          <TabsTab value="paste" className={entryTab}><ClipboardList size={15} />{t('paste')}</TabsTab>
+          <TabsTab value="upload" className={entryTab}><Upload size={15} />{t('upload')}</TabsTab>
         </TabsList>
         <TabsPanel value="paste">
           <Textarea ref={codesInput} name="recovery-codes" data-agent-secret value={draft.text} required aria-labelledby="codes-label"
@@ -165,7 +165,7 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
               'grid justify-items-center gap-1.25 rounded-[7px] border border-dashed border-[#a9b4a1] bg-[#f8faf6] p-4.25 text-center',
               'data-dragging:border-[#58782b] data-dragging:bg-[#edf6df]',
             )}>
-              <Icon name="upload" size={22} />
+              <Upload size={22} />
               <strong className="text-sm/normal font-[550]">{t(busy ? 'reading' : 'dropTitle')}</strong>
               <span className="text-xs/normal text-muted">{t('fileTypes')}</span>
               <FileInputTrigger className={cn(button({ size: 'small' }), 'mt-1.25')}>{t('browse')}</FileInputTrigger>
@@ -175,7 +175,7 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
         </TabsPanel>
       </Tabs>
       <div className="mt-4.5 flex items-center gap-2.25">
-        <Button type="submit" disabled={busy} className={button({ tone: 'dark' })}><Icon name={draft.editingId ? 'check' : 'plus'} size={16} />{t(draft.editingId ? 'save' : 'add')}</Button>
+        <Button type="submit" disabled={busy} className={button({ tone: 'dark' })}>{draft.editingId ? <Check size={16} /> : <Plus size={16} />}{t(draft.editingId ? 'save' : 'add')}</Button>
         {draft.editingId && <Button className={button()} onClick={cancel}>{t('cancel')}</Button>}
       </div>
     </form>

@@ -1,5 +1,6 @@
 'use client'
 
+import { Download, IdCard, Layers, PanelLeft, Printer, Trash2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
@@ -7,7 +8,6 @@ import { useTranslation } from 'react-i18next'
 import { LanguageSelector } from '../components/i18n/LanguageSelector'
 import { Brand, SessionInfo } from '../components/layout/SessionInfo'
 import { ConfirmButton } from '../components/ui/ConfirmButton'
-import { Icon } from '../components/ui/Icon'
 import { button, countPill } from '../components/ui/styles'
 import { AccountEditor } from '../features/backup-codes/components/AccountEditor'
 import { AccountList } from '../features/backup-codes/components/AccountList'
@@ -102,12 +102,12 @@ export default function App() {
           </div>
           <nav className="flex items-center gap-2 border-s border-line ps-[18px] max-toolbar:col-span-full max-toolbar:justify-end max-toolbar:gap-1.5 max-toolbar:border-0 max-toolbar:ps-0" aria-label={t('sheetActions')}>
             <ConfirmButton className={button({ tone: 'ghost', size: 'nav', class: 'max-toolbar:me-auto max-compact:[&>svg]:hidden' })} disabled={!hasContent} title={t('clearTitle')} description={t('clearMessage')}
-              confirm={t('clearConfirm')} onConfirm={clear}><Icon name="trash" size={15} />{t('clear')}</ConfirmButton>
-            <Button className={button({ size: 'nav' })} disabled={!accounts.length} onClick={() => window.print()}><Icon name="printer" size={16} />{t('print')}</Button>
+              confirm={t('clearConfirm')} onConfirm={clear}><Trash2 size={15} />{t('clear')}</ConfirmButton>
+            <Button className={button({ size: 'nav' })} disabled={!accounts.length} onClick={() => window.print()}><Printer size={16} />{t('print')}</Button>
             <Button className={button({ tone: 'accent', size: 'nav', class: 'group/download' })} disabled={!pages.length} pendingAnnouncement={t('downloading')} onClick={async () => {
               setExportError(false)
               try { await downloadSheet(pages) } catch { setExportError(true) }
-            }}><Icon name="download" size={16} /><span className="group-data-pending/download:hidden">{t('download')}</span><span className="hidden group-data-pending/download:inline">{t('downloading')}</span></Button>
+            }}><Download size={16} /><span className="group-data-pending/download:hidden">{t('download')}</span><span className="hidden group-data-pending/download:inline">{t('downloading')}</span></Button>
           </nav>
         </div>
       </header>
@@ -115,9 +115,9 @@ export default function App() {
         {ready && !storageAvailable && <p className={noticeStyle} role="status">{t('noStorage')}</p>}
         {exportError && <p className={noticeStyle} role="alert">{t('exportError')}</p>}
         <SegmentedControl className="flex flex-none gap-[3px] border-b border-line bg-[#f1f3ee] p-[3px] workspace:hidden" aria-label={t('workspace')} value={view} onValueChange={value => { if (value) setView(value) }}>
-          <SegmentedControlItem className={viewOption} value="editor"><Icon name="account" size={15} />{t('editorView')}</SegmentedControlItem>
-          <SegmentedControlItem className={viewOption} value="preview"><Icon name="inspect" size={15} />{t('previewView')}</SegmentedControlItem>
-          <SegmentedControlItem className={viewOption} value="accounts"><Icon name="stack" size={15} />{t('accountsView')}<span className={countPill} aria-hidden="true">{accounts.length}</span></SegmentedControlItem>
+          <SegmentedControlItem className={viewOption} value="editor"><IdCard size={15} />{t('editorView')}</SegmentedControlItem>
+          <SegmentedControlItem className={viewOption} value="preview"><PanelLeft size={15} />{t('previewView')}</SegmentedControlItem>
+          <SegmentedControlItem className={viewOption} value="accounts"><Layers size={15} />{t('accountsView')}<span className={countPill} aria-hidden="true">{accounts.length}</span></SegmentedControlItem>
         </SegmentedControl>
         <div className="group/workspace grid min-h-0 flex-1 grid-cols-1 grid-rows-1 workspace:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,.9fr)] workspace:[&>*+*]:border-s workspace:[&>*+*]:border-line" data-view={view}>
           <fieldset disabled={!ready} className="hidden min-h-0 min-w-0 grid-rows-1 group-data-[view=editor]/workspace:grid workspace:grid">
