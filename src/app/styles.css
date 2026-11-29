@@ -27,7 +27,7 @@
   --ease-press: cubic-bezier(.23, 1, .32, 1);
 }
 
-@custom-variant unavailable (&:is(:disabled, [data-disabled]));
+@custom-variant unavailable (&:is(:disabled, [aria-disabled="true"], [data-disabled]));
 
 @layer base {
   :root {
@@ -48,11 +48,22 @@
     @apply min-w-[280px] bg-surface font-sans text-ink print:bg-white print:text-black;
   }
 
-  button {
-    @apply cursor-pointer unavailable:cursor-default
-      pointer-fine:enabled:hover:brightness-[.96]
+  :where(button, [role="menuitem"], [role="option"]) {
+    @apply cursor-pointer;
+  }
+
+  :where([data-pending]) {
+    @apply cursor-progress;
+  }
+
+  :disabled, [aria-disabled="true"], [data-disabled] {
+    @apply cursor-not-allowed;
+  }
+
+  button:enabled:not([aria-disabled="true"], [data-disabled]) {
+    @apply pointer-fine:hover:brightness-[.96]
       motion-safe:transition-transform motion-safe:duration-110 motion-safe:ease-press
-      motion-safe:enabled:active:not-focus-visible:scale-[.97];
+      motion-safe:active:not-focus-visible:scale-[.97];
   }
 
   :where(button, input, textarea, [tabindex]):focus-visible {

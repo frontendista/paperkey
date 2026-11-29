@@ -27,7 +27,7 @@ export function PrintActions({ disabled, onDownload }: Props) {
       </MenuTrigger>
       <MenuContent align="end" sideOffset={6} className="min-w-40 rounded-lg border border-line bg-raised p-1 text-ink shadow-md print:hidden">
         <MenuItem value="download-pdf" label={t('download')} disabled={disabled} onSelect={onDownload}
-          className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-2.5 text-sm data-highlighted:bg-accent/10 data-pending:cursor-progress">
+          className="flex min-h-9 items-center gap-2 rounded px-2.5 text-sm data-highlighted:bg-accent/10">
           {({ pending }) => <>
             <MenuItemIcon><Download size={16} /></MenuItemIcon>
             {t(pending ? 'downloading' : 'download')}

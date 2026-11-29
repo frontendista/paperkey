@@ -32,6 +32,11 @@ test('shows the clear tooltip on hover and keyboard focus and asks before cleari
   const service = page.getByRole('textbox', { name: 'Service name' })
   await expect(clear).toHaveText('')
   await expect(clear).toBeDisabled()
+  for (const name of ['Clear session', 'Print', 'More print options']) {
+    const action = page.getByRole('navigation').getByRole('button', { name, exact: true })
+    await expect(action).toHaveCSS('cursor', 'not-allowed')
+    await expect(action.locator('svg')).toHaveCSS('cursor', 'not-allowed')
+  }
   await clear.hover()
   await expect(tooltip).toBeVisible()
   await clear.press('Enter')
@@ -41,6 +46,7 @@ test('shows the clear tooltip on hover and keyboard focus and asks before cleari
   await service.hover()
   await expect(tooltip).toBeHidden()
   await expect(clear).toBeEnabled()
+  await expect(clear).toHaveCSS('cursor', 'pointer')
   await clear.hover()
   await expect(tooltip).toBeVisible()
   await service.hover()
