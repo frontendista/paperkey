@@ -32,6 +32,12 @@
 @custom-variant unavailable (&:is(:disabled, [aria-disabled="true"], [data-disabled]));
 
 @layer base {
+  /* Clipped labels must pass wheel input to their scrollable parent. */
+  :where(html, body, input, textarea, select, dialog, [popover]),
+  :where(.overflow-auto, .overflow-x-auto, .overflow-y-auto) {
+    @apply overscroll-none;
+  }
+
   :root {
     @apply scheme-dark bg-surface;
     @variant max-toolbar {

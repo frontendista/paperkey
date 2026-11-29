@@ -16,6 +16,19 @@ function top(locator: Locator) {
   return locator.evaluate(element => element.getBoundingClientRect().top)
 }
 
+test('disables overscroll on both axes for the page, nested scroll areas, and dialogs', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveCSS('overscroll-behavior', 'none')
+  const editor = page.getByRole('region', { name: 'Add an account' })
+  await expect(editor.locator('form')).toHaveCSS('overscroll-behavior', 'none')
+  await expect(editor.getByRole('textbox', { name: 'Recovery codes' })).toHaveCSS('overscroll-behavior', 'none')
+
+  await page.getByRole('button', { name: 'Backups', exact: true }).click()
+  await expect(page.getByRole('menu')).toHaveCSS('overscroll-behavior', 'none')
+  await page.getByRole('menuitem', { name: 'Import backup' }).click()
+  await expect(page.getByRole('dialog', { name: 'Import backup' })).toHaveCSS('overscroll-behavior', 'none')
+})
+
 test('fills the editor height with the textarea and keeps controls still during validation', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('combobox', { name: 'Language' }).click()

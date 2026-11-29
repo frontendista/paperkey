@@ -79,7 +79,7 @@ export function ServiceSuggestions({ value, onValueChange, children }: {
     announcement={event => event.type === 'results' ? t('serviceMatches', { count: event.count }) : null}>
     {children}
     <AutocompleteContent ref={setList} align="start" sideOffset={4} collisionPadding={8}
-      className="max-h-[min(15rem,var(--available-height))] w-(--anchor-width) overflow-x-hidden overflow-y-auto overscroll-y-none scroll-py-1 rounded-md border border-line bg-raised px-1 text-ink shadow-md print:hidden">
+      className="max-h-[min(15rem,var(--available-height))] w-(--anchor-width) overflow-x-hidden overflow-y-auto scroll-py-1 rounded-md border border-line bg-raised px-1 text-ink shadow-md print:hidden">
       {state => <>
         <AutocompleteEmpty className="hidden px-2 py-2.5 text-sm text-muted data-empty:block">{t('customServiceHint')}</AutocompleteEmpty>
         {state.items.length > 0 && <SuggestionRows items={state.items as Suggestions}
