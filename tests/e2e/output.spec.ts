@@ -3,7 +3,7 @@ import { getDocument, type PDFDocumentProxy, type PDFPageProxy } from 'pdfjs-dis
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'
 import { iconURL, interceptExternal } from './favicon-provider'
 
-test.use({ locale: 'en-US' })
+test.use({ locale: 'en-US', timezoneId: 'Europe/Prague' })
 
 async function addAccount(page: Page, service: string, identifier: string, codes: string[]) {
   await page.getByRole('combobox', { name: 'Service name', exact: true }).fill(service)
@@ -102,17 +102,30 @@ test('opens print options by keyboard, returns focus on Escape and keeps Print p
   await expect(page.locator('html')).toHaveAttribute('data-print-called', 'yes')
 })
 
-test('fits six ten-code accounts on a single A4 sheet with four 12 pt columns', async ({ page }) => {
+test('fits eight ten-code accounts on a single A4 sheet with four 12 pt columns', async ({ page }) => {
   await page.goto('/')
   const codes: string[] = []
-  for (let account = 1; account <= 6; account++) {
+  for (let account = 1; account <= 8; account++) {
     const values = Array.from({ length: 10 }, (_, i) => `Ex${account}-${String(i).padStart(4, '0')}`)
     await addAccount(page, `Test service ${account}`, `user${account}@example.test`, values)
     codes.push(...values)
   }
   const preview = page.getByRole('group', { name: 'Recovery codes, Page 1 / 1', exact: true })
   await expect(preview).toBeVisible()
-  await expect(preview.locator('rect')).toHaveCount(60)
+  const service = preview.getByText('Test service 1', { exact: true })
+  const account = preview.getByText('(user1@example.test)', { exact: true })
+  await expect(service).toHaveAttribute('font-size', '12')
+  await expect(service).toHaveAttribute('font-weight', '700')
+  await expect(account).toHaveAttribute('font-size', '12')
+  await expect(account).toHaveAttribute('font-weight', '400')
+  await expect(account).toHaveAttribute('y', (await service.getAttribute('y'))!)
+  const serviceEnd = await service.evaluate(node => {
+    const { x, width } = (node as SVGTextElement).getBBox()
+    return x + width
+  })
+  expect(Number(await account.getAttribute('x'))).toBeCloseTo(serviceEnd, 0)
+  expect(await account.textContent()).toBe(' (user1@example.test)')
+  await expect(preview.locator('rect')).toHaveCount(80)
   const firstRow = await preview.locator('text').evaluateAll(nodes =>
     nodes.filter(node => /^Ex1-000[0-3]$/.test(node.textContent ?? '')).map(node =>
       [node.getAttribute('x'), node.getAttribute('y'), node.getAttribute('font-size')]))
@@ -125,7 +138,7 @@ test('fits six ten-code accounts on a single A4 sheet with four 12 pt columns', 
   expect(pdf[0].filter(text => codes.includes(text))).toEqual(codes)
 })
 
-async function checkFaviconInOutput(page: Page, service: string) {
+async function checkFaviconInOutput(page: Page, service: string, identifier?: string) {
   const sheet = page.getByRole('group', { name: 'Recovery codes, Page 1 / 1', exact: true })
   const icon = sheet.locator('image')
   await expect(icon).toHaveAttribute('href', /^data:image\/png;base64,/)
@@ -144,6 +157,20 @@ async function checkFaviconInOutput(page: Page, service: string) {
     try {
       const doc = await task.promise
       const pdfPage = await doc.getPage(1)
+      const { items } = await pdfPage.getTextContent()
+      const text = items.filter((item): item is TextItem => 'str' in item)
+      const title = text.find(item => item.str === service)
+      expect(title).toBeDefined()
+      expect(title!.height).toBeCloseTo(12, 1)
+      if (identifier) {
+        const account = text.find(item => item.str.trim() === `(${identifier})`)
+        expect(account).toBeDefined()
+        expect(account!.fontName).not.toBe(title!.fontName)
+        expect(account!.height).toBeCloseTo(12, 1)
+        expect(account!.transform[5]).toBeCloseTo(title!.transform[5], 1)
+      } else {
+        expect(text.map(item => item.str).join('')).not.toContain('()')
+      }
       const scale = 3
       const { context } = await renderPage(doc, pdfPage, scale)
       const { data } = context.getImageData(Math.round(bounds.x * scale), Math.round(bounds.y * scale),
@@ -162,7 +189,7 @@ async function checkFaviconInOutput(page: Page, service: string) {
 
 test('renders the service favicon beside its name in the preview and both PDFs', async ({ page }) => {
   await page.goto('/')
-  await addAccount(page, 'Google', 'demo@example.test', ['PRINT-1234'])
+  await addAccount(page, 'Google', '', ['PRINT-1234'])
   await checkFaviconInOutput(page, 'Google')
 })
 
@@ -171,11 +198,12 @@ test('renders the cached custom favicon in the downloaded PDF and the browser pr
   await page.goto('/')
   const host = 'print.paperkey-demo.com'
   await addAccount(page, host, 'demo@example.test', ['PRINT-5678'])
-  await checkFaviconInOutput(page, host)
+  await checkFaviconInOutput(page, host, 'demo@example.test')
   expect(requests).toEqual([iconURL(host)])
 })
 
 test('prints every page, repeats account headers and keeps long codes complete', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-28T23:30:00Z'))
   await page.goto('/')
   const service = 'Synthetic archive'
   const account = 'archive-test@example.test'
@@ -208,9 +236,13 @@ test('prints every page, repeats account headers and keeps long codes complete',
     expect(pdf.flat().filter(value => usual.includes(value))).toEqual(usual)
     expect(pdf.flat().filter(value => /^[L8+=ZSTOP]+$/.test(value)).join('')).toBe(longCode)
     for (const [index, values] of pdf.entries()) {
-      expect(values).toContain(service)
-      expect(values).toContain(account)
+      expect(values.join('')).toContain(`${service} (${account})`)
+      expect(values.join('')).toContain('Generated 29 November 2026 at 00:30')
       expect(values.join('')).toContain(`Page ${index + 1} / ${pdf.length}`)
+      for (const heading of ['Recovery codes', 'CONFIDENTIAL', 'SERVICE', 'ACCOUNT']) {
+        expect(values.join('')).not.toContain(heading)
+      }
+      if (index > 0) expect(values).toContain('CONTINUED')
       expect(values).not.toContain('Add account')
     }
   }
@@ -245,18 +277,26 @@ test('downloads Czech and mixed-script text using only local assets', async ({ p
       await route.abort()
     } else await route.continue()
   })
+  await page.clock.install({ time: new Date('2026-11-28T22:59:00Z') })
   await page.goto('/')
   const codes = ['QA-ŘÍŠE', 'qwerty-DEMO-23', '日本語-試験', 'Δοκιμή-512', 'Код-204', 'A  0-lI']
   await addAccount(page, 'Příliš žluťoučký', marker, codes)
+  await expect(page.getByRole('group', { name: 'Recovery codes, Page 1 / 1' })).toContainText('Generated 28 November 2026 at 23:59')
   await page.getByRole('combobox', { name: 'Language' }).click()
   await page.getByRole('option', { name: 'Čeština' }).click()
   const preview = page.getByRole('group', { name: 'Záložní kódy, Strana 1 / 1' })
-  await expect(preview).toContainText('DŮVĚRNÉ')
-  expect(await preview.locator('text').allTextContents()).toEqual(expect.arrayContaining(codes))
+  await expect(preview).toContainText('Vygenerováno 28. listopadu 2026 v 23:59')
+  await page.clock.fastForward(60_000)
+  const footer = 'Vygenerováno 29. listopadu 2026 v 0:00'
+  await expect(preview).toContainText(footer)
+  const previewText = await preview.locator('text').allTextContents()
+  expect(previewText).toEqual(['Příliš žluťoučký', ` (${marker})`, ...codes, footer, 'Strana 1 / 1'])
   const [pdf] = await readPdf(await downloadPdf(page, 'Další možnosti tisku', 'Stáhnout PDF', 'zalozni-kody.pdf'), 'qwerty-DEMO-23')
-  expect(pdf).toEqual(expect.arrayContaining([
-    'Záložní kódy', 'DŮVĚRNÉ', 'Příliš žluťoučký', 'ÚČET', marker, ...codes.slice(0, 5),
-  ]))
+  expect(pdf.join('')).toContain(`Příliš žluťoučký (${marker})`)
+  expect(pdf).toEqual(expect.arrayContaining([...codes.slice(0, 5), footer]))
+  for (const heading of ['Záložní kódy', 'DŮVĚRNÉ', 'SLUŽBA', 'ÚČET']) {
+    expect(pdf.join('')).not.toContain(heading)
+  }
   expect(pdf.join('')).toContain('Strana 1 / 1')
   expect(unexpected).toEqual([])
 })
@@ -272,7 +312,7 @@ test('wraps long labels and codes within the A4 preview on a narrow screen', asy
   const sheet = page.getByRole('group', { name: 'Recovery codes, Page 1 / 1', exact: true })
   const text = (await sheet.locator('text').allTextContents()).join('')
   expect(text).toContain(service)
-  expect(text).toContain(account)
+  expect(text).toContain(`(${account})`)
   expect(text).toContain(code)
   const size = await sheet.boundingBox()
   expect(size!.width / size!.height).toBeCloseTo(210 / 297, 2)

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, FileText, KeyRound, Maximize, PanelLeft } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileText, Maximize, PanelLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
@@ -11,25 +11,19 @@ function PaperTemplate() {
   return <div className="relative isolate scheme-only-light text-ink aspect-[210/261] w-[min(270px,77%)]" aria-hidden="true">
     <div className="absolute top-[5px] -right-0.5 -bottom-px left-[3px] -z-1 rotate-5 border border-zinc-300 bg-zinc-50 shadow-[2px_4px_10px_#0000000a]" />
     <div className="flex min-h-full w-full -rotate-3 flex-col border border-zinc-300 bg-white px-[21px] pt-5 pb-[13px] shadow-[0_6px_13px_#00000015]">
-      <div className="flex items-center justify-between">
-        <span className="grid size-[29px] place-items-center rounded-[5px] border border-accent/25 bg-accent/10 text-accent-strong">
-          <KeyRound size={20} />
-        </span>
-        <span className="font-mono text-[8px] leading-[normal] tracking-[.06em] text-muted uppercase">{t('template')}</span>
-      </div>
-      <div className="mt-3 mb-2 text-2xl leading-[1.05] font-semibold tracking-[-.055em]">{t('paperTitle')}</div>
-      <div className="h-0.5 bg-ink" />
-      {['first', 'second'].map(group => <div className="border-b border-line py-3" key={group}>
-        <div className={cn('h-[5px] rounded-[1px] bg-zinc-400', group === 'first' ? 'w-[31%]' : 'w-2/5')} />
-        <div className="mt-1 mb-[9px] h-[3px] w-[49%] rounded-[1px] bg-zinc-200" />
+      {['first', 'second'].map(group => <div className="pb-3" key={group}>
+        <div className="mb-1.5 flex items-center gap-1 border-b border-line pb-1.5">
+          <div className={cn('h-1 rounded-[1px] bg-zinc-400', group === 'first' ? 'w-1/4' : 'w-2/5')} />
+          {group === 'first' && <div className="h-1 w-1/3 rounded-[1px] bg-zinc-200" />}
+        </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-[3px]">
           {Array.from({ length: 6 }, (_, i) => <div key={i} className="flex items-center gap-1.5 font-mono text-[8px] leading-[normal] text-zinc-500">
             <i className="size-1.5 border border-zinc-400" /><span>•••• – ••••</span>
           </div>)}
         </div>
       </div>)}
-      <div className="mt-auto flex items-center justify-between pt-3 font-mono text-[8px] leading-[normal] text-muted">
-        <span className="h-[9px] w-[34px] bg-[repeating-linear-gradient(90deg,currentColor_0_1px,transparent_1px_3px,currentColor_3px_5px,transparent_5px_7px,currentColor_7px_8px,transparent_8px_10px)]" />
+      <div className="mt-auto flex items-center justify-between border-t border-line pt-1.5 font-mono text-[8px] leading-[normal] text-muted">
+        <span>{t('template')}</span>
         <span>01 / 01</span>
       </div>
     </div>

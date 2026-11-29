@@ -18,7 +18,7 @@ import { SheetPanel } from '../features/backup-codes/components/SheetPanel'
 import { customFaviconHost } from '../features/backup-codes/custom-favicon'
 import { readCodeFile } from '../features/backup-codes/import'
 import { useSheetSession } from '../features/backup-codes/session'
-import { downloadSheet, paginateSheet, PrintDocument, SheetPreview } from '../features/backup-codes/output'
+import { addSheetFooters, downloadSheet, paginateAccounts, PrintDocument, SheetPreview } from '../features/backup-codes/output'
 import { fontString } from '../features/backup-codes/output/paper'
 import { draftFavicon } from '../features/backup-codes/services'
 import type { Account, Draft, SheetState } from '../features/backup-codes/types'
@@ -54,7 +54,14 @@ export default function App() {
     const typefaces = [fontString('service'), fontString('account'), fontString('code')]
     void Promise.allSettled(typefaces.map(font => document.fonts.load(font))).then(() => setFontsReady(true))
   }, [hasAccounts, fontsReady])
-  const pages = useMemo(() => paginateSheet(accounts, language), [accounts, language, fontsReady])
+  const [generatedAt, setGeneratedAt] = useState(() => new Date())
+  useEffect(() => {
+    const untilNextMinute = 60_000 - Date.now() % 60_000
+    const timer = window.setTimeout(() => setGeneratedAt(new Date()), untilNextMinute)
+    return () => window.clearTimeout(timer)
+  }, [generatedAt])
+  const pageBodies = useMemo(() => paginateAccounts(accounts, language), [accounts, language, fontsReady])
+  const pages = useMemo(() => addSheetFooters(pageBodies, language, generatedAt), [pageBodies, language, generatedAt])
   const pageIndex = Math.min(requestedPage, Math.max(0, pages.length - 1))
   const hasDraft = Boolean(draft.service || draft.identifier || draft.text || draft.editingId || draft.website)
   const codeCount = accounts.reduce((sum, account) => sum + account.codes.length, 0)

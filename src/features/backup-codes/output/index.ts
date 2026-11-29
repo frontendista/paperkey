@@ -1,6 +1,6 @@
 import type { SheetPage } from './paper'
 
-export { paginateSheet } from './layout'
+export { addSheetFooters, paginateAccounts } from './layout'
 export { SheetPreview, PrintDocument } from './SheetPreview'
 export type { SheetPage } from './paper'
 

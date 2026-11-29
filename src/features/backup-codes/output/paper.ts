@@ -4,14 +4,12 @@ export type Language = 'en' | 'cs'
 
 export const wording = {
   en: {
-    title: 'Recovery codes', classification: 'CONFIDENTIAL', service: 'SERVICE',
-    account: 'ACCOUNT', continued: 'CONTINUED', page: 'Page',
-    instruction: 'Keep this sheet in a safe place.', filename: 'recovery-codes.pdf',
+    title: 'Recovery codes', continued: 'CONTINUED', page: 'Page',
+    generated: 'Generated', locale: 'en-GB', filename: 'recovery-codes.pdf',
   },
   cs: {
-    title: 'Záložní kódy', classification: 'DŮVĚRNÉ', service: 'SLUŽBA',
-    account: 'ÚČET', continued: 'POKRAČOVÁNÍ', page: 'Strana',
-    instruction: 'Uložte tento list na bezpečné místo.', filename: 'zalozni-kody.pdf',
+    title: 'Záložní kódy', continued: 'POKRAČOVÁNÍ', page: 'Strana',
+    generated: 'Vygenerováno', locale: 'cs-CZ', filename: 'zalozni-kody.pdf',
   },
 }
 
@@ -19,10 +17,9 @@ const sans = '"Recovery Sans", Arial, sans-serif'
 const mono = '"Recovery Mono", monospace'
 
 export const styles = {
-  title: { size: 23, weight: 700, family: sans, ink: '#202720' },
   label: { size: 8, weight: 400, family: mono, ink: '#505851' },
-  service: { size: 15, weight: 700, family: sans, ink: '#202720' },
-  account: { size: 11, weight: 400, family: sans, ink: '#303731' },
+  service: { size: 12, weight: 700, family: sans, ink: '#202720' },
+  account: { size: 12, weight: 400, family: sans, ink: '#202720' },
   code: { size: 12, weight: 400, family: mono, ink: '#202720' },
   footer: { size: 9, weight: 400, family: sans, ink: '#505851' },
 }

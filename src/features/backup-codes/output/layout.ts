@@ -5,19 +5,19 @@ import type { Language, LineItem, PaperItem, SheetPage, TextItem, TextStyle } fr
 
 const left = paper.margin
 const right = paper.width - paper.margin
-const middle = (left + right) / 2 + 8
-const columnWidth = right - middle
-const bodyTop = 101
+const bodyTop = paper.margin + 12
 const bodyBottom = 774
 const headerStep = 17
+const continuationStep = 16
+const headerGap = 7
 const codeStep = 16
 const rowSpace = 4
 const codeInset = 18
 const columnGap = 12
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 
-function line(x: number, y: number, x2: number, y2: number, stroke = 0.6, color = '#b9bfb9'): LineItem {
-  return { kind: 'line', x, y, x2, y2, stroke, color }
+function divider(y: number): LineItem {
+  return { kind: 'line', x: left, y, x2: right, y2: y, stroke: 0.6, color: '#b9bfb9' }
 }
 
 function paperText() {
@@ -52,14 +52,31 @@ function paperText() {
       return lines
     })
   }
-  return { textItem, measure, wrap }
+  function wrapHeading(service: string, identifier: string, x: number) {
+    const width = right - x
+    const rows = wrap(service, 'service', width, true).map(line => [textItem('service', line, x, 0)])
+    if (identifier) {
+      const lastRow = rows[rows.length - 1]
+      const accountX = x + lastRow[0].width
+      const accountLines = wrap(`(${identifier})`, 'account', width, true)
+      accountLines.forEach((line, index) => {
+        if (index === 0 && measure(` ${line}`, 'account') <= right - accountX) {
+          lastRow.push(textItem('account', ` ${line}`, accountX, 0))
+        } else {
+          rows.push([textItem('account', line, x, 0)])
+        }
+      })
+    }
+    return rows
+  }
+  return { textItem, measure, wrap, wrapHeading }
 }
 
-export function paginateSheet(accounts: Account[], language: Language): SheetPage[] {
+export function paginateAccounts(accounts: Account[], language: Language): PaperItem[][] {
   const groups = accounts.filter(account => account.codes.length > 0)
   if (groups.length === 0) return []
 
-  const { textItem, measure, wrap } = paperText()
+  const { textItem, measure, wrap, wrapHeading } = paperText()
   const labels = wording[language]
   const pages: PaperItem[][] = [[]]
   let items = pages[0]
@@ -73,36 +90,32 @@ export function paginateSheet(accounts: Account[], language: Language): SheetPag
 
   for (const group of groups) {
     const favicon = accountFavicon(group)
-    const serviceInset = favicon ? faviconSize + 4 : 0
-    const services = wrap(group.service, 'service', columnWidth - serviceInset, true)
-    const identifiers = wrap(group.identifier, 'account', columnWidth, true)
-    const headerLines = Math.max(services.length, identifiers.length)
-    const maxHeaderLines = Math.floor((bodyBottom - bodyTop - 58) / headerStep)
-    const firstBlockHeight = 40 + Math.min(headerLines, maxHeaderLines) * headerStep
+    const headingX = left + (favicon ? faviconSize + 4 : 0)
+    const headerLines = wrapHeading(group.service, group.identifier.trim(), headingX)
+    const maxHeaderLines = Math.floor((bodyBottom - bodyTop - continuationStep - headerGap) / headerStep)
+    const firstBlockHeight = Math.min(headerLines.length, maxHeaderLines) * headerStep + headerGap
     if (y + firstBlockHeight > bodyBottom && items.length > 0) nextPage()
 
     function header(start: number, count: number, continued: boolean) {
-      const field = (label: string, values: string[], style: 'service' | 'account', x: number, inset = 0) => {
-        items.push(textItem('label', label, x, y))
-        values.slice(start, start + count).forEach((value, row) => {
-          if (value) items.push(textItem(style, value, x + inset, y + 18 + row * headerStep, columnWidth - inset))
-        })
+      if (continued) {
+        items.push(textItem('label', labels.continued, left, y))
+        y += continuationStep
       }
-      if (favicon && services[start]) items.push({ kind: 'favicon', src: favicon, x: left, y: y + 18 - faviconSize })
-      field(continued ? `${labels.service} / ${labels.continued}` : labels.service, services, 'service', left, serviceInset)
-      field(labels.account, identifiers, 'account', middle)
-      y += 18 + count * headerStep
-      items.push(line(left, y - 6, right, y - 6))
-      y += 11
+      if (favicon) items.push({ kind: 'favicon', src: favicon, x: left, y: y - faviconSize + 2 })
+      headerLines.slice(start, start + count).forEach((line, row) => {
+        for (const part of line) items.push({ ...part, y: y + row * headerStep })
+      })
+      y += count * headerStep + headerGap
+      items.push(divider(y - codeStep))
     }
 
     // Very long account labels can fill a page by themselves.
-    for (let start = 0; start < headerLines; start += maxHeaderLines) {
+    for (let start = 0; start < headerLines.length; start += maxHeaderLines) {
       if (start > 0) nextPage()
-      header(start, Math.min(headerLines - start, maxHeaderLines), start > 0)
+      header(start, Math.min(headerLines.length - start, maxHeaderLines), start > 0)
     }
 
-    const repeatLines = headerLines <= maxHeaderLines ? headerLines : 2
+    const repeatLines = headerLines.length <= maxHeaderLines ? headerLines.length : 2
     function continueGroup() {
       nextPage()
       header(0, repeatLines, true)
@@ -120,7 +133,7 @@ export function paginateSheet(accounts: Account[], language: Language): SheetPag
       const values = group.codes.slice(index, index + columns)
       const rows = wrap(values[0], 'code', width)
       const height = (rows.length - 1) * codeStep
-      const freshRoom = bodyBottom - bodyTop - 29 - repeatLines * headerStep
+      const freshRoom = bodyBottom - bodyTop - continuationStep - repeatLines * headerStep - headerGap
       if (y > bodyBottom || (index > 0 && y + height > bodyBottom && height <= freshRoom)) continueGroup()
       for (let col = 0; col < values.length; col++) {
         items.push({ kind: 'checkbox', x: left + col * stride, y: y - 9 })
@@ -135,30 +148,25 @@ export function paginateSheet(accounts: Account[], language: Language): SheetPag
       y += rowSpace
       index += values.length
     }
-    y += 11
+    y += 8
   }
 
-  function rightLabel(style: TextStyle, value: string, baseline: number) {
-    return textItem(style, value, right - measure(value, style), baseline)
-  }
+  return pages
+}
 
+export function addSheetFooters(pages: PaperItem[][], language: Language, generatedAt: Date): SheetPage[] {
+  if (!pages.length) return []
+  const { textItem, measure } = paperText()
+  const labels = wording[language]
+  const timestamp = generatedAt.toLocaleString(labels.locale, { dateStyle: 'long', timeStyle: 'short' })
+  const footer = textItem('footer', `${labels.generated} ${timestamp}`, left, 808)
   return pages.map((body, index) => {
     const pageNumber = `${labels.page} ${index + 1} / ${pages.length}`
-    // A folded document with two ruled lines. Coordinates are in print points.
-    const iconPoints = [[37, 38], [48, 38], [53, 43], [53, 58], [37, 58], [37, 38]]
-    const iconLine = (x: number, y: number, x2: number, y2: number) =>
-      line(x, y, x2, y2, 1.4, '#293b30')
     const items: PaperItem[] = [
-      ...iconPoints.slice(1).map(([x, y], i) => iconLine(...iconPoints[i] as [number, number], x, y)),
-      iconLine(48, 38, 48, 43), iconLine(48, 43, 53, 43),
-      iconLine(40.5, 48, 49, 48), iconLine(40.5, 52.5, 47, 52.5),
-      textItem('title', labels.title, 64, 56),
-      rightLabel('label', labels.classification, 51),
-      line(left, 76, right, 76, 1, '#404941'),
       ...body,
-      line(left, 791, right, 791),
-      textItem('footer', labels.instruction, left, 808),
-      rightLabel('label', pageNumber, 808),
+      divider(791),
+      footer,
+      textItem('label', pageNumber, right - measure(pageNumber, 'label'), 808),
     ]
     return { number: index + 1, total: pages.length, language, items }
   })
