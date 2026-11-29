@@ -1,9 +1,10 @@
 import { createPortal } from 'react-dom'
-import { boxSize, paper, rightToLeft, styles, wording } from './paper'
+import { boxSize, faviconSize, paper, rightToLeft, styles, wording } from './paper'
 import type { PaperItem, SheetPage } from './paper'
 import './paper.css'
 
 function Mark({ item }: { item: PaperItem }) {
+  if (item.kind === 'favicon') return <image aria-hidden="true" href={item.src} x={item.x} y={item.y} width={faviconSize} height={faviconSize} />
   if (item.kind === 'line') return <line x1={item.x} y1={item.y} x2={item.x2} y2={item.y2} stroke={item.color} strokeWidth={item.stroke} />
   if (item.kind === 'checkbox') return <rect x={item.x} y={item.y} width={boxSize} height={boxSize} fill="none" stroke="#69736b" strokeWidth="0.8" />
   const { family, size, weight, ink } = styles[item.style]

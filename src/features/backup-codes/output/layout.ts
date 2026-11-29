@@ -1,5 +1,6 @@
 import type { Account } from '../types'
-import { fontString, paper, wording } from './paper'
+import { serviceFavicon } from '../services'
+import { faviconSize, fontString, paper, wording } from './paper'
 import type { Language, LineItem, PaperItem, SheetPage, TextItem, TextStyle } from './paper'
 
 const left = paper.margin
@@ -71,7 +72,9 @@ export function paginateSheet(accounts: Account[], language: Language): SheetPag
   }
 
   for (const group of groups) {
-    const services = wrap(group.service, 'service', columnWidth, true)
+    const favicon = serviceFavicon(group.service)
+    const serviceInset = favicon ? faviconSize + 4 : 0
+    const services = wrap(group.service, 'service', columnWidth - serviceInset, true)
     const identifiers = wrap(group.identifier, 'account', columnWidth, true)
     const headerLines = Math.max(services.length, identifiers.length)
     const maxHeaderLines = Math.floor((bodyBottom - bodyTop - 58) / headerStep)
@@ -79,13 +82,14 @@ export function paginateSheet(accounts: Account[], language: Language): SheetPag
     if (y + firstBlockHeight > bodyBottom && items.length > 0) nextPage()
 
     function header(start: number, count: number, continued: boolean) {
-      const field = (label: string, values: string[], style: 'service' | 'account', x: number) => {
+      const field = (label: string, values: string[], style: 'service' | 'account', x: number, inset = 0) => {
         items.push(textItem('label', label, x, y))
         values.slice(start, start + count).forEach((value, row) => {
-          if (value) items.push(textItem(style, value, x, y + 18 + row * headerStep, columnWidth))
+          if (value) items.push(textItem(style, value, x + inset, y + 18 + row * headerStep, columnWidth - inset))
         })
       }
-      field(continued ? `${labels.service} / ${labels.continued}` : labels.service, services, 'service', left)
+      if (favicon && services[start]) items.push({ kind: 'favicon', src: favicon, x: left, y: y + 18 - faviconSize })
+      field(continued ? `${labels.service} / ${labels.continued}` : labels.service, services, 'service', left, serviceInset)
       field(labels.account, identifiers, 'account', middle)
       y += 18 + count * headerStep
       items.push(line(left, y - 6, right, y - 6))

@@ -23,15 +23,20 @@ async function downloadPdf(page: Page, triggerName = 'More print options', itemN
   return Buffer.concat(chunks)
 }
 
-// A broken font subset can extract as correct text while printing blank glyphs.
-async function checkPrintedGlyphs(doc: PDFDocumentProxy, page: PDFPageProxy, code: TextItem) {
-  const zoom = 2
+async function renderPage(doc: PDFDocumentProxy, page: PDFPageProxy, zoom: number) {
   const viewport = page.getViewport({ scale: zoom })
   const factory = doc.canvasFactory as {
     create(width: number, height: number): { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D }
   }
   const { canvas, context } = factory.create(Math.ceil(viewport.width), Math.ceil(viewport.height))
   await page.render({ canvas, viewport }).promise
+  return { context, viewport }
+}
+
+// A broken font subset can extract as correct text while printing blank glyphs.
+async function checkPrintedGlyphs(doc: PDFDocumentProxy, page: PDFPageProxy, code: TextItem) {
+  const zoom = 2
+  const { context, viewport } = await renderPage(doc, page, zoom)
   const [left, baseline] = viewport.convertToViewportPoint(code.transform[4], code.transform[5])
   const cell = zoom * code.width / code.str.length
   for (let i = 0; i < code.str.length; i++) {
@@ -117,6 +122,43 @@ test('fits six ten-code accounts on a single A4 sheet with four 12 pt columns', 
   const pdf = await readPdf(await downloadPdf(page))
   expect(pdf).toHaveLength(1)
   expect(pdf[0].filter(text => codes.includes(text))).toEqual(codes)
+})
+
+test('renders the service favicon beside its name in the preview and both PDFs', async ({ page }) => {
+  await page.goto('/')
+  await addAccount(page, 'Google', 'demo@example.test', ['PRINT-1234'])
+  const sheet = page.getByRole('group', { name: 'Recovery codes, Page 1 / 1', exact: true })
+  const icon = sheet.locator('image')
+  await expect(icon).toHaveAttribute('href', /^data:image\/png;base64,/)
+  const bounds = await icon.evaluate(node => {
+    const { x, y, width, height } = (node as SVGImageElement).getBBox()
+    return { x, y, width, height }
+  })
+  const nameX = Number(await sheet.getByText('Google', { exact: true }).getAttribute('x'))
+  expect(bounds.x + bounds.width).toBeLessThan(nameX)
+  const download = await downloadPdf(page)
+  await page.emulateMedia({ media: 'print' })
+  const printed = await page.pdf({ preferCSSPageSize: true })
+
+  for (const bytes of [download, printed]) {
+    const task = getDocument({ data: new Uint8Array(bytes), verbosity: 0 })
+    try {
+      const doc = await task.promise
+      const pdfPage = await doc.getPage(1)
+      const scale = 3
+      const { context } = await renderPage(doc, pdfPage, scale)
+      const { data } = context.getImageData(Math.round(bounds.x * scale), Math.round(bounds.y * scale),
+        Math.round(bounds.width * scale), Math.round(bounds.height * scale))
+      let colored = 0
+      for (let i = 0; i < data.length; i += 4) {
+        const [red, green, blue] = data.subarray(i, i + 3)
+        if (Math.max(red, green, blue) - Math.min(red, green, blue) > 60) colored++
+      }
+      expect(colored).toBeGreaterThan(50)
+    } finally {
+      await task.destroy()
+    }
+  }
 })
 
 test('prints every page, repeats account headers and keeps long codes complete', async ({ page }) => {

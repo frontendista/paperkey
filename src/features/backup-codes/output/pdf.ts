@@ -1,4 +1,5 @@
 import fontkit from '@pdf-lib/fontkit'
+import type { PDFImage } from 'pdf-lib'
 import {
   beginText, concatTransformationMatrix, endText, PDFDocument, PDFHexString, PDFPage,
   popGraphicsState, pushGraphicsState, rgb, setFontAndSize, setTextMatrix, showText,
@@ -6,7 +7,7 @@ import {
 import regular from './fonts/LiberationSans-Regular.ttf?url'
 import bold from './fonts/LiberationSans-Bold.ttf?url'
 import mono from './fonts/LiberationMono-Regular.ttf?url'
-import { boxSize, fontString, paper, rightToLeft, styles, wording } from './paper'
+import { boxSize, faviconSize, fontString, paper, rightToLeft, styles, wording } from './paper'
 import type { SheetPage, TextItem } from './paper'
 
 function color(hex: string) {
@@ -89,12 +90,20 @@ export async function savePdf(pages: SheetPage[]) {
   doc.setLanguage(language)
   doc.registerFontkit(fontkit)
   const [body, heading, code] = await Promise.all([regular, bold, mono].map(url => embedTypeface(doc, url)))
+  const icons = new Map<string, PDFImage>()
 
   for (const sheet of pages) {
     const page = doc.addPage([paper.width, paper.height])
     for (const item of sheet.items) {
       const y = paper.height - item.y
-      if (item.kind === 'line') {
+      if (item.kind === 'favicon') {
+        let image = icons.get(item.src)
+        if (!image) {
+          image = await doc.embedPng(item.src)
+          icons.set(item.src, image)
+        }
+        page.drawImage(image, { x: item.x, y: y - faviconSize, width: faviconSize, height: faviconSize })
+      } else if (item.kind === 'line') {
         page.drawLine({
           start: { x: item.x, y }, end: { x: item.x2, y: paper.height - item.y2 },
           thickness: item.stroke, color: color(item.color),

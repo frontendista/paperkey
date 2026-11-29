@@ -54,7 +54,14 @@ export interface Checkbox {
 }
 
 export const boxSize = 9
-export type PaperItem = TextItem | LineItem | Checkbox
+export const faviconSize = 12
+export interface FaviconItem {
+  kind: 'favicon'
+  src: string
+  x: number
+  y: number
+}
+export type PaperItem = TextItem | LineItem | Checkbox | FaviconItem
 export interface SheetPage {
   number: number
   total: number
