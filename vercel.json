@@ -2,6 +2,18 @@
   "framework": "vite",
   "cleanUrls": true,
   "trailingSlash": false,
+  "routes": [
+    {
+      "src": "/folio",
+      "methods": ["POST"],
+      "dest": "https://eu.i.posthog.com/e/",
+      "transforms": [
+        { "type": "request.headers", "op": "delete", "target": { "key": "cookie" } },
+        { "type": "request.headers", "op": "delete", "target": { "key": "authorization" } },
+        { "type": "request.headers", "op": "delete", "target": { "key": "referer" } }
+      ]
+    }
+  ],
   "installCommand": "npx --yes \"$(node -p \"require('./package.json').packageManager\")\" install --frozen-lockfile",
   "buildCommand": "node --run build",
   "outputDirectory": "dist"

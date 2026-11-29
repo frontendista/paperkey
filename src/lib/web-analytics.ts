@@ -4,8 +4,8 @@ import { languageFromPath, siteUrl } from './i18n/pages'
 const liveSite = location.origin === new URL(siteUrl).origin
 const token = import.meta.env.VITE_POSTHOG_PROJECT_TOKEN ??
   (liveSite ? import.meta.env.VITE_POSTHOG_LIVE_PROJECT_TOKEN : undefined)
-const host = import.meta.env.VITE_POSTHOG_HOST
-export const webAnalyticsEnabled = Boolean(import.meta.env.PROD && token && host)
+const proxyPath = import.meta.env.VITE_POSTHOG_PROXY_PATH
+export const webAnalyticsEnabled = Boolean(import.meta.env.PROD && token && proxyPath?.startsWith('/'))
 
 const trafficProperties = new Set([
   'token', 'distinct_id', '$device_id', '$session_id', '$window_id', '$process_person_profile',
@@ -61,7 +61,11 @@ function analyticsPersistence() {
 async function loadClient() {
   const { default: posthog } = await import('posthog-js/dist/module.slim.no-external')
   return posthog.init(token, {
-    api_host: host,
+    api_host: location.origin,
+    rewriteRequestPath(url) {
+      if (url.pathname === '/e/') url.pathname = proxyPath
+      return url
+    },
     persistence: analyticsPersistence(),
     cross_subdomain_cookie: false,
     person_profiles: 'never',

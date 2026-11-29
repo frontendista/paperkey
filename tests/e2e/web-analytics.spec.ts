@@ -5,12 +5,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { build, preview, type PreviewServer } from 'vite'
+import vercel from '../../vercel.json' with { type: 'json' }
 
 const token = 'phc_paperkey_e2e'
 const requests: { path: string, headers: IncomingHttpHeaders, body: Buffer }[] = []
 const collector = createServer(async (request, response) => {
-  response.setHeader('Access-Control-Allow-Origin', origin)
-  response.setHeader('Access-Control-Allow-Credentials', 'true')
   if (request.method === 'POST') {
     const chunks: Buffer[] = []
     for await (const chunk of request) chunks.push(chunk)
@@ -18,7 +17,6 @@ const collector = createServer(async (request, response) => {
   }
   response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"status":1}')
 })
-let ingest: string
 let directory: string
 let server: PreviewServer
 let origin: string
@@ -39,18 +37,36 @@ test.beforeAll(async () => {
   await new Promise<void>(resolve => collector.listen(0, '127.0.0.1', resolve))
   const address = collector.address()
   if (!address || typeof address === 'string') throw new Error('Missing collector port')
-  ingest = `http://localhost:${address.port}`
   directory = await mkdtemp(join(tmpdir(), 'paperkey-analytics-'))
   const config = {
     define: {
       'import.meta.env.VITE_POSTHOG_PROJECT_TOKEN': JSON.stringify(token),
-      'import.meta.env.VITE_POSTHOG_HOST': JSON.stringify(ingest),
     },
     build: { outDir: join(directory, 'dist') },
     logLevel: 'error' as const,
   }
   await build(config)
-  server = await preview({ ...config, preview: { host: '127.0.0.1', port: 0 } })
+  const route = vercel.routes.find(rule => rule.dest === 'https://eu.i.posthog.com/e/')
+  if (!route) throw new Error('Missing Vercel EU event route')
+  server = await preview({ ...config, preview: {
+    host: '127.0.0.1', port: 0,
+    proxy: {
+      [route.src]: {
+        target: `http://127.0.0.1:${address.port}`,
+        rewrite: path => path.replace(route.src, new URL(route.dest).pathname),
+        configure(proxy) {
+          proxy.on('proxyReq', (upstream, incoming) => {
+            expect(route.methods).toContain(incoming.method)
+            for (const transform of route.transforms) {
+              if (transform.type === 'request.headers' && transform.op === 'delete') {
+                upstream.removeHeader(transform.target.key)
+              }
+            }
+          })
+        },
+      },
+    },
+  } })
   origin = new URL(server.resolvedUrls!.local[0]).origin
 })
 
@@ -66,9 +82,11 @@ interface TrafficEvent {
 }
 
 function eventsIn({ body, path, headers }: typeof requests[number], marker: string): TrafficEvent[] {
-  expect(new URL(path, ingest).pathname).toBe('/e/')
+  expect(path).toBe('/e/')
   expect(JSON.stringify([path, headers])).not.toContain(marker)
   expect(headers.cookie).toBeUndefined()
+  expect(headers.authorization).toBeUndefined()
+  expect(headers.referer).toBeUndefined()
   const json = body[0] === 0x1f ? gunzipSync(body).toString() : body.toString()
   expect(json).not.toContain(marker)
   const { api_key, batch } = JSON.parse(json)
@@ -80,12 +98,17 @@ test('sends only standard page traffic and recognizes a returning browser', asyn
   const marker = 'private-analytics-fixture'
   const events = () => requests.flatMap(request => eventsIn(request, marker))
   const unexpected: string[] = []
-  await context.route(url => url.origin !== origin && url.origin !== ingest, async route => {
+  await context.setExtraHTTPHeaders({ authorization: 'Bearer private-test-credential' })
+  await context.route(url => url.origin !== origin, async route => {
     unexpected.push(route.request().url())
     await route.abort()
   })
 
+  const firstPost = page.waitForRequest(request => request.method() === 'POST')
   await page.goto(`${origin}/?utm_source=${marker}#${marker}`, { referer: `${origin}/${marker}` })
+  const browserRequest = await firstPost
+  expect(browserRequest.url()).toBe(origin + '/folio')
+  expect(await browserRequest.headerValue('cookie')).toContain(`ph_${token}_posthog`)
   await expect(page).toHaveURL(/\/en\?utm_source=/)
   await expect.poll(() => events().map(e => e.event)).toEqual(['$pageview'])
   const first = events()[0].properties
@@ -121,7 +144,7 @@ test('sends only standard page traffic and recognizes a returning browser', asyn
 
 test('prints when all analytics requests fail', async ({ page, context }) => {
   let blocked = 0
-  await context.route(ingest + '/**', async route => {
+  await context.route(url => url.origin === origin && url.pathname === '/folio', async route => {
     blocked++
     await route.abort('blockedbyclient')
   })

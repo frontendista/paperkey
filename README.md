@@ -118,12 +118,9 @@ mise exec -- pnpm preview
 
 ### PostHog Web Analytics
 
-Vite loads Paperkey's public project token (`VITE_POSTHOG_LIVE_PROJECT_TOKEN`) and EU ingestion host from [`.env.production`](.env.production) during `pnpm build`. The app uses that token only on `backup-code-printer.vercel.app`. To use a separate project on another deployment, set these variables before building.
+Vite loads the public project token (`VITE_POSTHOG_LIVE_PROJECT_TOKEN`) and the event path (`VITE_POSTHOG_PROXY_PATH=/folio`) from [`.env.production`](.env.production). The browser posts events to `/folio` on Paperkey's own origin. Vercel removes cookies, authorization, and referrer headers before forwarding the request to the EU ingestion endpoint in [`vercel.json`](vercel.json).
 
-| Variable | Value |
-| --- | --- |
-| `VITE_POSTHOG_PROJECT_TOKEN` | The public project token from PostHog project settings. |
-| `VITE_POSTHOG_HOST` | The ingestion origin for that project, such as `https://eu.i.posthog.com` or `https://us.i.posthog.com`. |
+The live token applies only to `backup-code-printer.vercel.app`. To enable a separate EU project on another Vercel deployment, set `VITE_POSTHOG_PROJECT_TOKEN` before building. For a project in another region, also update the proxy destination.
 
 The configured site sends standard pageview and page exit events to the PostHog Web Analytics dashboard. PostHog uses a first-party cookie to recognize returning browsers. If local storage is blocked, analytics uses memory for that visit. URL data is limited to the language page and referring site. The app excludes sheet contents, form entries, query strings, and URL fragments. Analytics stays off during development.
 
