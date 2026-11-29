@@ -3,10 +3,18 @@ import { decodeText, extractCodes } from './text'
 
 export { CodeImportError, getImportError, type ImportErrorReason } from './errors'
 
+const formats: Record<string, string> = { 'application/pdf': 'pdf', 'text/plain': 'txt' }
+export const codeFileAccept = [...Object.keys(formats), '.pdf', '.txt']
+
+export function codeFileFormat(name: string, type: string) {
+  const extension = name.match(/\.([^.]+)$/)?.[1].toLowerCase()
+  const format = extension ?? formats[type]
+  return format === 'pdf' || format === 'txt' ? format : undefined
+}
+
 export async function readCodeFile(file: File): Promise<string> {
-  const extension = file.name.match(/\.([^.]+)$/)?.[1].toLowerCase()
-  const format = extension ?? ({ 'application/pdf': 'pdf', 'text/plain': 'txt' }[file.type])
-  if (format !== 'txt' && format !== 'pdf') throw new CodeImportError('unsupported')
+  const format = codeFileFormat(file.name, file.type)
+  if (!format) throw new CodeImportError('unsupported')
   if (file.size > 5 * 1024 * 1024) throw new CodeImportError('oversized')
   if (file.size === 0) throw new CodeImportError('empty')
 

@@ -1,16 +1,77 @@
+import { mkdir, writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PDFDocument, PDFHexString, PDFName, PDFString, beginText, endText, moveText, setFontAndSize, showText } from 'pdf-lib'
 
 test.use({ locale: 'en-US' })
 
 async function upload(page: Page, name: string, buffer: Buffer) {
-  await page.getByRole('tab', { name: 'Upload file' }).click()
-  await page.locator('input[type=file]').setInputFiles({
+  const picker = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: /^choose (a|another) file$/i }).click()
+  await (await picker).setFiles({
     name,
-    mimeType: name.endsWith('.pdf') ? 'application/pdf' : 'text/plain',
+    mimeType: name.endsWith('.pdf') ? 'application/pdf' : name.endsWith('.png') ? 'image/png' : 'text/plain',
     buffer,
   })
 }
+
+test('previews desktop file types before drop, including files with a hidden name', async ({ page, browserName }, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Desktop file drag emulation uses the Chromium protocol.')
+  await page.goto('/')
+  const codes = page.getByRole('textbox', { name: 'Recovery codes' })
+  await codes.fill('existing-0001')
+  const box = (await codes.boundingBox())!
+  const session = await page.context().newCDPSession(page)
+  await mkdir(testInfo.outputDir, { recursive: true })
+  for (const [filename, message] of [
+    ['codes.txt', 'Drop to add codes'],
+    ['photo.png', 'Unsupported file type'],
+    ['unknown.unknown', 'Drop to check the file type'],
+  ]) {
+    const path = testInfo.outputPath(filename)
+    await writeFile(path, 'sample')
+    const drag = { x: box.x + 10, y: box.y + 10, data: { files: [path], items: [], dragOperationsMask: 1 } }
+    await session.send('Input.dispatchDragEvent', { ...drag, type: 'dragEnter' })
+    await session.send('Input.dispatchDragEvent', { ...drag, type: 'dragOver' })
+    await expect(page.getByText(message)).toBeVisible()
+    await expect(codes).toHaveValue('existing-0001')
+    await session.send('Input.dispatchDragEvent', { ...drag, type: 'dragOver', y: box.y - 10 })
+    await expect(page.getByText(message)).toBeHidden()
+    await session.send('Input.dispatchDragEvent', { ...drag, type: 'dragCancel', y: box.y - 10 })
+  }
+})
+
+test('appends dropped files in order and keeps the draft on a mixed drop', async ({ page }) => {
+  await page.goto('/')
+  const codes = page.getByRole('textbox', { name: 'Recovery codes' })
+  await codes.fill('existing-0001')
+  await expect(page.getByRole('tablist')).toHaveCount(0)
+  const first = { name: 'first.txt', mimeType: 'text/plain', buffer: Buffer.from('first-0002') }
+  await codes.drop({ files: [first, { name: 'image.png', mimeType: 'image/png', buffer: Buffer.from('image') }] })
+  await expect(page.getByRole('alert')).toContainText(/TXT.*PDF/)
+  await expect(codes).toHaveValue('existing-0001')
+  await codes.drop({ files: [first, { name: 'second.txt', mimeType: 'text/plain', buffer: Buffer.from('second-0003') }] })
+  await expect(codes).toHaveValue('existing-0001\nfirst-0002\nsecond-0003')
+  await expect(codes).toBeFocused()
+  await expect(page.getByText('Drop to add codes')).toBeHidden()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('opens the file picker by keyboard from the text area', async ({ page }) => {
+  await page.goto('/')
+  const codes = page.getByRole('textbox', { name: 'Recovery codes' })
+  await codes.fill('typed-0001')
+  await codes.press('Tab')
+  const browse = page.getByRole('button', { name: /^choose (a|another) file$/i })
+  await expect(page.locator('#codes-hint').getByRole('button')).toHaveText('choose a file')
+  await expect(browse).toHaveCSS('text-decoration-line', 'underline')
+  await expect(browse).toBeFocused()
+  const picker = page.waitForEvent('filechooser')
+  await browse.press('Enter')
+  await (await picker).setFiles({ name: 'codes.txt', mimeType: 'text/plain', buffer: Buffer.from('picked-0002') })
+  await expect(codes).toBeFocused()
+  await expect(codes).toHaveValue('typed-0001\npicked-0002')
+  await expect(browse).toHaveText('Choose another file')
+})
 
 test('imports a numbered TXT list and keeps the editable original characters', async ({ page, context }) => {
   const requests: string[] = []
@@ -94,17 +155,15 @@ test('explains invalid files and keeps the current draft', async ({ page }) => {
   await page.goto('/')
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
   await codes.fill('draft-00001')
-  await page.getByRole('tab', { name: 'Upload file' }).click()
-  const chooseFile = page.getByRole('button', { name: 'Choose file' })
-  const before = await chooseFile.boundingBox()
+  const chooseFile = page.getByRole('button', { name: /^choose (a|another) file$/i })
   const alert = page.getByRole('alert')
   await upload(page, 'empty.txt', Buffer.from('GitHub recovery codes\r\n'))
   await expect(alert).toContainText('contains no recovery codes')
-  expect(await chooseFile.boundingBox()).toEqual(before)
+  await expect(chooseFile).toBeInViewport({ ratio: 1 })
   await upload(page, 'broken.txt', Buffer.from([0xff, 0xc0, 0x00]))
   await expect(alert).toContainText('could not be decoded')
   await expect(chooseFile).toHaveAccessibleDescription(/could not be decoded/)
-  expect(await chooseFile.boundingBox()).toEqual(before)
+  await expect(chooseFile).toBeInViewport({ ratio: 1 })
   const doc = await PDFDocument.create()
   doc.addPage().drawText('synthetic-123')
   const bytes = Buffer.from(await doc.save())
@@ -114,7 +173,6 @@ test('explains invalid files and keeps the current draft', async ({ page }) => {
   await expect(alert).toContainText('too large')
   await upload(page, 'picture.png', Buffer.from('synthetic'))
   await expect(alert).toContainText(/TXT.*PDF/i)
-  await page.getByRole('tab', { name: 'Paste codes' }).click()
   await expect(codes).toHaveValue('draft-00001')
 })
 
@@ -129,6 +187,12 @@ test('detects a scanned page after a text page and localizes the error', async (
   await page.getByRole('combobox', { name: 'Language' }).click()
   await page.getByRole('option', { name: 'Čeština' }).click()
   await expect(page.getByRole('alert')).toContainText('neobsahuje čitelný text')
+  const retry = page.getByRole('button', { name: 'Vyberte jiný soubor' })
+  await retry.focus()
+  const picker = page.waitForEvent('filechooser')
+  await retry.press('Space')
+  await (await picker).setFiles({ name: 'kody.txt', mimeType: 'text/plain', buffer: Buffer.from('CZ-0001') })
+  await expect(page.getByRole('textbox', { name: 'Záložní kódy' })).toHaveValue('CZ-0001')
 })
 
 test('identifies a password-protected PDF', async ({ page }) => {

@@ -5,7 +5,7 @@ Paperkey makes a printable recovery sheet for multiple accounts. It runs in the 
 ## Make a sheet
 
 1. Type a service name or domain to search the built-in suggestions, or open the list with the arrow beside **Service name**. Choose a suggestion or enter your own name. Add an account identifier, such as an email address, to distinguish accounts at the same service.
-2. Paste one code per line, or select **Upload file** to import a TXT file or a PDF with selectable text. Review the codes and select **Add account**. Repeat for each account.
+2. Enter one code per line. To import codes, drop TXT files or PDFs with selectable text onto the recovery codes field, or select **choose a file**. Review the codes and select **Add account**. Repeat for each account.
 3. Check the preview. Select **Print** or use the browser print shortcut. To download the PDF, select the arrow beside **Print**, then **Download PDF**. The A4 sheet has a box for each code. Mark it with a pen after use.
 4. Select the trash button, **Clear session**, to remove the draft and accounts from this browser. Keep the printed sheet and any downloaded PDF in a safe place.
 

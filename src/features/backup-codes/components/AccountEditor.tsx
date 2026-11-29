@@ -1,22 +1,22 @@
 'use client'
 
-import { Check, ChevronDown, ClipboardList, IdCard, Plus, Upload } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, ChevronDown, IdCard, Plus } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AutocompleteInput, AutocompleteTrigger } from '@ui-sdk/react/autocomplete'
 import { Button } from '@ui-sdk/react/button'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
 import { Textarea } from '@ui-sdk/react/textarea'
-import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
-import { FileInput, FileInputDropzone, FileInputTrigger } from '@ui-sdk/react/file-input'
+import { FileInput, FileInputTrigger } from '@ui-sdk/react/file-input'
 import { cn } from 'cn'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { tv } from 'tailwind-variants/lite'
 import { button, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
-import { getImportError, importErrorMessages } from '../import/errors'
+import { CodeImportError, codeFileAccept, getImportError } from '../import'
 import { extractCodes } from '../import/text'
 import type { draftFavicon } from '../services'
 import type { Draft } from '../types'
+import { CodeFileDropzone } from './CodeFileDropzone'
 import { ServiceIcon } from './ServiceIcon'
 import { ServiceSuggestions } from './ServiceSuggestions'
 
@@ -30,28 +30,18 @@ const control = tv({
     },
   },
 })
-const entryTab = cn(
-  'flex items-center gap-1.25 rounded-sm px-2 py-1.25 text-[13px] font-medium text-muted',
-  'aria-selected:bg-selected aria-selected:text-ink aria-selected:shadow-[0_1px_3px_#00000020]',
-  'min-[20rem]:whitespace-nowrap workspace:max-[64.0625rem]:gap-1 workspace:max-[64.0625rem]:px-1.25',
-)
 const fieldMessage = 'mt-1.75 text-xs/normal'
 
-function FieldHeading({ children, id, message, invalid, alternatives }: {
+function FieldHeading({ children, id, message, invalid }: {
   children: ReactNode
   id: string
   message: string
   invalid: boolean
-  alternatives?: string[]
 }) {
   return <div className="flex items-baseline justify-between gap-2">
     <div className="flex shrink-0 items-baseline gap-2">{children}</div>
-    <div className="grid text-end text-xs/normal text-error [&>*]:[grid-area:1/1]">
-      {/* Reserve the height of the longest wrapped upload error in this language. */}
-      {alternatives?.map(text => <span key={text} aria-hidden="true" data-message={text}
-        className="invisible before:content-[attr(data-message)]" />)}
-      <span id={id} role={invalid ? 'alert' : undefined} className={invalid ? undefined : 'invisible'}>{message}</span>
-    </div>
+    <span id={id} role={invalid ? 'alert' : undefined}
+      className={cn('text-end text-xs/normal text-error', !invalid && 'invisible')}>{message}</span>
   </div>
 }
 
@@ -67,23 +57,15 @@ interface Props {
 
 export function AccountEditor({ draft, icon, change, append, save, cancel, readFile }: Props) {
   const { t, i18n } = useTranslation()
-  const [tab, setTab] = useState('paste')
   const [attempted, setAttempted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [imported, setImported] = useState(false)
-  const [fileError, setFileError] = useState<{error: unknown} | 'unsupported' | null>(null)
+  const [fileError, setFileError] = useState<{error: unknown} | null>(null)
   const readId = useRef(0)
   const serviceInput = useRef<HTMLInputElement>(null)
   const websiteInput = useRef<HTMLInputElement>(null)
   const codesInput = useRef<HTMLTextAreaElement>(null)
-  const focusCodes = useRef(false)
   useEffect(() => () => { readId.current++ }, [])
-  useLayoutEffect(() => {
-    if (tab === 'paste' && focusCodes.current) {
-      focusCodes.current = false
-      codesInput.current?.focus()
-    }
-  }, [tab])
   const codes = draft.text.split(/\r\n|[\n\r]/).filter(line => line.trim())
   const noService = attempted && !draft.service.trim()
   const invalidWebsite = icon.showWebsite && Boolean(draft.website?.trim()) && !icon.website
@@ -93,27 +75,25 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
     : null
   const noCodes = attempted && codes.length === 0
   const language = i18n.resolvedLanguage === 'cs' ? 'cs' : 'en'
-  const uploadMessage = fileError && fileError !== 'unsupported' ? getImportError(fileError.error, language) : t('unsupported')
+  const feedback = fileError ? getImportError(fileError.error, language)
+    : busy ? t('reading') : imported && codes.length ? t('reviewHint') : null
+  const picker = <FileInputTrigger aria-describedby={fileError ? 'codes-feedback' : undefined}
+    className="rounded-xs font-medium text-ink underline decoration-current underline-offset-2 pointer-fine:enabled:hover:text-accent-strong disabled:text-muted" />
 
-  function reviewCodes() {
-    if (tab === 'paste') codesInput.current?.focus()
-    else {
-      focusCodes.current = true
-      setTab('paste')
-    }
-  }
-
-  async function importFile(file?: File) {
-    if (!file) return
+  async function importFiles(files: File[]) {
+    if (!files.length) return
     const id = ++readId.current
     setBusy(true)
     setFileError(null)
     try {
-      const text = await readFile(file)
-      if (id !== readId.current) return
-      append(text)
+      const parts: string[] = []
+      for (const file of files) {
+        parts.push(await readFile(file))
+        if (id !== readId.current) return
+      }
+      append(parts.join('\n'))
       setImported(true)
-      reviewCodes()
+      codesInput.current?.focus()
     } catch (error) {
       if (id === readId.current) setFileError({error})
     } finally {
@@ -133,7 +113,7 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
       if (!draft.service.trim()) { serviceInput.current?.focus(); return }
       if (invalidWebsite) { websiteInput.current?.focus(); return }
       if (!codes.length) {
-        reviewCodes()
+        codesInput.current?.focus()
         return
       }
       save(codes)
@@ -178,24 +158,16 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
           {lookupHint}
         </Field>}
       </div>
-      <Tabs className={cn('flex flex-col', tab === 'paste' && 'grow')} value={tab} onValueChange={value => {
-        if (!value) return
-        readId.current++
-        setBusy(false)
-        setFileError(null)
-        setTab(value)
-      }}>
-        <FieldHeading id="codes-error" invalid={tab === 'paste' ? noCodes : Boolean(fileError)}
-          message={tab === 'paste' ? t('codesRequired') : uploadMessage}
-          alternatives={tab === 'upload' ? [t('unsupported'), ...importErrorMessages(language)] : undefined}>
-          <div className={label} id="codes-label">{t('codes')}</div>
+      <FileInput className="flex grow flex-col" aria-label={t('browse')} data-agent-secret
+        multiple value={[]} accept={codeFileAccept} disabled={busy}
+        announcement={() => null} onValueChange={(files, details) => {
+          if (!details.rejected.length) void importFiles(files)
+        }} onReject={() => setFileError({error: new CodeImportError('unsupported')})}>
+        <FieldHeading id="codes-error" invalid={noCodes} message={t('codesRequired')}>
+          <label className={label} id="codes-label" htmlFor="recovery-codes">{t('codes')}</label>
         </FieldHeading>
-        <TabsList className="mt-2 mb-2.5 flex w-fit gap-0.5 rounded-[7px] border border-line bg-subtle p-0.75" aria-label={t('entryMethod')}>
-          <TabsTab value="paste" className={entryTab}><ClipboardList size={15} />{t('paste')}</TabsTab>
-          <TabsTab value="upload" className={entryTab}><Upload size={15} />{t('upload')}</TabsTab>
-        </TabsList>
-        <TabsPanel value="paste" className="grid grow grid-rows-[1fr_auto]">
-          <Textarea ref={codesInput} name="recovery-codes" data-agent-secret value={draft.text} required aria-labelledby="codes-label"
+        <CodeFileDropzone>
+          <Textarea id="recovery-codes" ref={codesInput} name="recovery-codes" data-agent-secret value={draft.text} required aria-labelledby="codes-label"
             aria-describedby={noCodes ? 'codes-error' : 'codes-hint'} aria-invalid={noCodes} spellCheck={false} autoCorrect="off"
             autoCapitalize="none" autoComplete="off" className={control({ kind: 'codes' })} rows={4} placeholder={t('codesPlaceholder')}
             onPaste={event => {
@@ -207,32 +179,21 @@ export function AccountEditor({ draft, icon, change, append, save, cancel, readF
                 const text = extractCodes(clipboard)
                 if (text === clipboard) return
                 event.preventDefault()
+                setFileError(null)
                 change({text})
                 setImported(true)
               } catch {
                 // Keep the original clipboard text when the provider format is unclear.
               }
             }}
-            onValueChange={text => change({text})} />
-          <p id="codes-hint" className={cn(fieldMessage, 'text-muted')}>{t(imported ? 'reviewHint' : 'codeHint')}</p>
-        </TabsPanel>
-        <TabsPanel value="upload">
-          <FileInput aria-label={t('browse')} data-agent-secret accept={['.pdf', '.txt']} announcement={() => null}
-            onValueChange={value => { void importFile(value[0]) }}
-            onReject={() => { readId.current++; setBusy(false); setFileError('unsupported') }}>
-            <FileInputDropzone className={cn(
-              'grid justify-items-center gap-1.25 rounded-[7px] border border-dashed border-control-line bg-subtle p-4.25 text-center',
-              'data-dragging:border-accent-strong data-dragging:bg-accent/10',
-            )}>
-              <Upload size={22} />
-              <strong className="text-sm/normal font-[550]">{t(busy ? 'reading' : 'dropTitle')}</strong>
-              <span className="text-xs/normal text-muted">{t('fileTypes')}</span>
-              <FileInputTrigger aria-describedby={fileError ? 'codes-error' : undefined}
-                className={cn(button({ size: 'small' }), 'mt-1.25')}>{t('browse')}</FileInputTrigger>
-            </FileInputDropzone>
-          </FileInput>
-        </TabsPanel>
-      </Tabs>
+            onValueChange={text => { setFileError(null); change({text}) }} />
+        </CodeFileDropzone>
+        <p id="codes-hint" className="mt-2 text-xs/normal text-muted">
+          {feedback && <><span id="codes-feedback" role={fileError ? 'alert' : 'status'}
+            className={fileError ? 'text-error' : undefined}>{feedback}</span>{' '}</>}
+          {!busy && <Trans i18nKey={feedback ? 'chooseAnotherFile' : 'codeHint'} components={{ pick: picker }} />}
+        </p>
+      </FileInput>
       <div className="mt-4.5 flex items-center gap-2.25">
         <Button type="submit" disabled={busy} className={button({ tone: 'dark' })}>{draft.editingId ? <Check size={16} /> : <Plus size={16} />}{t(draft.editingId ? 'save' : 'add')}</Button>
         {draft.editingId && <Button className={button()} onClick={cancel}>{t('cancel')}</Button>}

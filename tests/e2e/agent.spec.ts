@@ -13,7 +13,7 @@ test('UI-SDK exposes editor and print actions and redacts service names and reco
     const step = await bridge.act({ steps: [{ ref: 'Recovery codes', action: 'setValue', args: ['private-test-0000'] }] })
     return { labels, success: step.ok }
   })
-  expect(result.labels).toEqual(expect.arrayContaining(['Service name', 'Account identifier', 'Recovery codes', 'Add account', 'Print', 'More print options']))
+  expect(result.labels).toEqual(expect.arrayContaining(['Service name', 'Account identifier', 'Recovery codes', 'Choose a file', 'Add account', 'Print', 'More print options']))
   expect(result.success).toBe(true)
   await expect(page.getByRole('textbox', { name: 'Recovery codes' })).toHaveValue('private-test-0000')
   await page.getByRole('button', { name: 'Show services' }).click()
