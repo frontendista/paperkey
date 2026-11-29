@@ -1,3 +1,4 @@
+import { selectLanguage } from './sheet-menu'
 import { openSheet } from './open-sheet'
 import { expect, test, type Locator } from '@playwright/test'
 import shared from '../../src/features/backup-codes/catalog/global.json' with { type: 'json' }
@@ -181,8 +182,7 @@ test('shows the catalog domains in both languages and keeps saved icons offline'
   await service.fill('')
   await page.keyboard.press('Escape')
   await page.setViewportSize({ width: 280, height: 640 })
-  await page.getByRole('combobox', { name: 'Language' }).click()
-  await page.getByRole('option', { name: 'Čeština' }).click()
+  await selectLanguage(page, 'Čeština')
   await page.getByRole('button', { name: 'Zobrazit služby' }).click()
   await expectDomainAlignment(list, [['Google', 'google.com'], ['Seznam.cz', 'seznam.cz']])
   const czechNames = await expectCatalog(list, czechCatalog)
@@ -202,8 +202,7 @@ test('shows the catalog domains in both languages and keeps saved icons offline'
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.getByRole('textbox', { name: 'Záložní kódy' }).fill('TEST-1234')
   await page.getByRole('button', { name: 'Přidat účet', exact: true }).click()
-  await page.getByRole('combobox', { name: 'Jazyk' }).click()
-  await page.getByRole('option', { name: 'English' }).click()
+  await selectLanguage(page, 'English')
   const saved = page.getByRole('region', { name: 'Accounts on sheet' })
   await expect(saved.getByText('Seznam.cz', { exact: true })).toBeVisible()
   await expect(saved.locator('img')).toHaveAttribute('src', icon!)

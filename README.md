@@ -7,9 +7,11 @@
 1. Type a service name or domain to search the built-in suggestions, or open the list with the arrow beside **Service name**. Choose a suggestion or enter your own name. Add an account identifier, such as an email address, to distinguish accounts at the same service.
 2. Choose **Backup codes** to enter one code per line. To import a list, drop a TXT file or PDF with selectable text onto the recovery codes field, or select **choose a file**. For a key or phrase, choose **Code**. Enter the value on one line and add a label if needed. Review the entry and select **Add account**. From any field in the account form, you can also press **Ctrl+Enter** (**⌘+Enter** on macOS) to add the account or save an edit.
 3. Check the preview. Select **Print** or use the browser print shortcut. To download the PDF, select the arrow beside **Print**, then **Download PDF**. The A4 sheet has a box for each backup code. Mark it with a pen after use. A single value prints as plain text, with its label above it. Long values wrap.
-4. Select the trash button, **Delete sheet**, to remove the draft and accounts from this browser. Keep the printed sheet and any downloaded PDF in a safe place.
+4. Select **More actions → Delete sheet** to remove the draft and accounts from this browser. Keep the printed sheet and any downloaded PDF in a safe place.
 
-The language selector sets the language for the editor and the sheet. It also sets the service suggestions. **English** includes 20 services used in the United Kingdom. **Čeština** includes 20 services used in Czechia, including Seznam.cz. Both lists include the same 180 global services.
+Press **⌘K** on macOS or **Ctrl+K** on Windows and Linux to search the actions in the **More actions** menu. Select **Language** in either place to choose **English** or **Čeština**.
+
+The language choice sets the language for the editor and the sheet. It also sets the service suggestions. **English** includes 20 services used in the United Kingdom. **Čeština** includes 20 services used in Czechia, including Seznam.cz. Both lists include the same 180 global services.
 
 To share the app in a specific language, select the language and copy the URL. English uses `/en` and Czech uses `/cs`. The link opens in that language. Both URLs use the same saved sheet in your browser. The home page at `/` uses your saved language or, on the first visit, your browser language. English is the fallback.
 
@@ -19,13 +21,13 @@ When you save a custom website, Paperkey sends its hostname to Icon Horse to fin
 
 TXT and PDF files can be up to 5 MiB. PDF import supports up to 100 pages and 500,000 extracted characters. Enter codes from scans manually. Unlock password-protected PDFs before import.
 
-The workspace starts in dark mode. Use the sun or moon button in the header to switch themes. The browser remembers the choice. Both themes use white paper for the preview, PDF, and print.
+The workspace starts in dark mode. Select **More actions → Light theme** to switch to light mode. Select **Dark theme** to switch back. The browser remembers the choice. Both themes use white paper for the preview, PDF, and print.
 
 ## Recover a saved sheet
 
 On your first visit, choose and confirm a long, unique passphrase to start an empty sheet. To start with a saved list, drop a `.paperkey` file anywhere on the opening card or select **Import backup** to choose one. Then enter the backup’s passphrase. The same passphrase protects the imported sheet in this browser. Paperkey saves the accounts and unfinished edits in local storage. The encrypted sheet stays in this browser profile across visits. If there is a sheet from the previous version, Paperkey asks you to protect it with a passphrase. It removes the old copy after it saves the new one.
 
-Enter the passphrase to unlock the sheet. Independently opened tabs each ask for it and share edits after you unlock them. **Keep this tab unlocked on reload** is off by default. Select it to reopen the sheet when you reload the same tab. A browser can also restore a tab session after a restart or copy it when you duplicate a tab. Use **Backups → Lock this tab** to end access in the current tab.
+Enter the passphrase to unlock the sheet. Independently opened tabs each ask for it and share edits after you unlock them. **Keep this tab unlocked on reload** is off by default. Select it to reopen the sheet when you reload the same tab. A browser can also restore a tab session after a restart or copy it when you duplicate a tab. Use **More actions → Lock this tab** to end access in the current tab.
 
 The browser derives the sheet key with PBKDF2-HMAC-SHA-256, 600,000 iterations, and a random 16-byte salt. Each save uses AES-256-GCM with a fresh 12-byte IV. Encrypted backups use the unlocked sheet key and include its salt so you can restore them in another browser.
 
@@ -37,9 +39,9 @@ If browser storage is unavailable, a warning appears in the workspace. You can c
 
 ## Encrypted backups
 
-Open the **Backups** menu in the header and select **Export backup**, or press **Ctrl+S** (**⌘+S** on macOS). The encrypted download starts immediately. The `.paperkey` file includes the accounts in sheet order, their recovery codes or single values, and the current draft, including unfinished edits. Use the sheet’s passphrase to open the file. Older backups use the passphrase you chose when you exported them.
+Open the **More actions** menu in the header and select **Export backup**, or press **Ctrl+S** (**⌘+S** on macOS). The encrypted download starts immediately. The `.paperkey` file includes the accounts in sheet order, their recovery codes or single values, and the current draft, including unfinished edits. Use the sheet’s passphrase to open the file. Older backups use the passphrase you chose when you exported them.
 
-To restore a sheet from a backup, open **Backups** and select **Import backup**. Choose the file and enter its passphrase. Select **Replace sheet** to replace all accounts and the draft. Paperkey checks the entire backup before applying it. A failed restore leaves your current sheet intact.
+To restore a sheet from a backup, open **More actions** and select **Import backup**. Choose the file and enter its passphrase. Select **Replace sheet** to replace all accounts and the draft. Paperkey checks the entire backup before applying it. A failed restore leaves your current sheet intact.
 
 A dedicated web worker reads and writes the file, compresses and decompresses the data, and runs all backup cryptography. Version 1 stores the UTF-8 JSON sheet as gzip data encrypted with AES-256-GCM. The passphrase is encoded as UTF-8, including any spaces. The uncompressed sheet can be up to 16 MiB.
 
@@ -103,7 +105,7 @@ The app uses the feature-folder pattern from [Bulletproof React](https://github.
 | `src/features/<feature>/` | Keep each feature's components, logic, and types together. Put backup code features in `backup-codes/`. |
 | `src/components/ui/` | Keep reusable controls, such as buttons and dialogs. |
 | `src/components/layout/` | Keep shared page layouts, such as headers and page containers. |
-| `src/components/i18n/` | Keep language controls, such as `LanguageSelector.tsx`. |
+| `src/components/i18n/` | Keep language controls, such as `LanguageMenuItems.tsx`. |
 | `src/lib/i18n/` | Configure localization. Add interface text to `locales/en.json` and `locales/cs.json`. English is the fallback. |
 | `tests/e2e/` | Keep end-to-end tests for user workflows. |
 

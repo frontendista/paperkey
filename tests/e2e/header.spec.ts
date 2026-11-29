@@ -1,3 +1,4 @@
+import { sheetMenu } from './sheet-menu'
 import { openSheet } from './open-sheet'
 import { expect, test } from '@playwright/test'
 
@@ -22,41 +23,49 @@ test('centers the Paperkey logo and heading inside the login card', async ({ pag
   }
 })
 
-test('aligns the language selector with the header buttons at both toolbar sizes', async ({ page }) => {
+test('keeps the ellipsis and split Print button on one row at every toolbar size', async ({ page }) => {
   await openSheet(page)
   const banner = page.getByRole('banner')
   const brand = banner.getByRole('heading', { name: 'Paperkey' })
-  const theme = banner.getByRole('button', { name: 'Dark theme' })
-  const language = banner.getByRole('combobox', { name: 'Language' })
-  const languageLabel = language.getByText('English', { exact: true })
+  const more = sheetMenu(page)
   const print = banner.getByRole('button', { name: 'Print', exact: true })
+  const options = banner.getByRole('button', { name: 'More print options' })
+  await expect(banner.getByRole('button')).toHaveCount(3)
+  await expect(more).toHaveText('')
+  await expect(more.locator('svg')).toBeVisible()
   for (const width of [1280, 833, 832, 560, 512, 320, 280]) {
     await page.setViewportSize({ width, height: 720 })
-    await expect(brand).toBeInViewport({ ratio: 1 })
     const brandBounds = (await brand.boundingBox())!
-    const height = width < 833 ? '35px' : '39px'
-    await expect(print).toHaveCSS('height', height)
-    await expect(languageLabel).toHaveCSS('font', await print.evaluate(el => getComputedStyle(el).font))
-    let previousRight = brandBounds.x + brandBounds.width
-    for (const control of [theme, language]) {
-      await expect(control).toHaveCSS('height', height)
-      const bounds = (await control.boundingBox())!
-      expect(bounds.x).toBeGreaterThanOrEqual(previousRight)
-      previousRight = bounds.x + bounds.width
+    const midline = brandBounds.y + brandBounds.height / 2
+    let right = brandBounds.x + brandBounds.width
+    for (const control of [more, print, options]) {
+      await expect(control).toBeInViewport({ ratio: 1 })
+      const box = (await control.boundingBox())!
+      expect(Math.abs(box.y + box.height / 2 - midline)).toBeLessThan(1)
+      expect(box.x).toBeGreaterThanOrEqual(right - 1)
+      right = box.x + box.width
     }
-    expect(previousRight + 5, 'The focus outline fits inside the viewport').toBeLessThanOrEqual(width)
-    const nav = (await banner.getByRole('navigation').boundingBox())!
-    expect(nav.x + nav.width + 5, 'The print controls have room for focus').toBeLessThanOrEqual(width)
+    expect(right + 5).toBeLessThanOrEqual(width)
   }
+  await more.click()
+  const menu = page.getByRole('menu', { name: 'More actions' })
+  await expect(menu).toBeInViewport({ ratio: 1 })
+  await expect(menu.getByRole('separator')).toHaveCount(2)
+  await expect(menu.getByRole('menuitem')).toHaveText([/Export backup/, 'Import backup', 'Light theme', 'Language', 'Lock this tab', 'Delete sheet'])
+
+  await page.setViewportSize({ width: 320, height: 260 })
+  await expect(menu).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press('End')
+  await expect(menu.getByRole('menuitem', { name: 'Delete sheet' })).toBeInViewport({ ratio: 1 })
 })
 
-test('locks the tab from the Backups menu by keyboard', async ({ page }) => {
+test('locks the tab from the actions menu by keyboard', async ({ page }) => {
   await openSheet(page)
   const banner = page.getByRole('banner')
   await expect(banner.getByRole('button', { name: 'Privacy' })).toHaveCount(0)
   await expect(page.getByRole('dialog', { name: 'Privacy', includeHidden: true })).toHaveCount(0)
-  await banner.getByRole('button', { name: 'Backups' }).press('ArrowDown')
-  await page.keyboard.press('End')
+  await sheetMenu(page).press('ArrowDown')
+  await page.keyboard.type('lock')
   const lock = page.getByRole('menuitem', { name: 'Lock this tab' })
   await expect(lock).toBeFocused()
   await lock.press('Enter')
@@ -65,52 +74,34 @@ test('locks the tab from the Backups menu by keyboard', async ({ page }) => {
   await expect(page.getByRole('banner', { includeHidden: true })).toHaveCount(0)
 })
 
-test('shows the clear tooltip on hover and keyboard focus and asks before clearing', async ({ page }) => {
+test('labels the ellipsis button and asks for confirmation before deleting the sheet', async ({ page }) => {
   await openSheet(page)
-  const clear = page.getByRole('banner').getByRole('button', { name: 'Delete sheet' })
-  const tooltip = page.getByRole('tooltip', { name: 'Delete sheet' })
+  const trigger = sheetMenu(page)
+  const tooltip = page.getByRole('tooltip', { name: 'More actions' })
+  const clear = page.getByRole('menuitem', { name: 'Delete sheet' })
   const dialog = page.getByRole('alertdialog', { name: 'Delete this sheet?' })
   const service = page.getByRole('combobox', { name: 'Service name', exact: true })
-  await expect(clear).toHaveText('')
-  await expect(clear).toBeDisabled()
-  for (const name of ['Delete sheet', 'Print', 'More print options']) {
-    const action = page.getByRole('navigation').getByRole('button', { name, exact: true })
-    await expect(action).toHaveCSS('cursor', 'not-allowed')
-    await expect(action.locator('svg')).toHaveCSS('cursor', 'not-allowed')
-  }
-  await clear.hover()
+  await trigger.hover()
   await expect(tooltip).toBeVisible()
-  await clear.press('Enter')
-  await expect(dialog).toBeHidden()
+  await trigger.click()
+  await expect(clear).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
 
   await service.fill('Draft to clear')
-  await service.hover()
-  await expect(tooltip).toBeHidden()
-  await expect(clear).toBeEnabled()
-  await expect(clear).toHaveCSS('cursor', 'pointer')
-  await expect(clear.locator('.lucide-trash-2')).toBeVisible()
-  await clear.hover()
-  await expect(tooltip).toBeVisible()
-  await service.hover()
-  await expect(tooltip).toBeHidden()
-
-  await clear.focus()
-  await page.keyboard.press('Shift+Tab')
-  await page.keyboard.press('Tab')
+  await trigger.press('ArrowDown')
+  await page.keyboard.press('End')
   await expect(clear).toBeFocused()
-  await expect(tooltip).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(tooltip).toBeHidden()
-  await expect(clear).toBeFocused()
-  await page.keyboard.press('Enter')
+  await clear.press('Enter')
   await expect(dialog).toHaveAccessibleDescription('This removes all entries from this sheet. It also clears anything you have typed in the form.')
   const cancel = dialog.getByRole('button', { name: 'Cancel' })
   await expect(cancel).toBeFocused()
   await cancel.press('Enter')
-  await expect(clear).toBeFocused()
+  await expect(trigger).toBeFocused()
   await expect(service).toHaveValue('Draft to clear')
 
-  await clear.press('Space')
+  await trigger.press('Space')
+  await clear.click()
   await dialog.getByRole('button', { name: 'Delete sheet' }).press('Enter')
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('dialog', { name: 'Protect your sheet' })).toBeVisible()
@@ -120,6 +111,8 @@ test('UI-SDK requests approval before it clears the session', { tag: '@dev-agent
   await openSheet(page)
   const service = page.getByRole('combobox', { name: 'Service name', exact: true })
   await service.fill('Draft to keep')
+  await sheetMenu(page).click()
+  await page.getByRole('menuitem', { name: 'Delete sheet' }).click()
   const controls = await page.evaluateHandle(async url => {
     const { createAgent } = await import(url) as typeof import('./agent')
     let approved = false
@@ -127,7 +120,7 @@ test('UI-SDK requests approval before it clears the session', { tag: '@dev-agent
     return {
       clear(approve: boolean) {
         approved = approve
-        return agent.act({ steps: [{ ref: 'Delete sheet', action: 'press', args: ['Delete sheet'] }] })
+        return agent.act({ steps: [{ ref: 'Delete this sheet?', action: 'press', args: ['Delete sheet'] }] })
       },
     }
   }, '/tests/e2e/agent.ts')

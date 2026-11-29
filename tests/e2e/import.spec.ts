@@ -1,3 +1,4 @@
+import { selectLanguage } from './sheet-menu'
 import { openSheet } from './open-sheet'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
@@ -185,8 +186,7 @@ test('detects a scanned page after a text page and localizes the error', async (
   await openSheet(page)
   await upload(page, 'scan.pdf', Buffer.from(await doc.save()))
   await expect(page.getByRole('alert')).toContainText('no readable text')
-  await page.getByRole('combobox', { name: 'Language' }).click()
-  await page.getByRole('option', { name: 'Čeština' }).click()
+  await selectLanguage(page, 'Čeština')
   await expect(page.getByRole('alert')).toContainText('neobsahuje čitelný text')
   const retry = page.getByRole('button', { name: 'Vyberte jiný soubor' })
   await retry.focus()

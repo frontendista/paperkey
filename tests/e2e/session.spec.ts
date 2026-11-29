@@ -1,3 +1,4 @@
+import { openDeleteDialog, sheetMenu } from './sheet-menu'
 import { enterSheet, openSheet, testPassphrase } from './open-sheet'
 import { createCipheriv, hkdfSync, randomBytes } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
@@ -41,7 +42,8 @@ async function addAccount(page: Page, name: string) {
 }
 
 async function clear(page: Page) {
-  await page.getByRole('button', { name: 'Delete sheet' }).click()
+  if (await sheetMenu(page).isVisible()) await openDeleteDialog(page)
+  else await page.getByRole('dialog').getByRole('button', { name: 'Delete sheet' }).click()
   await page.getByRole('alertdialog', { name: 'Delete this sheet?' }).getByRole('button', { name: 'Delete sheet' }).click()
 }
 
@@ -103,7 +105,7 @@ test('keeps the latest input while an older draft is still encrypting', async ({
   await expect(page.locator('html')).toHaveAttribute('data-encrypting', 'true')
   await codes(page).fill('SYNTHETIC-SECOND')
   await codes(page).fill('SYNTHETIC-LATEST')
-  await page.getByRole('button', { name: 'Backups', exact: true }).click()
+  await sheetMenu(page).click()
   const lock = page.getByRole('menuitem', { name: 'Lock this tab' })
   await expect(lock).toBeDisabled()
   await page.evaluate(() => window.dispatchEvent(new Event('release-encryption')))
@@ -274,7 +276,7 @@ test('requires the passphrase when a remembered browser session ends', async ({ 
   expect(await page.evaluate(key => sessionStorage.getItem(key), ticketKey)).toBeNull()
   await enterSheet(page)
   await expect(page.getByRole('button', { name: 'Edit Persistent account' })).toBeVisible()
-  await page.getByRole('button', { name: 'Backups', exact: true }).click()
+  await sheetMenu(page).click()
   await page.getByRole('menuitem', { name: 'Lock this tab' }).click()
   await expect(page.getByRole('dialog', { name: 'Unlock your sheet' })).toBeVisible()
   expect(await page.evaluate(key => sessionStorage.getItem(key), ticketKey)).toBeNull()

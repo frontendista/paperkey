@@ -1,3 +1,4 @@
+import { toggleTheme } from './sheet-menu'
 import { openSheet } from './open-sheet'
 import { expect, test } from '@playwright/test'
 
@@ -31,7 +32,7 @@ test('matches the scrollbar thumb to the theme and uses system scrollbars in for
   const codes = page.getByRole('textbox', { name: 'Recovery codes' })
   await codes.fill(Array.from({ length: 40 }, (_, i) => `TEST-${i}`).join('\n'))
   for (const theme of ['dark', 'light']) {
-    if (theme === 'light') await page.getByRole('button', { name: 'Dark theme' }).click()
+    if (theme === 'light') await toggleTheme(page)
     const border = await codes.evaluate(el => getComputedStyle(el).borderRightColor)
     await expect.poll(() => codes.evaluate(el => getComputedStyle(el, '::-webkit-scrollbar-thumb').backgroundColor))
       .toBe(border)

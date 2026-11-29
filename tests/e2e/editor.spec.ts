@@ -1,3 +1,4 @@
+import { openDeleteDialog, selectLanguage, toggleTheme } from './sheet-menu'
 import { openSheet } from './open-sheet'
 import { expect, test } from '@playwright/test'
 
@@ -150,7 +151,7 @@ test('shows subdued placeholders and full-contrast entered text in both themes',
   const fields = editor.getByRole('textbox').or(service)
   await expect(fields).toHaveCount(4)
   for (const theme of ['dark', 'light']) {
-    if (theme === 'light') await page.getByRole('button', { name: 'Dark theme' }).click()
+    if (theme === 'light') await toggleTheme(page)
     for (const field of await fields.all()) {
       await field.fill('EXAMPLE')
       const contrast = await field.evaluate(el => {
@@ -301,7 +302,7 @@ test('keeps a new draft when the user cancels an edit or a clear', async ({ page
   await expect(page.getByRole('alertdialog')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(service).toHaveValue('New draft')
-  await page.getByRole('button', { name: 'Delete sheet' }).click()
+  await openDeleteDialog(page)
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(service).toHaveValue('New draft')
   await page.getByRole('button', { name: 'Edit Demo' }).click()
@@ -374,8 +375,7 @@ test('keeps the account details and actions on one line as the list width change
 test('fits a narrow screen in Czech with large account names', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 650 })
   await openSheet(page)
-  await page.getByRole('combobox', { name: 'Language' }).click()
-  await page.getByRole('option', { name: 'Čeština' }).click()
+  await selectLanguage(page, 'Čeština')
   const serviceInput = page.getByRole('combobox', { name: 'Název služby', exact: true })
   const service = 'Žluťoučký'.repeat(12)
   await serviceInput.fill(service)

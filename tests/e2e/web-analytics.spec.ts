@@ -1,3 +1,4 @@
+import { selectLanguage, sheetMenu } from './sheet-menu'
 import { enterSheet } from './open-sheet'
 import { devices, expect, test } from '@playwright/test'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -136,8 +137,7 @@ test('sends only standard page traffic and recognizes a returning browser', asyn
     void Promise.reject(new TypeError(marker))
   }, marker)
   await page.getByRole('button', { name: 'Add account', exact: true }).click()
-  await page.getByRole('combobox', { name: 'Language', exact: true }).click()
-  await page.getByRole('option', { name: 'Čeština' }).click()
+  await selectLanguage(page, 'Čeština')
   await expect.poll(() => pageEvents().map(e => e.properties.$pathname)).toEqual(['/en', '/cs'])
   page.on('dialog', dialog => dialog.accept())
   await page.reload()
@@ -164,7 +164,7 @@ test('sends numeric Web Vitals through the proxy without private page data', asy
     const start = performance.now()
     while (performance.now() - start < 150) { /* simulate a slow handler */ }
   }, { once: true }))
-  await page.getByRole('button', { name: 'Backups', exact: true }).click()
+  await sheetMenu(page).click()
   await page.evaluate(() => new Promise<void>(resolve => {
     const observer = new PerformanceObserver(list => {
       if (list.getEntriesByName('click').length) {

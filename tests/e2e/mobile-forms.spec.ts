@@ -1,3 +1,4 @@
+import { sheetMenu } from './sheet-menu'
 import { openSheet } from './open-sheet'
 import { expect, test, type Locator } from '@playwright/test'
 
@@ -24,12 +25,12 @@ test('hides shortcut hints on iPhone and accepts a hardware keyboard shortcut', 
   await codes.press('Meta+Enter')
   await expect(service).toHaveValue('')
 
-  const backups = page.getByRole('button', { name: 'Backups', exact: true })
-  await page.getByRole('button', { name: 'Delete sheet', exact: true }).focus()
-  await page.keyboard.press('Tab')
-  await expect(backups).toBeFocused()
-  await expect(page.getByRole('tooltip')).toHaveText('Backups')
-  await backups.tap()
+  const more = sheetMenu(page)
+  await page.getByRole('button', { name: 'Print', exact: true }).focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(more).toBeFocused()
+  await expect(page.getByRole('tooltip')).toHaveText('More actions')
+  await more.tap()
   const item = page.getByRole('menuitem', { name: 'Export backup' })
   await expect(item).toBeVisible()
   await expect(item.locator('[data-slot="menu-shortcut"]')).toBeHidden()
@@ -47,7 +48,7 @@ test('keeps account and passphrase fields at a readable size when tapped', async
   for (const name of ['Label', 'Value']) {
     await tapField(page.getByRole('textbox', { name, exact: true }))
   }
-  await page.getByRole('button', { name: 'Backups', exact: true }).tap()
+  await sheetMenu(page).tap()
   await page.getByRole('menuitem', { name: 'Import backup' }).tap()
   const dialog = page.getByRole('dialog', { name: 'Import backup' })
   await tapField(dialog.getByLabel('Passphrase', { exact: true }))

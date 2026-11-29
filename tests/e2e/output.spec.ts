@@ -1,3 +1,4 @@
+import { selectLanguage } from './sheet-menu'
 import { openSheet } from './open-sheet'
 import { expect, test, type Page } from '@playwright/test'
 import { getDocument, type PDFDocumentProxy, type PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
@@ -149,8 +150,7 @@ test('counts backup codes and single codes separately in English and Czech', asy
   }
   const totals = page.getByRole('region', { name: 'Accounts on sheet' }).locator('footer')
   await expect(totals).toHaveText('4 accounts · 9 backup codes · 2 codes')
-  await page.getByRole('combobox', { name: 'Language' }).click()
-  await page.getByRole('option', { name: 'Čeština' }).click()
+  await selectLanguage(page, 'Čeština')
   const czechTotals = page.getByRole('region', { name: 'Účty na listu' }).locator('footer')
   await expect(czechTotals).toHaveText('4 účty · 9 záložních kódů · 2 kódy')
 })
@@ -395,8 +395,7 @@ test('downloads Czech and mixed-script text using only local assets', async ({ p
   const codes = ['QA-ŘÍŠE', 'qwerty-DEMO-23', '日本語-試験', 'Δοκιμή-512', 'Код-204', 'A  0-lI']
   await addAccount(page, 'Příliš žluťoučký', marker, codes)
   await expect(page.getByRole('group', { name: 'Recovery codes, Page 1 / 1' })).toContainText('Generated 28 November 2026 at 23:59')
-  await page.getByRole('combobox', { name: 'Language' }).click()
-  await page.getByRole('option', { name: 'Čeština' }).click()
+  await selectLanguage(page, 'Čeština')
   const preview = page.getByRole('group', { name: 'Záložní kódy, Strana 1 / 1' })
   await expect(preview).toContainText('Vygenerováno 28. listopadu 2026 v 23:59')
   await page.clock.fastForward(60_000)

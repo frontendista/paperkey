@@ -1,3 +1,4 @@
+import { selectLanguage, sheetMenu, toggleTheme } from './sheet-menu'
 import { openSheet } from './open-sheet'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
@@ -34,8 +35,7 @@ function top(locator: Locator) {
 test('aligns optional labels with field errors and restores the label after correction', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 840 })
   await openSheet(page)
-  await page.getByRole('combobox', { name: 'Language' }).click()
-  await page.getByRole('option', { name: 'Čeština' }).click()
+  await selectLanguage(page, 'Čeština')
   const editor = page.getByRole('region', { name: 'Přidat účet' })
   await editor.getByRole('combobox', { name: 'Název služby' }).fill('Team calendar')
   const identifier = editor.getByRole('textbox', { name: 'Označení účtu' })
@@ -77,7 +77,7 @@ test('disables overscroll on both axes for the page, nested scroll areas, and di
   await expect(editor.locator('form')).toHaveCSS('overscroll-behavior', 'none')
   await expect(editor.getByRole('textbox', { name: 'Recovery codes' })).toHaveCSS('overscroll-behavior', 'none')
 
-  await page.getByRole('button', { name: 'Backups', exact: true }).click()
+  await sheetMenu(page).click()
   await expect(page.getByRole('menu')).toHaveCSS('overscroll-behavior', 'none')
   await page.getByRole('menuitem', { name: 'Import backup' }).click()
   await expect(page.getByRole('dialog', { name: 'Import backup' })).toHaveCSS('overscroll-behavior', 'none')
@@ -85,8 +85,7 @@ test('disables overscroll on both axes for the page, nested scroll areas, and di
 
 test('fills the editor height with the textarea and keeps controls still during validation', async ({ page }) => {
   await openSheet(page)
-  await page.getByRole('combobox', { name: 'Language' }).click()
-  await page.getByRole('option', { name: 'Čeština' }).click()
+  await selectLanguage(page, 'Čeština')
   const editor = page.getByRole('region', { name: 'Přidat účet' })
   const service = editor.getByRole('combobox', { name: 'Název služby', exact: true })
   const identifier = editor.getByRole('textbox', { name: 'Označení účtu' })
@@ -174,7 +173,7 @@ test('separates saved account rows with a visible background and a gap in both t
   const rows = panel.getByRole('listitem')
   await expect(rows).toHaveCount(2)
   for (const theme of ['dark', 'light']) {
-    if (theme === 'light') await page.getByRole('button', { name: 'Dark theme' }).click()
+    if (theme === 'light') await toggleTheme(page)
     const panelColor = await panel.evaluate(element => getComputedStyle(element).backgroundColor)
     for (const row of await rows.all()) {
       await expect(row).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
@@ -315,7 +314,7 @@ test('keeps the three wide-screen panels and header actions in place while each 
   await openSheet(page)
 
   const banner = page.getByRole('banner')
-  const actions = ['Print', 'More print options', 'Delete sheet'].map(name => banner.getByRole('button', { name, exact: true }))
+  const actions = ['Print', 'More print options', 'More actions'].map(name => banner.getByRole('button', { name, exact: true }))
   for (const action of actions) await expect(action).toBeInViewport({ ratio: 1 })
 
   const editor = page.getByRole('region', { name: 'Add an account' })

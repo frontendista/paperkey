@@ -18,14 +18,24 @@ interface Props {
   onConfirm: () => void
 }
 
-export function ConfirmButton({ icon, children, label, tooltip, disabled, className, title, description, confirm, onConfirm }: Props) {
-  const { t } = useTranslation()
+export function ConfirmButton({ icon, children, label, tooltip, disabled, className, ...confirmation }: Props) {
   return <AlertDialog>
     <ButtonTooltip text={tooltip}>
       <AlertDialogTrigger aria-label={label} disabled={disabled} focusableWhenDisabled={Boolean(tooltip)} className={className}>{icon}{children}</AlertDialogTrigger>
     </ButtonTooltip>
+    <ConfirmDialogContent icon={icon} {...confirmation} />
+  </AlertDialog>
+}
+
+type ContentProps = Pick<Props, 'title' | 'description' | 'confirm' | 'onConfirm' | 'icon'> & {
+  finalFocus?: () => HTMLElement | null
+}
+
+export function ConfirmDialogContent({ title, description, confirm, onConfirm, icon, finalFocus }: ContentProps) {
+  const { t } = useTranslation()
+  return <>
     <AlertDialogBackdrop className={dialogBackdrop} />
-    <AlertDialogContent className={dialogContent}>
+    <AlertDialogContent className={dialogContent} finalFocus={finalFocus}>
       <AlertDialogTitle className={dialogTitle}>
         <TriangleAlert className={dialogWarningIcon} aria-hidden="true" />{title}
       </AlertDialogTitle>
@@ -37,5 +47,5 @@ export function ConfirmButton({ icon, children, label, tooltip, disabled, classN
         </AlertDialogClose>
       </div>
     </AlertDialogContent>
-  </AlertDialog>
+  </>
 }

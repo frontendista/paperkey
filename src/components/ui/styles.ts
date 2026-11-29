@@ -30,7 +30,6 @@ export const button = tv({
 })
 
 export const iconButton = 'inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted pointer-fine:enabled:hover:bg-ink/10 disabled:text-muted/60'
-export const toolbarIconButton = cn(iconButton, 'size-toolbar-control')
 export const panel = 'flex min-h-0 min-w-0 flex-col bg-surface'
 export const panelHeading = 'flex min-h-[54px] flex-none items-center gap-[9px] border-b border-line px-panel-x py-2.5 max-toolbar:min-h-12 [&>svg]:text-muted'
 export const panelFooter = 'mt-auto flex min-h-10 flex-none items-center justify-center gap-1.5 border-t border-line px-3.5 py-0.5 text-center font-mono text-[11px]/[1.5] text-muted'

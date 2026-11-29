@@ -1,3 +1,4 @@
+import { openDeleteDialog } from './sheet-menu'
 import { openSheet } from './open-sheet'
 import { expect, test, type Page } from '@playwright/test'
 import { expectFixturePixels, holdFavicon, iconURL, interceptExternal, sendIcon } from './favicon-provider'
@@ -233,7 +234,7 @@ for (const action of ['remove', 'clear'] as const) {
         await page.getByRole('button', { name: `Remove ${host}`, exact: true }).click()
         await page.getByRole('button', { name: 'Remove account', exact: true }).click()
       } else {
-        await page.getByRole('button', { name: 'Delete sheet', exact: true }).click()
+        await openDeleteDialog(page)
         await page.getByRole('alertdialog', { name: 'Delete this sheet?' }).getByRole('button', { name: 'Delete sheet', exact: true }).click()
       }
     } finally {

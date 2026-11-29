@@ -1,3 +1,4 @@
+import { openDeleteDialog, selectLanguage, sheetMenu, toggleTheme } from './sheet-menu'
 import { enterSheet, openSheet } from './open-sheet'
 import { expect, test, type Dialog, type Page } from '@playwright/test'
 import { holdFavicon, iconURL } from './favicon-provider'
@@ -80,7 +81,8 @@ test('keeps the guard until the user confirms sheet deletion', async ({ page }) 
   await addAccount(page)
   await service(page).fill('Another draft')
   await stayOnPage(page)
-  const remove = page.getByRole('navigation').getByRole('button', { name: 'Delete sheet' })
+  await sheetMenu(page).click()
+  const remove = page.getByRole('menuitem', { name: 'Delete sheet' })
   const alert = page.getByRole('alertdialog', { name: 'Delete this sheet?' })
   await expect(remove.locator('.lucide-trash-2')).toBeVisible()
   await remove.click()
@@ -90,12 +92,12 @@ test('keeps the guard until the user confirms sheet deletion', async ({ page }) 
   await expect(confirm.locator('.lucide-trash-2')).toBeVisible()
   await expect(alert.getByRole('button', { name: 'Cancel' })).toBeFocused()
   await page.keyboard.press('Escape')
-  await expect(remove).toBeFocused()
+  await expect(sheetMenu(page)).toBeFocused()
   await expect(service(page)).toHaveValue('Another draft')
   await expect(page.getByRole('button', { name: 'Edit Test account' })).toBeVisible()
 
   await stayOnPage(page)
-  await remove.click()
+  await openDeleteDialog(page)
   await confirm.click()
   await expect(alert).toBeHidden()
   await enterSheet(page)
@@ -109,10 +111,9 @@ test('keeps the Czech editor available when the user cancels history navigation'
   await page.setViewportSize({ width: 320, height: 640 })
   await openSheet(page, '/?previous')
   await openSheet(page)
-  await page.getByRole('button', { name: 'Dark theme' }).click()
+  await toggleTheme(page)
   await addAccount(page)
-  await page.getByRole('combobox', { name: 'Language' }).click()
-  await page.getByRole('option', { name: 'Čeština' }).click()
+  await selectLanguage(page, 'Čeština')
   await Promise.all([
     page.waitForEvent('dialog').then(async native => {
       expect(native.type()).toBe('beforeunload')
@@ -122,8 +123,7 @@ test('keeps the Czech editor available when the user cancels history navigation'
     page.evaluate(() => window.history.go(-2)),
   ])
   await expect(page.getByRole('dialog')).toBeHidden()
-  const remove = page.getByRole('navigation').getByRole('button', { name: 'Smazat list' })
-  await remove.click()
+  await openDeleteDialog(page)
   const confirmation = page.getByRole('alertdialog', { name: 'Smazat tento list?' })
   await expect(confirmation).toHaveAccessibleDescription('Smažete všechny položky z tohoto listu i rozepsané údaje ve formuláři.')
   await page.setViewportSize({ width: 280, height: 640 })
@@ -132,7 +132,7 @@ test('keeps the Czech editor available when the user cancels history navigation'
   await expect(confirm).toHaveCSS('background-color', 'rgb(32, 29, 32)')
   await expect(confirm).toBeInViewport({ ratio: 1 })
   await confirmation.getByRole('button', { name: 'Zrušit' }).click()
-  await expect(remove).toBeFocused()
+  await expect(sheetMenu(page)).toBeFocused()
   await expect(page).toHaveURL(/\/cs$/)
 })
 
@@ -211,7 +211,7 @@ test('a menu download survives draft changes from another tab and a saved edit a
   await reloadSheet(page, true)
   await service(page).click()
   await stayOnPage(page)
-  await peer.getByRole('button', { name: 'Delete sheet' }).click()
+  await openDeleteDialog(peer)
   await peer.getByRole('alertdialog', { name: 'Delete this sheet?' }).getByRole('button', { name: 'Delete sheet' }).click()
   await enterSheet(page)
   await expect(page.getByText('No accounts added yet')).toBeVisible()

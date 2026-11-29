@@ -1,19 +1,16 @@
 'use client'
 
-import { IdCard, Layers, PanelLeft, Trash2 } from 'lucide-react'
+import { IdCard, Layers, PanelLeft } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
 import { useTranslation } from 'react-i18next'
-import { LanguageSelector } from '../components/i18n/LanguageSelector'
 import { Brand } from '../components/layout/Brand'
-import { ThemeToggle } from '../components/layout/ThemeToggle'
-import { ConfirmButton } from '../components/ui/ConfirmButton'
-import { button, countPill } from '../components/ui/styles'
+import { countPill } from '../components/ui/styles'
 import { AccountEditor } from '../features/backup-codes/components/AccountEditor'
 import { AccountList } from '../features/backup-codes/components/AccountList'
 import type { BackupError } from '../features/backup-codes/backup/backup.worker'
 import { useBackupWorker } from '../features/backup-codes/backup/use-backup-worker'
-import { BackupMenu } from '../features/backup-codes/components/BackupMenu'
+import { SheetMenu } from '../features/backup-codes/components/SheetMenu'
 import { PrintActions } from '../features/backup-codes/components/PrintActions'
 import { SheetPanel } from '../features/backup-codes/components/SheetPanel'
 import { customFaviconHost } from '../features/backup-codes/custom-favicon'
@@ -192,17 +189,10 @@ function Workspace({ session }: { session: ReturnType<typeof useSheetSession> })
   return <>
     <div className="flex h-full flex-col overflow-clip rounded-xl border border-line bg-surface print:hidden">
       <header className="flex-none border-b border-line bg-surface">
-        <div className="grid min-h-16 grid-cols-[1fr_auto_auto] items-center gap-4 px-panel-x max-[40rem]:grid-cols-[1fr_auto] max-[40rem]:gap-2 max-[40rem]:py-[9px] max-[20rem]:gap-x-1 max-[20rem]:px-2">
+        <div className="flex min-h-16 items-center justify-between gap-2 px-panel-x max-[20rem]:px-2">
           <Brand inToolbar />
-          <div className="flex items-center gap-1.5 max-compact:gap-0.5">
-            <ThemeToggle />
-            <LanguageSelector />
-          </div>
-          <nav className="flex items-center gap-2 border-s border-line ps-4 max-[40rem]:col-span-full max-[40rem]:justify-end max-[40rem]:border-0 max-[40rem]:ps-0" aria-label={t('sheetActions')}>
-            <ConfirmButton className={button({ size: 'icon' })} icon={<Trash2 size={17} aria-hidden="true" />}
-              label={t('deleteSheet')} tooltip={t('deleteSheet')} disabled={!hasContent} title={t('deleteSheetTitle')} description={t('clearMessage')}
-              confirm={t('deleteSheet')} onConfirm={clearSession} />
-            <BackupMenu hasContent={hasContent} exporting={exportingBackup} onRestore={restore}
+          <nav className="flex items-center gap-2" aria-label={t('sheetActions')}>
+            <SheetMenu hasContent={hasContent} exporting={exportingBackup} onRestore={restore} onDelete={clearSession}
               saving={saving} onLock={storageAvailable ? lockSession : undefined}
               onExport={hasContent && session.canEncrypt ? downloadBackup : undefined} />
             <PrintActions disabled={!pages.length} onDownload={downloadCurrentSheet} />

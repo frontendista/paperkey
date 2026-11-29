@@ -1,3 +1,4 @@
+import { openDeleteDialog, selectLanguage, sheetMenu } from './sheet-menu'
 import { openSheet, testPassphrase } from './open-sheet'
 import { createCipheriv, createDecipheriv, pbkdf2Sync, randomBytes } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -18,17 +19,15 @@ async function addAccount(page: Page, name: string, text: string) {
   await page.getByRole('button', { name: 'Add account', exact: true }).click()
 }
 
-const backupMenu = (page: Page) => page.getByRole('button', { name: 'Backups', exact: true })
-
 async function openImport(page: Page) {
   const name = 'Import backup'
-  await backupMenu(page).click()
+  await sheetMenu(page).click()
   await page.getByRole('menuitem', { name, exact: true }).click()
   return page.getByRole('dialog', { name, exact: true })
 }
 
 for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']]) {
-  test(`downloads an encrypted backup with ${modifier}+S from the editor and the backup menu`, async ({ page }) => {
+  test(`downloads an encrypted backup with ${modifier}+S from the editor and the actions menu`, async ({ page }) => {
     await page.addInitScript(platform => {
       Object.defineProperty(navigator, 'platform', { value: platform })
       Object.defineProperty(navigator, 'userAgent', { value: `Mozilla/5.0 (${platform})` })
@@ -37,10 +36,9 @@ for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']])
     const shortcut = `${modifier}+s`
     const downloads: string[] = []
     page.on('download', file => downloads.push(file.suggestedFilename()))
-    await backupMenu(page).hover()
+    await sheetMenu(page).hover()
     const hint = modifier === 'Meta' ? '⌘S' : 'Ctrl+S'
-    await expect(page.getByRole('tooltip')).toContainText(hint)
-    await expect(page.getByRole('tooltip')).toContainText('to export')
+    await expect(page.getByRole('tooltip')).toHaveText('More actions')
     await expect(codes(page)).toBeEditable()
     await codes(page).press(shortcut)
     expect(downloads).toEqual([])
@@ -50,7 +48,7 @@ for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']])
     await expect(codes(page)).toBeFocused()
     await expect(page.getByRole('dialog')).toBeHidden()
 
-    await backupMenu(page).click()
+    await sheetMenu(page).click()
     const item = page.getByRole('menuitem', { name: 'Export backup', exact: true })
     await expect(item).toHaveAttribute('aria-keyshortcuts', `${modifier}+S`)
     await expect(item.locator('[data-slot="menu-shortcut"]')).toContainText(hint)
@@ -62,7 +60,7 @@ for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']])
     await restore.getByLabel('Passphrase', { exact: true }).press(shortcut)
     await expect(restore).toBeVisible()
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'Delete sheet', exact: true }).click()
+    await openDeleteDialog(page)
     const confirmation = page.getByRole('alertdialog')
     await confirmation.getByRole('button', { name: 'Cancel' }).press(shortcut)
     await expect(confirmation).toBeVisible()
@@ -71,7 +69,7 @@ for (const [platform, modifier] of [['MacIntel', 'Meta'], ['Win32', 'Control']])
 }
 
 async function exportBackup(page: Page) {
-  await backupMenu(page).click()
+  await sheetMenu(page).click()
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('menuitem', { name: 'Export backup', exact: true }).click(),
@@ -114,7 +112,7 @@ function decryptBackup(backup: Buffer, password: string) {
 
 test('downloads a self-contained gzip backup and restores the exact sheet and edit in a new browser session', async ({ page, browser, baseURL }) => {
   await openSheet(page)
-  await backupMenu(page).click()
+  await sheetMenu(page).click()
   await expect(page.getByRole('menuitem', { name: 'Export backup' })).toBeDisabled()
   await expect(page.getByRole('menuitem', { name: 'Import backup' })).toBeEnabled()
   await page.keyboard.press('Escape')
@@ -323,11 +321,11 @@ test('locking the sheet cancels a pending download', async ({ page }) => {
   })
   try {
     const requested = page.waitForRequest(/\/backup\.worker[.-]/)
-    await backupMenu(page).click()
+    await sheetMenu(page).click()
     await page.getByRole('menuitem', { name: 'Export backup' }).click()
     await requested
-    await expect(backupMenu(page)).toHaveAttribute('aria-busy', 'true')
-    await backupMenu(page).click()
+    await expect(sheetMenu(page)).toHaveAttribute('aria-busy', 'true')
+    await sheetMenu(page).click()
     await page.getByRole('menuitem', { name: 'Lock this tab' }).click()
     await expect(page.getByRole('dialog', { name: 'Unlock your sheet' })).toBeVisible()
   } finally {
@@ -351,7 +349,7 @@ test('reports a failed keyboard export and allows another download', async ({ pa
       return create(file)
     }
   })
-  const trigger = backupMenu(page)
+  const trigger = sheetMenu(page)
   await trigger.press('ArrowDown')
   const exportItem = page.getByRole('menuitem', { name: 'Export backup' })
   await expect(exportItem).toBeFocused()
@@ -397,12 +395,11 @@ test.describe('Czech sheet setup', () => {
   })
 })
 
-test('opens import from the Czech backup menu on a narrow screen with an empty sheet', async ({ page }) => {
+test('opens import from the Czech actions menu on a narrow screen with an empty sheet', async ({ page }) => {
   await page.setViewportSize({ width: 280, height: 640 })
   await openSheet(page)
-  await page.getByRole('combobox', { name: 'Language' }).click()
-  await page.getByRole('option', { name: 'Čeština' }).click()
-  const trigger = page.getByRole('button', { name: 'Zálohy', exact: true })
+  await selectLanguage(page, 'Čeština')
+  const trigger = sheetMenu(page)
   await expect(trigger).toHaveText('')
   await trigger.click()
   const menu = page.getByRole('menu')
@@ -478,7 +475,7 @@ test('exposes backup actions and keeps the passphrase and selected filename out 
   }, '/tests/e2e/agent.ts')
   await service(page).fill('Test draft')
   const downloading = page.waitForEvent('download')
-  expect((await bridge.evaluate(agent => agent.act({ steps: [{ ref: 'Backups', action: 'press', args: ['Export backup'] }] }))).ok).toBe(true)
+  expect((await bridge.evaluate(agent => agent.act({ steps: [{ ref: 'More actions', action: 'press', args: ['Export backup'] }] }))).ok).toBe(true)
   expect((await downloading).suggestedFilename()).toBe('paperkey-backup.paperkey')
   const importing = await openImport(page)
   await importing.getByLabel('Passphrase', { exact: true }).fill(phrase)
@@ -700,7 +697,7 @@ test('disables encrypted backups when Web Crypto is unavailable', async ({ page 
   await expect(dialog.getByRole('button', { name: 'Import backup' })).toBeDisabled()
   await dialog.getByRole('button', { name: 'Continue in this tab' }).click()
   await codes(page).fill('PRINT-ONLY')
-  await backupMenu(page).click()
+  await sheetMenu(page).click()
   await expect(page.getByRole('menuitem', { name: 'Export backup' })).toBeDisabled()
   await expect(page.getByRole('menuitem', { name: 'Import backup' })).toBeDisabled()
   expect(await page.evaluate(() => localStorage.getItem('backup-code-printer.sheet.v2'))).toBeNull()

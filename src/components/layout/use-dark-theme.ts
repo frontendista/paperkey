@@ -1,9 +1,4 @@
-import { Toggle } from '@ui-sdk/react/toggle'
-import { Moon, Sun } from 'lucide-react'
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { ButtonTooltip } from '../ui/ButtonTooltip'
-import { toolbarIconButton } from '../ui/styles'
 
 const storageKey = 'backup-code-printer.theme'
 
@@ -15,8 +10,7 @@ function readDarkTheme() {
   }
 }
 
-export function ThemeToggle() {
-  const { t } = useTranslation()
+export function useDarkTheme() {
   const [dark, setDark] = useState(readDarkTheme)
 
   useLayoutEffect(() => {
@@ -36,19 +30,14 @@ export function ThemeToggle() {
     return () => window.removeEventListener('storage', synchronize)
   }, [])
 
-  function changeTheme(pressed: boolean) {
-    setDark(pressed)
+  function changeTheme(dark: boolean) {
+    setDark(dark)
     try {
-      localStorage.setItem(storageKey, pressed ? 'dark' : 'light')
+      localStorage.setItem(storageKey, dark ? 'dark' : 'light')
     } catch {
-      // The toggle still works for this tab when storage is blocked.
+      // The setting still works for this tab when storage is blocked.
     }
   }
 
-  const Icon = dark ? Sun : Moon
-  return <ButtonTooltip text={t(dark ? 'useLightTheme' : 'useDarkTheme')}>
-    <Toggle aria-label={t('darkTheme')} pressed={dark} onPressedChange={changeTheme} className={toolbarIconButton}>
-      <Icon size={17} aria-hidden="true" />
-    </Toggle>
-  </ButtonTooltip>
+  return { dark, changeTheme }
 }

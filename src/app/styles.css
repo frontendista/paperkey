@@ -106,7 +106,7 @@
     }
   }
 
-  :where(button, [role="menuitem"], [role="option"]) {
+  :where(button, [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]) {
     @apply cursor-pointer;
   }
 
