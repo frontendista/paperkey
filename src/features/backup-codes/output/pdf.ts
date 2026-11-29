@@ -1,3 +1,4 @@
+import { downloadFile } from '../../../lib/download'
 import fontkit from '@pdf-lib/fontkit'
 import type { PDFImage } from 'pdf-lib'
 import {
@@ -130,16 +131,5 @@ export async function savePdf(pages: SheetPage[]) {
   }
 
   const bytes = new Uint8Array(await doc.save())
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = wording[language].filename
-  document.body.append(link)
-  try {
-    link.click()
-  } finally {
-    link.remove()
-    // Give the browser time to start the download before releasing its backing blob.
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
+  downloadFile(new Blob([bytes], { type: 'application/pdf' }), wording[language].filename)
 }

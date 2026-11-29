@@ -38,7 +38,7 @@ let snapshot = {
 }
 let started = false
 let revision = 0
-let pendingBase: SheetState | undefined
+let pendingBase: SheetState | 'replace' | undefined
 let cachedKey: { token: string; localShare: string; key: CryptoKey } | undefined
 let cachedSheet: { record: string | null; state: SheetState } | undefined
 let channel: BroadcastChannel | undefined
@@ -118,7 +118,9 @@ async function synchronize() {
         }
       }
       if (version !== revision) return
-      const state = pendingBase ? mergeChanges(pendingBase, snapshot.state, remote) : remote
+      let state = remote
+      if (pendingBase === 'replace') state = snapshot.state
+      else if (pendingBase) state = mergeChanges(pendingBase, snapshot.state, remote)
       const nextRecord = pendingBase && cachedKey ? await encryptSheet(cachedKey.key, state) : record
       if (version !== revision) return
       // Clear invalidates pending encryption synchronously, including in other tabs.
@@ -144,7 +146,10 @@ function updateSheet(update: SetStateAction<SheetState>) {
   const previous = snapshot.state
   const next = typeof update === 'function' ? update(previous) : update
   if (next === previous) return
-  if (snapshot.storageAvailable) pendingBase ??= previous
+  if (snapshot.storageAvailable) {
+    if (typeof update === 'function') pendingBase ??= previous
+    else pendingBase = 'replace'
+  }
   publish(next, snapshot.storageAvailable)
   if (snapshot.storageAvailable) void synchronize()
 }
@@ -233,7 +238,8 @@ function subscribe(listener: () => void) {
 const getSnapshot = () => snapshot
 
 export function useSheetSession() {
-  const { generation: openedGeneration, ...session } = useSyncExternalStore(subscribe, getSnapshot)
+  const session = useSyncExternalStore(subscribe, getSnapshot)
+  const openedGeneration = session.generation
   const setState = useCallback((update: SetStateAction<SheetState>) => {
     // An async import started before a clear can still hold the old setter.
     if (openedGeneration === generation) updateSheet(update)

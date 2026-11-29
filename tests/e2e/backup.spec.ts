@@ -1,0 +1,216 @@
+import { createCipheriv, createDecipheriv, pbkdf2Sync, randomBytes } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { gzipSync, gunzipSync } from 'node:zlib'
+import { expect, test, type Page } from '@playwright/test'
+
+test.use({ locale: 'en-US' })
+
+const phrase = '  Žlutý moon / TEST phrase  '
+const service = (page: Page) => page.getByRole('combobox', { name: 'Service name', exact: true })
+const codes = (page: Page) => page.getByRole('textbox', { name: 'Recovery codes' })
+const accountList = (page: Page) => page.getByRole('region', { name: 'Accounts on sheet' }).getByRole('listitem')
+
+async function addAccount(page: Page, name: string, text: string) {
+  await service(page).fill(name)
+  await codes(page).fill(text)
+  await page.getByRole('button', { name: 'Add account', exact: true }).click()
+}
+
+async function exportBackup(page: Page) {
+  await page.getByRole('button', { name: 'Export backup', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Export backup' })
+  await dialog.getByLabel('Passphrase', { exact: true }).fill(phrase)
+  await dialog.getByLabel('Confirm passphrase').fill(phrase)
+  const downloading = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: 'Download encrypted backup' }).click()
+  const download = await downloading
+  expect(download.suggestedFilename()).toBe('paperkey-backup.paperkey')
+  await expect(dialog).toBeHidden()
+  return readFile((await download.path())!)
+}
+
+async function openRestore(page: Page) {
+  await page.getByRole('button', { name: 'Restore backup', exact: true }).click()
+  return page.getByRole('dialog', { name: 'Restore backup' })
+}
+
+function file(buffer: Buffer) {
+  return { name: 'test.paperkey', mimeType: 'application/octet-stream', buffer }
+}
+
+function key(header: Buffer) {
+  return pbkdf2Sync(phrase, header.subarray(12, 28), header.readUInt32BE(8), 32, 'sha256')
+}
+
+function encryptFixture(payload: Buffer) {
+  const header = Buffer.concat([Buffer.from('PKEY'), Buffer.from([1, 1, 1, 1]), Buffer.alloc(4), randomBytes(28)])
+  header.writeUInt32BE(600_000, 8)
+  const cipher = createCipheriv('aes-256-gcm', key(header), header.subarray(28))
+  cipher.setAAD(header)
+  return Buffer.concat([header, cipher.update(payload), cipher.final(), cipher.getAuthTag()])
+}
+
+test('downloads a self-contained gzip backup and restores the exact sheet and edit in a new browser session', async ({ page, browser, baseURL }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Export backup' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Restore backup' })).toBeEnabled()
+  await addAccount(page, 'Test one', ' 00-01 \n00-02')
+  await addAccount(page, 'Účet dvě', '0012\n0012')
+  await page.getByRole('button', { name: 'Edit Účet dvě' }).click()
+  await page.getByRole('textbox', { name: 'Account identifier' }).fill('draft@example.invalid')
+  await codes(page).fill('pending\n')
+  const backup = await exportBackup(page)
+  const second = await exportBackup(page)
+  expect(backup.subarray(0, 4).toString()).toBe('PKEY')
+  expect([...backup.subarray(4, 8)]).toEqual([1, 1, 1, 1])
+  expect(backup.readUInt32BE(8)).toBe(600_000)
+  expect(second.subarray(12, 28)).not.toEqual(backup.subarray(12, 28))
+  expect(second.subarray(28, 40)).not.toEqual(backup.subarray(28, 40))
+  for (const secret of [phrase, '00-01', 'draft@example.invalid']) expect(backup.includes(secret)).toBe(false)
+  const header = backup.subarray(0, 40)
+  const decipher = createDecipheriv('aes-256-gcm', key(header), header.subarray(28))
+  decipher.setAAD(header)
+  decipher.setAuthTag(backup.subarray(-16))
+  const json = gunzipSync(Buffer.concat([decipher.update(backup.subarray(40, -16)), decipher.final()]))
+  const { accounts, draft } = JSON.parse(json.toString())
+  expect(accounts).toMatchObject([{ service: 'Test one', codes: [' 00-01 ', '00-02'] }, { service: 'Účet dvě', codes: ['0012', '0012'] }])
+  expect(draft).toEqual({ service: 'Účet dvě', identifier: 'draft@example.invalid', text: 'pending\n', editingId: accounts[1].id })
+
+  const fresh = await browser.newContext({ baseURL, locale: 'en-US' })
+  try {
+    const target = await fresh.newPage()
+    await target.goto('/')
+    await addAccount(target, 'Replace me', 'TEST-OLD')
+    await service(target).fill('Old draft')
+    const dialog = await openRestore(target)
+    await expect(dialog).toHaveAccessibleDescription(/replaces all accounts and the current draft/)
+    await dialog.locator('input[type=file]').setInputFiles(file(backup))
+    await dialog.getByLabel('Passphrase', { exact: true }).fill(phrase)
+    await dialog.getByRole('button', { name: 'Replace session' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(accountList(target)).toHaveCount(2)
+    await expect(accountList(target).nth(0)).toContainText('Test one')
+    await expect(accountList(target).nth(1)).toContainText('Účet dvě')
+    await expect(codes(target)).toHaveValue('pending\n')
+    await expect(target.getByRole('textbox', { name: 'Account identifier' })).toHaveValue('draft@example.invalid')
+    const peer = await fresh.newPage()
+    await peer.goto('/')
+    await expect(peer.getByRole('heading', { name: 'Edit account' })).toBeVisible()
+    await expect(codes(peer)).toHaveValue('pending\n')
+    await peer.getByRole('button', { name: 'Save changes' }).click()
+    await expect(accountList(target)).toHaveCount(2)
+    await expect(accountList(target).nth(1)).toContainText('draft@example.invalid')
+  } finally {
+    await fresh.close()
+  }
+})
+
+test('rejects a wrong passphrase, corruption, invalid payloads and unsupported formats without changing the session', async ({ page }) => {
+  await page.goto('/')
+  await service(page).fill('Original draft only')
+  const valid = await exportBackup(page)
+  await service(page).fill('Keep this draft on failure')
+  const dialog = await openRestore(page)
+  const picker = dialog.locator('input[type=file]')
+  const password = dialog.getByLabel('Passphrase', { exact: true })
+  const replace = dialog.getByRole('button', { name: 'Replace session' })
+  await picker.setInputFiles(file(valid))
+  await password.fill('wrong')
+  await replace.click()
+  const locked = 'The passphrase is incorrect or the file is damaged.'
+  await expect(dialog.getByRole('alert')).toHaveText(locked)
+  const corrupt = Buffer.from(valid)
+  corrupt[corrupt.length - 1] ^= 1
+  const future = Buffer.from(valid)
+  future[4] = 2
+  const expensive = Buffer.from(valid)
+  expensive.writeUInt32BE(0xffffffff, 8)
+  const invalid = 'Choose a valid Paperkey backup file.'
+  const badDraft = { accounts: [], draft: { service: '', identifier: '', text: '', editingId: 'absent' } }
+  const damaged: [Buffer, string][] = [
+    [corrupt, locked], [future, 'This version of Paperkey cannot read this backup format.'],
+    [expensive, invalid], [valid.subarray(0, 18), invalid],
+    [encryptFixture(gzipSync(JSON.stringify(badDraft))), invalid],
+    [encryptFixture(Buffer.from('not gzip')), invalid],
+    [encryptFixture(gzipSync(Buffer.alloc(16 * 1024 * 1024 + 1))), 'The backup exceeds the 16 MiB limit for uncompressed data.'],
+  ]
+  await password.fill(phrase)
+  for (const [bytes, message] of damaged) {
+    await picker.setInputFiles(file(bytes))
+    await replace.click()
+    await expect(dialog.getByRole('alert')).toHaveText(message)
+    await expect(page.locator('input[name=service]')).toHaveValue('Keep this draft on failure')
+  }
+  await picker.setInputFiles(file(valid))
+  await replace.click()
+  await expect(dialog).toBeHidden()
+  await expect(service(page)).toHaveValue('Original draft only')
+})
+
+test('checks export confirmation, clears passphrases on cancel, and restores keyboard focus', async ({ page }) => {
+  await page.goto('/')
+  await service(page).fill('Example')
+  const trigger = page.getByRole('button', { name: 'Export backup' })
+  await trigger.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Export backup' })
+  const download = dialog.getByRole('button', { name: 'Download encrypted backup' })
+  const password = dialog.getByLabel('Passphrase', { exact: true })
+  await expect(download).toBeDisabled()
+  await password.fill('first')
+  await dialog.getByLabel('Confirm passphrase').fill('second')
+  await download.press('Enter')
+  await expect(dialog.getByRole('alert')).toContainText('passphrases differ')
+  await dialog.getByRole('button', { name: 'Cancel' }).press('Enter')
+  await expect(trigger).toBeFocused()
+  await trigger.press('Enter')
+  await expect(password).toHaveValue('')
+  await expect(dialog.getByLabel('Confirm passphrase')).toHaveValue('')
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+})
+
+test('cancel stops an in-progress restore before it can replace the session', async ({ page }) => {
+  await page.goto('/')
+  await service(page).fill('Keep this draft')
+  const payload = { accounts: [], draft: { service: 'Restored draft', identifier: '', text: '', editingId: null } }
+  const backup = encryptFixture(gzipSync(JSON.stringify(payload)))
+  const dialog = await openRestore(page)
+  await dialog.locator('input[type=file]').setInputFiles(file(backup))
+  await dialog.getByLabel('Passphrase', { exact: true }).fill(phrase)
+
+  // Hold the worker script so even a fast device can cancel before decryption finishes.
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  const requested = page.waitForRequest(/\/backup\.worker[.-]/)
+  await page.route(/\/backup\.worker[.-]/, async route => {
+    await gate
+    await route.continue()
+  })
+  try {
+    await dialog.getByRole('button', { name: 'Replace session' }).click()
+    await requested
+    await expect(dialog.getByRole('button', { name: 'Restoring…' })).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden()
+  } finally {
+    release()
+    await page.unrouteAll({ behavior: 'wait' })
+  }
+  await expect.poll(() => page.workers().length).toBe(0)
+  await expect(service(page)).toHaveValue('Keep this draft')
+})
+
+test('exposes backup actions and redacts the passphrase from the UI-SDK snapshot', { tag: '@dev-agent' }, async ({ page }) => {
+  await page.goto('/')
+  const bridge = await page.evaluateHandle(async url => {
+    const { createAgent } = await import(url) as typeof import('./agent')
+    return createAgent()
+  }, '/tests/e2e/agent.ts')
+  await service(page).fill('Test draft')
+  expect((await bridge.evaluate(agent => agent.act({ steps: [{ ref: 'Export backup', action: 'press' }] }))).ok).toBe(true)
+  const dialog = page.getByRole('dialog', { name: 'Export backup' })
+  await dialog.getByLabel('Passphrase', { exact: true }).fill(phrase)
+  const snapshot = await bridge.evaluate(agent => agent.snapshot())
+  expect(snapshot).toContainEqual(expect.objectContaining({ label: 'Passphrase', value: '[redacted]' }))
+  expect(JSON.stringify(snapshot)).not.toContain(phrase)
+})

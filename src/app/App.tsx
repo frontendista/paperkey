@@ -11,6 +11,7 @@ import { ConfirmButton } from '../components/ui/ConfirmButton'
 import { button, countPill } from '../components/ui/styles'
 import { AccountEditor } from '../features/backup-codes/components/AccountEditor'
 import { AccountList } from '../features/backup-codes/components/AccountList'
+import { BackupDialog } from '../features/backup-codes/components/BackupDialog'
 import { LeaveSheetGuard } from '../features/backup-codes/components/LeaveSheetGuard'
 import { PrintActions } from '../features/backup-codes/components/PrintActions'
 import { SheetPanel } from '../features/backup-codes/components/SheetPanel'
@@ -18,7 +19,7 @@ import { readCodeFile, getImportError } from '../features/backup-codes/import'
 import { useSheetSession } from '../features/backup-codes/session'
 import { downloadSheet, paginateSheet, PrintDocument, SheetPreview } from '../features/backup-codes/output'
 import { fontString } from '../features/backup-codes/output/paper'
-import type { Account, Draft } from '../features/backup-codes/types'
+import type { Account, Draft, SheetState } from '../features/backup-codes/types'
 
 const blank: Draft = { service: '', identifier: '', text: '', editingId: null }
 const noticeStyle = 'border-b border-line px-panel-x py-2 text-sm text-warning'
@@ -27,7 +28,8 @@ const viewOption = 'flex min-h-[34px] flex-1 items-center justify-center gap-1.5
 export default function App() {
   const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage === 'cs' ? 'cs' : 'en'
-  const { state: { accounts, draft }, sheetRevision, setState, clearSession, ready, storageAvailable, saving } = useSheetSession()
+  const { state, sheetRevision, generation, setState, clearSession, ready, storageAvailable, saving } = useSheetSession()
+  const { accounts, draft } = state
   const [editorKey, setEditorKey] = useState(0)
   const [view, setView] = useState('editor')
   const focusEditor = useRef(false)
@@ -36,7 +38,7 @@ export default function App() {
     focusEditor.current = false
     document.querySelector<HTMLInputElement>('input[name=service]')?.focus()
   }, [editorKey])
-  const [notice, setNotice] = useState<'added' | 'updated' | 'cleared' | 'removed' | null>(null)
+  const [notice, setNotice] = useState<'added' | 'updated' | 'cleared' | 'removed' | 'backupRestored' | 'backupExported' | null>(null)
   const [exportError, setExportError] = useState(false)
   const [downloadedRevision, setDownloadedRevision] = useState(-1)
   const [requestedPage, setPage] = useState(0)
@@ -105,21 +107,35 @@ export default function App() {
     setExportError(false)
     setView('editor')
   }
+  function restore(restored: SheetState) {
+    setState(restored)
+    resetEditor()
+    setPage(0)
+    setExportError(false)
+    setView('editor')
+    setNotice('backupRestored')
+  }
 
   return <>
     <div className="flex h-dvh flex-col print:hidden">
       <header className="flex-none border-b border-line bg-surface">
-        <div className="grid min-h-16 grid-cols-[1fr_auto_auto] items-center gap-4 px-panel-x max-[35rem]:grid-cols-[1fr_auto] max-[35rem]:gap-2 max-[35rem]:py-[9px] max-[20rem]:gap-x-1 max-[20rem]:px-2">
+        <div className="grid min-h-16 grid-cols-[1fr_auto_auto] items-center gap-4 px-panel-x max-[40rem]:grid-cols-[1fr_auto] max-[40rem]:gap-2 max-[40rem]:py-[9px] max-[20rem]:gap-x-1 max-[20rem]:px-2">
           <Brand />
           <div className="flex items-center gap-1.5 max-compact:gap-0.5">
             <ThemeToggle />
             <SessionInfo available={storageAvailable || !ready} saving={saving} saved={hasContent && ready} />
             <LanguageSelector />
           </div>
-          <nav className="flex items-center gap-2 border-s border-line ps-4 max-[35rem]:col-span-full max-[35rem]:justify-end max-[35rem]:border-0 max-[35rem]:ps-0" aria-label={t('sheetActions')}>
+          <nav className="flex items-center gap-2 border-s border-line ps-4 max-[40rem]:col-span-full max-[40rem]:justify-end max-[40rem]:border-0 max-[40rem]:ps-0" aria-label={t('sheetActions')}>
             <ConfirmButton className={button({ size: 'icon' })}
               label={t('clear')} tooltip={t('clear')} disabled={!hasContent} title={t('clearTitle')} description={t('clearMessage')}
               confirm={t('clearConfirm')} onConfirm={clear}><Trash2 size={17} /></ConfirmButton>
+            <BackupDialog key={'export-' + generation} action="export" disabled={!ready || !hasContent} state={state}
+              onExport={() => {
+                setDownloadedRevision(previous => Math.max(previous, sheetRevision))
+                setNotice('backupExported')
+              }} />
+            <BackupDialog key={'restore-' + generation} action="restore" disabled={!ready} onRestore={restore} />
             <PrintActions disabled={!pages.length} onDownload={downloadCurrentSheet} />
           </nav>
         </div>

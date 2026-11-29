@@ -27,6 +27,28 @@ The browser encrypts the sheet with AES-256-GCM. It derives the key from a sessi
 
 A browser can restore session cookies after a restart. Closing the last window cannot guarantee removal. **Clear session** removes the stored sheet and key material and clears other open copies of the app. Files that you imported, downloaded PDFs, and print jobs remain under your control.
 
+## Encrypted backups
+
+Select **Export backup** in the header. Enter and confirm a passphrase, then select **Download encrypted backup**. The `.paperkey` file includes the accounts in sheet order, their recovery codes, and the current draft, including unfinished edits. Keep the passphrase. Paperkey needs it to open the file.
+
+To recover the sheet in another browser session, select **Restore backup**, choose the file, and enter its passphrase. Select **Replace session** to replace all accounts and the draft. Paperkey checks the entire backup before applying it. A failed restore leaves the current session intact.
+
+A dedicated web worker reads and writes the file, compresses and decompresses the data, and runs all backup cryptography. Version 1 stores the UTF-8 JSON sheet as gzip data encrypted with AES-256-GCM. The passphrase is encoded as UTF-8, including any spaces. The uncompressed sheet can be up to 16 MiB.
+
+| Byte offset | Length | Version 1 field |
+| --- | --- | --- |
+| 0 | 4 | ASCII signature `PKEY` |
+| 4 | 1 | Format version, `1` |
+| 5 | 1 | Compression, `1` for gzip |
+| 6 | 1 | Key derivation, `1` for PBKDF2-HMAC-SHA-256 |
+| 7 | 1 | Cipher, `1` for AES-256-GCM with a 128-bit tag |
+| 8 | 4 | PBKDF2 iteration count, 600,000 as an unsigned big-endian integer |
+| 12 | 16 | Random salt |
+| 28 | 12 | Random IV |
+| 40 | Remaining bytes | Encrypted gzip data followed by the 16-byte authentication tag |
+
+Each export generates a fresh salt and IV. AES-GCM authenticates the full 40-byte header as additional data.
+
 ## Local development
 
 ### Service catalog
