@@ -3,13 +3,13 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, 
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { FileInput, FileInputTrigger } from '@ui-sdk/react/file-input'
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from '@ui-sdk/react/menu'
-import { PasswordInput, PasswordInputControl } from '@ui-sdk/react/password-input'
+import { PasswordInput, PasswordInputControl, PasswordInputToggle, type PasswordInputOptions } from '@ui-sdk/react/password-input'
 import { cn } from 'cn'
-import { Archive, Download, Upload } from 'lucide-react'
+import { Archive, Download, Eye, EyeOff, Upload } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ButtonTooltip } from '../../../components/ui/ButtonTooltip'
-import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle, menuContent, menuItem } from '../../../components/ui/styles'
+import { button, dialogBackdrop, dialogContent, dialogDescription, dialogTitle, iconButton, menuContent, menuItem } from '../../../components/ui/styles'
 import { downloadFile } from '../../../lib/download'
 import type { BackupError, BackupRequest, BackupResult } from '../backup/backup.worker'
 import type { SheetState } from '../types'
@@ -57,6 +57,16 @@ export function BackupMenu({ ready, canExport, state, onExport, onRestore }: Pro
       </DialogContent>
     </Dialog>
   </>
+}
+
+function BackupPasswordInput({ toggleLabel, describedBy, ...props }: PasswordInputOptions & { toggleLabel: string; describedBy?: string }) {
+  return <PasswordInput {...props} required className="relative mt-1.5">
+    <PasswordInputControl aria-describedby={describedBy}
+      className="block w-full rounded-md border border-control-line bg-surface py-2 ps-3 pe-11 text-sm text-ink" />
+    <PasswordInputToggle aria-label={toggleLabel} className={cn(iconButton, 'absolute inset-y-0 end-1 my-auto')}>
+      {({ visible }) => visible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+    </PasswordInputToggle>
+  </PasswordInput>
 }
 
 function BackupForm(props: Operation & { close: () => void }) {
@@ -125,7 +135,6 @@ function BackupForm(props: Operation & { close: () => void }) {
     }
   }
 
-  const passwordClass = 'mt-1.5 block w-full rounded-md border border-control-line bg-surface px-3 py-2 text-sm text-ink'
   return <form className="grid gap-4" onSubmit={submit}>
     {!exporting && <FileInput aria-label={t('backupFile')} data-agent-secret accept=".paperkey" value={files}
       disabled={busy} onValueChange={next => { setFiles(next); setError(null) }}
@@ -135,17 +144,14 @@ function BackupForm(props: Operation & { close: () => void }) {
     </FileInput>}
     <Field name="backup-passphrase" data-agent-secret>
       <FieldLabel className="text-sm font-medium">{t('backupPassphrase')}</FieldLabel>
-      <PasswordInput required disabled={busy} autoComplete={exporting ? 'new-password' : 'current-password'}
-        value={passphrase} onValueChange={value => { setPassphrase(value); setError(null) }}>
-        <PasswordInputControl className={passwordClass} />
-      </PasswordInput>
+      <BackupPasswordInput toggleLabel={t('backupShowPassphrase')} disabled={busy} autoComplete={exporting ? 'new-password' : 'current-password'}
+        value={passphrase} onValueChange={value => { setPassphrase(value); setError(null) }} />
     </Field>
     {exporting && <Field name="backup-confirmation" data-agent-secret invalid={error === 'backupMismatch'}>
       <FieldLabel className="text-sm font-medium">{t('backupConfirmPassphrase')}</FieldLabel>
-      <PasswordInput required disabled={busy} autoComplete="new-password"
-        value={confirmation} onValueChange={value => { setConfirmation(value); setError(null) }}>
-        <PasswordInputControl className={passwordClass} aria-describedby={error === 'backupMismatch' ? 'backup-error' : undefined} />
-      </PasswordInput>
+      <BackupPasswordInput toggleLabel={t('backupShowConfirmation')} disabled={busy} autoComplete="new-password"
+        describedBy={error === 'backupMismatch' ? 'backup-error' : undefined}
+        value={confirmation} onValueChange={value => { setConfirmation(value); setError(null) }} />
     </Field>}
     {error && <p id="backup-error" role="alert" className="text-sm text-error">{t(error)}</p>}
     <div className="flex flex-wrap justify-end gap-2">
