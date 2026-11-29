@@ -7,10 +7,31 @@ import { Input } from '@ui-sdk/react/input'
 import { Textarea } from '@ui-sdk/react/textarea'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import { FileInput, FileInputDropzone, FileInputTrigger } from '@ui-sdk/react/file-input'
+import { cn } from 'cn'
 import { useTranslation } from 'react-i18next'
+import { tv } from 'tailwind-variants/lite'
 import { Icon } from '../../../components/ui/Icon'
+import { button, panel, panelHeading, panelTitle, scrollArea } from '../../../components/ui/styles'
 import { extractCodes } from '../import/text'
 import type { Draft } from '../types'
+
+const label = 'block text-sm/5 font-[550]'
+const control = tv({
+  base: 'block w-full rounded-md border border-[#8e9688] bg-white px-3 py-2.25 text-ink placeholder:text-[#697265] placeholder:opacity-100 aria-invalid:border-[#b33b2b]',
+  variants: {
+    kind: {
+      input: 'mt-1.5 min-h-9.75 text-sm/normal',
+      codes: 'min-h-23.75 resize-y font-mono text-[13px]/[1.65] [font-variant-ligatures:none]',
+    },
+  },
+})
+const entryTab = cn(
+  'flex items-center gap-1.25 rounded-sm px-2 py-1.25 text-[13px] font-medium text-[#5b6257]',
+  'aria-selected:bg-white aria-selected:text-ink aria-selected:shadow-[0_1px_3px_#131c0c22]',
+  'min-[20rem]:whitespace-nowrap workspace:max-[64.0625rem]:gap-1 workspace:max-[64.0625rem]:px-1.25',
+)
+const fieldMessage = 'mt-1.75 text-xs/normal'
+const errorMessage = cn(fieldMessage, 'text-[#943420]')
 
 interface Props {
   draft: Draft
@@ -70,9 +91,12 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
     }
   }
 
-  return <section className="panel" aria-labelledby="editor-title">
-    <header className="panel-heading"><Icon name="account" /><h2 id="editor-title">{t(draft.editingId ? 'editTitle' : 'addTitle')}</h2></header>
-    <form className="editor" autoComplete="off" noValidate onSubmit={event => {
+  return <section className={panel} aria-labelledby="editor-title">
+    <header className={panelHeading}>
+      <Icon name="account" />
+      <h2 id="editor-title" className={panelTitle}>{t(draft.editingId ? 'editTitle' : 'addTitle')}</h2>
+    </header>
+    <form className={cn(scrollArea, 'p-[clamp(14px,1.4vw,22px)]')} autoComplete="off" noValidate onSubmit={event => {
       event.preventDefault()
       if (busy) return
       setAttempted(true)
@@ -83,16 +107,18 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
       }
       save(codes)
     }}>
-      <div className="editor-fields">
+      <div className="mb-5.25 grid gap-4.25">
         <Field invalid={noService} name="service" data-agent-secret>
-          <FieldLabel>{t('service')}</FieldLabel>
-          <Input ref={serviceInput} required value={draft.service} spellCheck={false}
+          <FieldLabel className={label}>{t('service')}</FieldLabel>
+          <Input className={control({ kind: 'input' })} ref={serviceInput} required value={draft.service} spellCheck={false}
             placeholder={t('serviceExample')} onValueChange={service => change({service})} aria-describedby={noService ? 'service-error' : undefined} />
-          {noService && <p id="service-error" className="error-text" role="alert">{t('serviceRequired')}</p>}
+          {noService && <p id="service-error" className={errorMessage} role="alert">{t('serviceRequired')}</p>}
         </Field>
         <Field name="identifier" data-agent-secret>
-          <div className="label-line"><FieldLabel>{t('identifier')}</FieldLabel><span>{t('optional')}</span></div>
-          <Input value={draft.identifier} placeholder={t('identifierExample')} spellCheck={false}
+          <div className="flex items-center gap-2">
+            <FieldLabel className={label}>{t('identifier')}</FieldLabel><span className="text-xs/normal text-muted">{t('optional')}</span>
+          </div>
+          <Input className={control({ kind: 'input' })} value={draft.identifier} placeholder={t('identifierExample')} spellCheck={false}
             autoCapitalize="none" onValueChange={identifier => change({identifier})} />
         </Field>
       </div>
@@ -103,15 +129,15 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
         setFileError(null)
         setTab(value)
       }}>
-        <div className="entry-label" id="codes-label">{t('codes')}</div>
-        <TabsList className="entry-tabs" aria-label={t('entryMethod')}>
-          <TabsTab value="paste"><Icon name="paste" size={15} />{t('paste')}</TabsTab>
-          <TabsTab value="upload"><Icon name="upload" size={15} />{t('upload')}</TabsTab>
+        <div className={label} id="codes-label">{t('codes')}</div>
+        <TabsList className="mt-2 mb-2.5 flex w-fit gap-0.5 rounded-[7px] border border-[#e3e6df] bg-[#f2f4ef] p-0.75" aria-label={t('entryMethod')}>
+          <TabsTab value="paste" className={entryTab}><Icon name="paste" size={15} />{t('paste')}</TabsTab>
+          <TabsTab value="upload" className={entryTab}><Icon name="upload" size={15} />{t('upload')}</TabsTab>
         </TabsList>
         <TabsPanel value="paste">
           <Textarea ref={codesInput} name="recovery-codes" data-agent-secret value={draft.text} required aria-labelledby="codes-label"
             aria-describedby={noCodes ? 'codes-error' : 'codes-hint'} aria-invalid={noCodes} spellCheck={false} autoCorrect="off"
-            autoCapitalize="none" autoComplete="off" className="codes-input" rows={4} placeholder={t('codesPlaceholder')}
+            autoCapitalize="none" autoComplete="off" className={control({ kind: 'codes' })} rows={4} placeholder={t('codesPlaceholder')}
             onPaste={event => {
               const input = event.currentTarget
               if (input.selectionStart !== 0 || input.selectionEnd !== input.value.length) return
@@ -128,26 +154,29 @@ export function AccountEditor({ draft, change, append, save, cancel, readFile, d
               }
             }}
             onValueChange={text => change({text})} />
-          {noCodes ? <p role="alert" id="codes-error" className="error-text">{t('codesRequired')}</p>
-            : <p id="codes-hint" className="field-hint">{t(imported ? 'reviewHint' : 'codeHint')}</p>}
+          {noCodes ? <p role="alert" id="codes-error" className={errorMessage}>{t('codesRequired')}</p>
+            : <p id="codes-hint" className={cn(fieldMessage, 'text-muted')}>{t(imported ? 'reviewHint' : 'codeHint')}</p>}
         </TabsPanel>
         <TabsPanel value="upload">
           <FileInput aria-label={t('browse')} data-agent-secret accept={['.pdf', '.txt']} announcement={() => null}
             onValueChange={value => { void importFile(value[0]) }}
             onReject={() => { readId.current++; setBusy(false); setFileError('unsupported') }}>
-            <FileInputDropzone className="dropzone">
+            <FileInputDropzone className={cn(
+              'grid justify-items-center gap-1.25 rounded-[7px] border border-dashed border-[#a9b4a1] bg-[#f8faf6] p-4.25 text-center',
+              'data-dragging:border-[#58782b] data-dragging:bg-[#edf6df]',
+            )}>
               <Icon name="upload" size={22} />
-              <strong>{t(busy ? 'reading' : 'dropTitle')}</strong>
-              <span>{t('fileTypes')}</span>
-              <FileInputTrigger className="btn btn-small">{t('browse')}</FileInputTrigger>
+              <strong className="text-sm/normal font-[550]">{t(busy ? 'reading' : 'dropTitle')}</strong>
+              <span className="text-xs/normal text-muted">{t('fileTypes')}</span>
+              <FileInputTrigger className={cn(button({ size: 'small' }), 'mt-1.25')}>{t('browse')}</FileInputTrigger>
             </FileInputDropzone>
           </FileInput>
-          {fileError && <p role="alert" className="error-text">{fileError === 'unsupported' ? t('unsupported') : describeError(fileError.error)}</p>}
+          {fileError && <p role="alert" className={errorMessage}>{fileError === 'unsupported' ? t('unsupported') : describeError(fileError.error)}</p>}
         </TabsPanel>
       </Tabs>
-      <div className="editor-actions">
-        <Button type="submit" disabled={busy} className="btn btn-dark"><Icon name={draft.editingId ? 'check' : 'plus'} size={16} />{t(draft.editingId ? 'save' : 'add')}</Button>
-        {draft.editingId && <Button className="btn" onClick={cancel}>{t('cancel')}</Button>}
+      <div className="mt-4.5 flex items-center gap-2.25">
+        <Button type="submit" disabled={busy} className={button({ tone: 'dark' })}><Icon name={draft.editingId ? 'check' : 'plus'} size={16} />{t(draft.editingId ? 'save' : 'add')}</Button>
+        {draft.editingId && <Button className={button()} onClick={cancel}>{t('cancel')}</Button>}
       </div>
     </form>
   </section>
