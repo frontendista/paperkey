@@ -148,8 +148,8 @@ export default function App() {
           </div>
           <nav className="flex items-center gap-2 border-s border-line ps-4 max-[40rem]:col-span-full max-[40rem]:justify-end max-[40rem]:border-0 max-[40rem]:ps-0" aria-label={t('sheetActions')}>
             <ConfirmButton className={button({ size: 'icon' })}
-              label={t('clear')} tooltip={t('clear')} disabled={!hasContent} title={t('clearTitle')} description={t('clearMessage')}
-              confirm={t('clearConfirm')} onConfirm={clear}><Trash2 size={17} /></ConfirmButton>
+              label={t('deleteSheet')} tooltip={t('deleteSheet')} disabled={!hasContent} title={t('deleteSheetTitle')} description={t('clearMessage')}
+              confirm={t('deleteSheet')} onConfirm={clear}><Trash2 size={17} /></ConfirmButton>
             <BackupMenu key={generation} ready={ready} canExport={hasContent} state={state} onRestore={restore}
               onExport={() => {
                 setDownloadedRevision(previous => Math.max(previous, sheetRevision))

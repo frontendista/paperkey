@@ -28,8 +28,8 @@ async function addAccount(page: Page, name: string) {
 }
 
 async function clear(page: Page) {
-  await page.getByRole('button', { name: 'Clear session' }).click()
-  await page.getByRole('button', { name: 'Clear all data' }).click()
+  await page.getByRole('button', { name: 'Delete sheet' }).click()
+  await page.getByRole('alertdialog', { name: 'Delete this sheet?' }).getByRole('button', { name: 'Delete sheet' }).click()
 }
 
 async function holdNextEncryption(page: Page) {
@@ -125,11 +125,11 @@ test('keeps the latest input while an older draft is still encrypting', async ({
   await expect(page.locator('html')).toHaveAttribute('data-encrypting', 'true')
   await codes(page).fill('SYNTHETIC-SECOND')
   await codes(page).fill('SYNTHETIC-LATEST')
-  await page.getByRole('button', { name: 'Session privacy' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Session privacy' })
+  await page.getByRole('button', { name: 'Privacy' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Privacy' })
   await expect(dialog.getByRole('status')).toHaveText('Saving…')
   await page.evaluate(() => window.dispatchEvent(new Event('release-encryption')))
-  await expect(dialog.getByRole('status')).toHaveText('Session saved')
+  await expect(dialog.getByRole('status')).toHaveText('Sheet saved')
   await dialog.getByRole('button', { name: 'Close' }).click()
   await page.reload()
   await expect(codes(page)).toHaveValue('SYNTHETIC-LATEST')
@@ -213,12 +213,12 @@ for (const blocked of ['storage', 'cookies'] as const) {
     await page.goto('/')
     await addAccount(page, 'Memory example')
     await expect(page.getByRole('button', { name: /^Edit Memory example/ })).toBeVisible()
-    const warning = 'Session saving is unavailable. Keep this tab open until you print or download.'
+    const warning = 'This browser cannot save your sheet. Keep this tab open until you print or download it.'
     await expect(page.getByRole('main').getByText(warning, { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Session privacy' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Session privacy' })
+    await page.getByRole('button', { name: 'Privacy' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Privacy' })
     await expect(dialog.getByRole('status')).toHaveText('Tab only')
-    await expect(dialog).toHaveAccessibleDescription(/Session saving is unavailable/)
+    await expect(dialog).toHaveAccessibleDescription(/This browser cannot save your sheet/)
     await dialog.getByRole('button', { name: 'Close' }).click()
     await reloadPopulatedSheet(page)
     await expect(service(page)).toBeEditable()

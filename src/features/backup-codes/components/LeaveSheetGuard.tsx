@@ -53,9 +53,9 @@ export function LeaveSheetGuard({ guarded, onDownload, onClear }: Props) {
             <button {...props}><Download size={16} />{t(pending ? 'downloading' : 'download')}</button>
             {Boolean(error) && <p className="text-sm text-error" role="alert">{t('exportError')}</p>}
           </>} />
-        <ConfirmButton className={button({ tone: 'ghost' })} title={t('leaveDeleteTitle')} description={t('clearMessage')}
-          confirm={t('leaveDelete')} onConfirm={onClear}>
-          <Trash2 size={15} />{t('leaveDelete')}
+        <ConfirmButton className={button({ tone: 'ghost' })} title={t('deleteSheetTitle')} description={t('clearMessage')}
+          confirm={t('deleteSheet')} onConfirm={onClear}>
+          <Trash2 size={15} />{t('deleteSheet')}
         </ConfirmButton>
       </div>
     </DialogContent>

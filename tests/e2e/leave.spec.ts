@@ -112,7 +112,11 @@ test('offers the Czech recovery actions after the user stays on a history naviga
   for (const name of ['Stáhnout PDF', 'Smazat list']) {
     await expect(dialog.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
   }
-  await page.keyboard.press('Enter')
+  await dialog.getByRole('button', { name: 'Smazat list' }).click()
+  const confirmation = page.getByRole('alertdialog', { name: 'Smazat tento list?' })
+  await expect(confirmation).toHaveAccessibleDescription('Smažete všechny účty a záložní kódy z tohoto listu i rozepsané údaje ve formuláři.')
+  await confirmation.getByRole('button', { name: 'Zrušit' }).click()
+  await dialog.getByRole('button', { name: 'Pokračovat v úpravách' }).press('Enter')
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('combobox', { name: 'Jazyk' })).toBeFocused()
   await expect(page).toHaveURL(/\/$/)
@@ -205,8 +209,8 @@ test('a menu download survives draft changes from another tab and a saved edit a
   await reloadSheet(page, true)
   await service(page).click()
   await stayOnPage(page)
-  await peer.getByRole('button', { name: 'Clear session' }).click()
-  await peer.getByRole('button', { name: 'Clear all data' }).click()
+  await peer.getByRole('button', { name: 'Delete sheet' }).click()
+  await peer.getByRole('alertdialog', { name: 'Delete this sheet?' }).getByRole('button', { name: 'Delete sheet' }).click()
   await expect(leaveDialog(page)).toBeHidden()
   await reloadSheet(page, false)
 })

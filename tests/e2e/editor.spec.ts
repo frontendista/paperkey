@@ -184,7 +184,7 @@ test('keeps a new draft when the user cancels an edit or a clear', async ({ page
   await expect(page.getByRole('alertdialog')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(service).toHaveValue('New draft')
-  await page.getByRole('button', { name: 'Clear session' }).click()
+  await page.getByRole('button', { name: 'Delete sheet' }).click()
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(service).toHaveValue('New draft')
   await page.getByRole('button', { name: 'Edit Demo' }).click()

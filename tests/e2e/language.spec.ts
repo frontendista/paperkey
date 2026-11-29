@@ -81,7 +81,7 @@ test.describe('when the browser language is unsupported', () => {
     await page.goto('/')
     const trigger = page.getByRole('combobox', { name: 'Language', exact: true })
     await expect(trigger).toHaveText('English')
-    for (const name of ['Dark theme', 'Session privacy']) {
+    for (const name of ['Dark theme', 'Privacy']) {
       await page.keyboard.press('Tab')
       await expect(page.getByRole('button', { name, exact: true })).toBeFocused()
     }

@@ -232,8 +232,8 @@ for (const action of ['remove', 'clear'] as const) {
         await page.getByRole('button', { name: `Remove ${host}`, exact: true }).click()
         await page.getByRole('button', { name: 'Remove account', exact: true }).click()
       } else {
-        await page.getByRole('button', { name: 'Clear session', exact: true }).click()
-        await page.getByRole('button', { name: 'Clear all data', exact: true }).click()
+        await page.getByRole('button', { name: 'Delete sheet', exact: true }).click()
+        await page.getByRole('alertdialog', { name: 'Delete this sheet?' }).getByRole('button', { name: 'Delete sheet', exact: true }).click()
       }
     } finally {
       release()

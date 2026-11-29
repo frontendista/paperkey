@@ -7,7 +7,7 @@ test('aligns the language selector with the header buttons at both toolbar sizes
   const banner = page.getByRole('banner')
   const brand = banner.getByRole('heading', { name: 'Paperkey' })
   const theme = banner.getByRole('button', { name: 'Dark theme' })
-  const privacy = banner.getByRole('button', { name: 'Session privacy' })
+  const privacy = banner.getByRole('button', { name: 'Privacy' })
   const language = banner.getByRole('combobox', { name: 'Language' })
   const print = banner.getByRole('button', { name: 'Print', exact: true })
   for (const width of [1280, 833, 832, 560, 512, 320, 280]) {
@@ -32,34 +32,34 @@ test('aligns the language selector with the header buttons at both toolbar sizes
 test('shows session status only inside the privacy dialog', async ({ page }) => {
   await page.goto('/')
   const banner = page.getByRole('banner')
-  const privacy = banner.getByRole('button', { name: 'Session privacy' })
-  const dialog = page.getByRole('dialog', { name: 'Session privacy' })
+  const privacy = banner.getByRole('button', { name: 'Privacy' })
+  const dialog = page.getByRole('dialog', { name: 'Privacy' })
   await expect(privacy).toHaveText('')
   await expect(banner.getByRole('status')).toBeHidden()
   await privacy.press('Enter')
   await expect(dialog).toHaveAccessibleDescription(/Files and codes stay in your browser/)
-  await expect(dialog.getByRole('status')).toHaveText('Local session')
+  await expect(dialog.getByRole('status')).toHaveText('Nothing to save yet')
   await dialog.getByRole('button', { name: 'Close' }).press('Enter')
   await expect(dialog).toBeHidden()
   await expect(privacy).toBeFocused()
 
   await page.getByRole('combobox', { name: 'Service name', exact: true }).fill('Draft service')
   await privacy.click()
-  await expect(dialog.getByRole('status')).toHaveText('Session saved')
+  await expect(dialog.getByRole('status')).toHaveText('Sheet saved')
   await page.keyboard.press('Escape')
   await expect(privacy).toBeFocused()
-  await expect(banner.getByText('Session saved', { exact: true })).toBeHidden()
+  await expect(banner.getByText('Sheet saved', { exact: true })).toBeHidden()
 })
 
 test('shows the clear tooltip on hover and keyboard focus and asks before clearing', async ({ page }) => {
   await page.goto('/')
-  const clear = page.getByRole('banner').getByRole('button', { name: 'Clear session' })
-  const tooltip = page.getByRole('tooltip', { name: 'Clear session' })
-  const dialog = page.getByRole('alertdialog', { name: 'Clear this session?' })
+  const clear = page.getByRole('banner').getByRole('button', { name: 'Delete sheet' })
+  const tooltip = page.getByRole('tooltip', { name: 'Delete sheet' })
+  const dialog = page.getByRole('alertdialog', { name: 'Delete this sheet?' })
   const service = page.getByRole('combobox', { name: 'Service name', exact: true })
   await expect(clear).toHaveText('')
   await expect(clear).toBeDisabled()
-  for (const name of ['Clear session', 'Print', 'More print options']) {
+  for (const name of ['Delete sheet', 'Print', 'More print options']) {
     const action = page.getByRole('navigation').getByRole('button', { name, exact: true })
     await expect(action).toHaveCSS('cursor', 'not-allowed')
     await expect(action.locator('svg')).toHaveCSS('cursor', 'not-allowed')
@@ -88,7 +88,7 @@ test('shows the clear tooltip on hover and keyboard focus and asks before cleari
   await expect(tooltip).toBeHidden()
   await expect(clear).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(dialog).toHaveAccessibleDescription('This removes all accounts and the current draft from this browser.')
+  await expect(dialog).toHaveAccessibleDescription('This removes all accounts and recovery codes from this sheet. It also clears anything you have typed in the form.')
   const cancel = dialog.getByRole('button', { name: 'Cancel' })
   await expect(cancel).toBeFocused()
   await cancel.press('Enter')
@@ -96,7 +96,7 @@ test('shows the clear tooltip on hover and keyboard focus and asks before cleari
   await expect(service).toHaveValue('Draft to clear')
 
   await clear.press('Space')
-  await dialog.getByRole('button', { name: 'Clear all data' }).press('Enter')
+  await dialog.getByRole('button', { name: 'Delete sheet' }).press('Enter')
   await expect(service).toHaveValue('')
   await expect(dialog).toBeHidden()
   await expect(clear).toBeDisabled()
@@ -112,21 +112,21 @@ test('UI-SDK can open privacy and requests approval before it clears the session
     let approved = false
     const agent = createAgent({ allow: step => !step.confirm || approved })
     return {
-      privacy: () => agent.act({ steps: [{ ref: 'Session privacy', action: 'press' }] }),
-      close: () => agent.act({ steps: [{ ref: 'Session privacy', action: 'press', args: ['Close'] }] }),
+      privacy: () => agent.act({ steps: [{ ref: 'Privacy', action: 'press' }] }),
+      close: () => agent.act({ steps: [{ ref: 'Privacy', action: 'press', args: ['Close'] }] }),
       clear(approve: boolean) {
         approved = approve
-        return agent.act({ steps: [{ ref: 'Clear session', action: 'press', args: ['Clear all data'] }] })
+        return agent.act({ steps: [{ ref: 'Delete sheet', action: 'press', args: ['Delete sheet'] }] })
       },
     }
   }, '/tests/e2e/agent.ts')
 
   expect((await controls.evaluate(api => api.privacy())).ok).toBe(true)
-  await expect(page.getByRole('dialog', { name: 'Session privacy' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Privacy' })).toBeVisible()
   expect((await controls.evaluate(api => api.close())).ok).toBe(true)
   const refusal = await controls.evaluate(api => api.clear(false))
   expect(refusal.ok).toBe(false)
-  expect(refusal.error?.message).toContain('This removes all accounts and the current draft from this browser.')
+  expect(refusal.error?.message).toContain('This removes all accounts and recovery codes from this sheet. It also clears anything you have typed in the form.')
   await expect(service).toHaveValue('Draft to keep')
   expect((await controls.evaluate(api => api.clear(true))).ok).toBe(true)
   await expect(service).toHaveValue('')
