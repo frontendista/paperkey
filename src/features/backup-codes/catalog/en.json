@@ -1,0 +1,133 @@
+[
+  {
+    "name": "GOV.UK One Login",
+    "domain": "account.gov.uk",
+    "aliases": [
+      "home.account.gov.uk"
+    ]
+  },
+  {
+    "name": "Sky iD",
+    "domain": "sky.com",
+    "aliases": [
+      "My Sky",
+      "Sky Go"
+    ]
+  },
+  {
+    "name": "Virgin Media O2 ID",
+    "domain": "virginmediao2.co.uk",
+    "aliases": [
+      "My Virgin Media",
+      "My O2",
+      "virginmedia.com",
+      "o2.co.uk"
+    ]
+  },
+  {
+    "name": "NHS login",
+    "domain": "nhs.uk",
+    "aliases": [
+      "NHS App"
+    ]
+  },
+  {
+    "name": "BBC account",
+    "domain": "bbc.co.uk",
+    "aliases": [
+      "BBC iPlayer",
+      "BBC Sounds"
+    ]
+  },
+  {
+    "name": "Jagex Account",
+    "domain": "jagex.com",
+    "aliases": [
+      "RuneScape",
+      "Old School RuneScape",
+      "OSRS",
+      "runescape.com"
+    ]
+  },
+  {
+    "name": "Sage",
+    "domain": "sage.com",
+    "aliases": [
+      "Sage ID",
+      "Sage Accounting"
+    ]
+  },
+  {
+    "name": "FreeAgent",
+    "domain": "freeagent.com"
+  },
+  {
+    "name": "Raspberry Pi ID",
+    "domain": "raspberrypi.com",
+    "aliases": [
+      "Raspberry Pi Connect",
+      "id.raspberrypi.com"
+    ]
+  },
+  {
+    "name": "Nominet",
+    "domain": "nominet.uk",
+    "aliases": [
+      "Nominet Online Services"
+    ]
+  },
+  {
+    "name": "Tesco",
+    "domain": "tesco.com",
+    "aliases": [
+      "Clubcard",
+      "Tesco Grocery & Clubcard"
+    ]
+  },
+  {
+    "name": "BT ID",
+    "domain": "bt.com",
+    "aliases": [
+      "My BT"
+    ]
+  },
+  {
+    "name": "ITVX",
+    "domain": "itv.com",
+    "aliases": [
+      "ITV Hub"
+    ]
+  },
+  {
+    "name": "The Guardian",
+    "domain": "theguardian.com"
+  },
+  {
+    "name": "Trainline",
+    "domain": "thetrainline.com"
+  },
+  {
+    "name": "Royal Mail",
+    "domain": "royalmail.com"
+  },
+  {
+    "name": "Monzo",
+    "domain": "monzo.com"
+  },
+  {
+    "name": "Octopus Energy",
+    "domain": "octopus.energy"
+  },
+  {
+    "name": "Rightmove",
+    "domain": "rightmove.co.uk"
+  },
+  {
+    "name": "Channel 4",
+    "domain": "channel4.com",
+    "aliases": [
+      "All 4",
+      "4oD"
+    ]
+  }
+]

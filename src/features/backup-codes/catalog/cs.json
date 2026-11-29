@@ -1,0 +1,145 @@
+[
+  {
+    "name": "Seznam.cz",
+    "domain": "seznam.cz",
+    "aliases": [
+      "Email.cz",
+      "Mapy.com",
+      "Mapy.cz",
+      "Sauto",
+      "Firmy",
+      "Firmy.cz",
+      "Sauto.cz",
+      "Seznam Účet"
+    ]
+  },
+  {
+    "name": "PrusaAccount",
+    "domain": "prusa3d.com",
+    "aliases": [
+      "Prusa Account",
+      "Printables",
+      "printables.com",
+      "Prusa Connect"
+    ]
+  },
+  {
+    "name": "Datové schránky",
+    "domain": "datovka.gov.cz",
+    "aliases": [
+      "ISDS",
+      "mojedatovaschranka.cz"
+    ]
+  },
+  {
+    "name": "Shoptet",
+    "domain": "shoptet.cz"
+  },
+  {
+    "name": "Masarykova univerzita",
+    "domain": "muni.cz",
+    "aliases": [
+      "MUNI",
+      "Jednotné přihlášení MUNI",
+      "UČO"
+    ]
+  },
+  {
+    "name": "iDoklad",
+    "domain": "idoklad.cz"
+  },
+  {
+    "name": "Fakturoid",
+    "domain": "fakturoid.cz"
+  },
+  {
+    "name": "MasterDC",
+    "domain": "master.cz",
+    "aliases": [
+      "Master Internet"
+    ]
+  },
+  {
+    "name": "MojeID",
+    "domain": "mojeid.cz",
+    "aliases": [
+      "MojeID Klíč",
+      "CZ.NIC"
+    ]
+  },
+  {
+    "name": "Česká spořitelna",
+    "domain": "csas.cz",
+    "aliases": [
+      "George"
+    ]
+  },
+  {
+    "name": "ČSOB",
+    "domain": "csob.cz",
+    "aliases": [
+      "ČSOB Smart",
+      "ČSOB Smart klíč"
+    ]
+  },
+  {
+    "name": "O2 ID",
+    "domain": "o2.cz",
+    "aliases": [
+      "Moje O2",
+      "Oneplay"
+    ]
+  },
+  {
+    "name": "Alza",
+    "domain": "alza.cz",
+    "aliases": [
+      "Moje Alza",
+      "AlzaPlus+"
+    ]
+  },
+  {
+    "name": "Heureka",
+    "domain": "heureka.cz"
+  },
+  {
+    "name": "Moje ČT",
+    "domain": "ceskatelevize.cz",
+    "aliases": [
+      "Česká televize",
+      "iVysílání",
+      "ČT sport"
+    ]
+  },
+  {
+    "name": "Aukro",
+    "domain": "aukro.cz",
+    "aliases": [
+      "Moje Aukro"
+    ]
+  },
+  {
+    "name": "České dráhy",
+    "domain": "cd.cz",
+    "aliases": [
+      "Můj vlak",
+      "ČD"
+    ]
+  },
+  {
+    "name": "Rohlík.cz",
+    "domain": "rohlik.cz"
+  },
+  {
+    "name": "prima+",
+    "domain": "iprima.cz",
+    "aliases": [
+      "iPrima",
+      "FTV Prima"
+    ]
+  },
+  {
+    "name": "Slevomat",
+    "domain": "slevomat.cz"
+  }
+]
